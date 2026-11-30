@@ -566,28 +566,22 @@
     const start={x:1,y:1}, distances=distanceMap(start), reserved=[start];
     mirrors=[];
     if(cfg.stage===4){
-      // Keep mirrors tucked into maze corners, away from the walkable corridor center.
+      // Place diagonal mirrors throughout Stage 4 corridor corners.
       const mirrorSpots=[];
       for(const p of cells){
         const up=grid[p.y-1]?.[p.x]!==0,right=grid[p.y]?.[p.x+1]!==0;
         const down=grid[p.y+1]?.[p.x]!==0,left=grid[p.y]?.[p.x-1]!==0;
-        // Diagonal mirrors belong only at inside wall corners.
         if(up&&left)mirrorSpots.push({x:p.x+.18,y:p.y+.18,orientation:'\\'});
         if(up&&right)mirrorSpots.push({x:p.x+.82,y:p.y+.18,orientation:'/'});
         if(down&&left)mirrorSpots.push({x:p.x+.18,y:p.y+.82,orientation:'/'});
         if(down&&right)mirrorSpots.push({x:p.x+.82,y:p.y+.82,orientation:'\\'});
-        // Straight mirrors lie directly on the wall boundary, flush with its inside face.
-        if((left||right)&&!(up&&down))mirrorSpots.push({x:p.x+(left?0:1),y:p.y+.5,orientation:'|'});
-        if((up||down)&&!(left&&right))mirrorSpots.push({x:p.x+.5,y:p.y+(up?0:1),orientation:'—'});
       }
-      // Stage 4 uses a dense mirror field: target 400 pieces, with at most
-      // one mirror on each tile so the reflective surfaces do not overlap.
+      // Use every eligible diagonal corner, with at most one mirror per tile.
       const mirrorPool=mirrorSpots.filter(p=>reserved.every(a=>
         Math.abs(a.x-Math.floor(p.x))+Math.abs(a.y-Math.floor(p.y))>=1));
-      for(let i=0;i<400&&mirrorPool.length;i++){
-        const p=mirrorPool.splice(Math.floor(rand()*mirrorPool.length),1)[0];
+      for(const p of mirrorPool){
         const tile={x:Math.floor(p.x),y:Math.floor(p.y)};
-        if(reserved.some(a=>a.x===tile.x&&a.y===tile.y)){i--;continue;}
+        if(reserved.some(a=>a.x===tile.x&&a.y===tile.y))continue;
         reserved.push(tile);
         mirrors.push(p);
       }
