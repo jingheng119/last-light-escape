@@ -2045,7 +2045,7 @@
       const target=allPlayers().find(p=>p.slot===shadow.targetSlot&&p.hp>0&&!p.disconnected);
       if(shadow.life<=0||!target)return false;
     shadow.wobble+=dt*5;
-    if(dist(shadow,target)<=.72)return;
+    if(dist(shadow,target)<=.72)return true;
     if(shadow.repath<=0||!shadow.path?.length||shadow.pathIndex>=shadow.path.length){
       shadow.path=pathTo(shadow,target);shadow.pathIndex=0;shadow.repath=.35;
     }else shadow.repath=Math.max(0,shadow.repath-dt);
@@ -2057,9 +2057,9 @@
     const shadowTile=tileAt(shadow),targetTile=tileAt(target);
     const sameTile=shadowTile.x===targetTile.x&&shadowTile.y===targetTile.y;
     const destination=waypoint||(sameTile?target:null);
-    if(!destination)return;
+    if(!destination)return true;
     const distance=dist(shadow,destination);
-    if(distance<=.001)return;
+    if(distance<=.001)return true;
     // Keep the shadow's facing aligned with its movement, like a survivor.
     shadow.facing={x:(destination.x-shadow.x)/distance,
       y:(destination.y-shadow.y)/distance};
