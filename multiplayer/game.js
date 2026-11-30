@@ -2049,12 +2049,19 @@
         }else shadow.repath-=dt;
         let waypoint=shadow.path?.[shadow.pathIndex];
         if(waypoint&&dist(shadow,waypoint)<.12){shadow.pathIndex++;waypoint=shadow.path[shadow.pathIndex];}
-        const destination=waypoint||target;
-        const distance=dist(shadow,destination);
-        if(distance>.001){
-          const step=Math.min(3.5*dt,distance);
-          moveEntity(shadow,(destination.x-shadow.x)/distance*step,
-            (destination.y-shadow.y)/distance*step,.13);
+        // Only allow direct pursuit when the survivor is in the same walkable
+        // tile. Otherwise the shadow must have a valid tile path around walls.
+        const shadowTile=tileAt(shadow),targetTile=tileAt(target);
+        const sameTile=shadowTile.x===targetTile.x&&shadowTile.y===targetTile.y;
+        const destination=waypoint||(sameTile?target:null);
+        if(destination){
+          const distance=dist(shadow,destination);
+          if(distance>.001){
+            // Match survivor walking speed and collision dimensions.
+            const step=Math.min(3.5*dt,distance);
+            moveEntity(shadow,(destination.x-shadow.x)/distance*step,
+              (destination.y-shadow.y)/distance*step,.21,.30);
+          }
         }
       }
     }
