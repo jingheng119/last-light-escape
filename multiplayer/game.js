@@ -2065,7 +2065,8 @@
     const step=Math.min(3.5*dt,distance);
     moveEntity(shadow,(destination.x-shadow.x)/distance*step,
       (destination.y-shadow.y)/distance*step,.21,0);
-  }  function updateHollows(dt){
+  }
+  function updateHollows(dt){
     let danger=0;
     for(const h of hollows){
       if(h.variant==='streetlight'){
