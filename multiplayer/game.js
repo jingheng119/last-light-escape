@@ -2888,46 +2888,66 @@
     ctx.drawImage(darknessCanvas,0,0,W,H,
       camera.x,camera.y,W/CAMERA_ZOOM,H/CAMERA_ZOOM);
   }
+  function streetlightVisibilityPolygon(originX,originY,radius){
+    const points=[];
+    const rays=72,step=.16;
+    for(let i=0;i<rays;i++){
+      const angle=i*Math.PI*2/rays,dx=Math.cos(angle),dy=Math.sin(angle);
+      let distance=0;
+      while(distance<radius){
+        const next=Math.min(radius,distance+step);
+        const x=originX+dx*next,y=originY+dy*next;
+        if(!floorAt(Math.floor(x),Math.floor(y)))break;
+        distance=next;
+      }
+      points.push({x:(originX+dx*distance)*TILE,y:(originY+dy*distance)*TILE});
+    }
+    return points;
+  }
+  function drawStreetlightPool(originX,originY,radius,brightness){
+    const points=streetlightVisibilityPolygon(originX,originY,radius);
+    if(points.length<3)return;
+    const x=originX*TILE,y=originY*TILE,r=radius*TILE;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(points[0].x,points[0].y);
+    for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y);
+    ctx.closePath();
+    ctx.clip();
+    const glow=ctx.createRadialGradient(x,y,0,x,y,r);
+    glow.addColorStop(0,`rgba(250,253,255,${.52*brightness})`);
+    glow.addColorStop(.18,`rgba(244,250,255,${.39*brightness})`);
+    glow.addColorStop(.42,`rgba(232,244,252,${.23*brightness})`);
+    glow.addColorStop(.68,`rgba(218,235,248,${.10*brightness})`);
+    glow.addColorStop(.88,`rgba(205,226,244,${.025*brightness})`);
+    glow.addColorStop(1,'rgba(195,220,242,0)');
+    ctx.fillStyle=glow;
+    ctx.fillRect(x-r,y-r,r*2,r*2);
+    ctx.restore();
+  }
   function drawStreetlightEffects(){
     for(const monster of hollows.filter(h=>h.variant==='streetlight')){
       if(monster.streetlightLightOn!==true)continue;
       ctx.save();
-      // Explicitly reset canvas state: this light is drawn after the darkness
-      // overlay and must not inherit a faded alpha or a nonstandard blend mode.
+      // Reset canvas state: the pools are drawn above the darkness overlay.
       ctx.globalAlpha=1;
       ctx.globalCompositeOperation='source-over';
       ctx.filter='none';
-      // Brighten the world around the stopped black dot with a 7-tile radius.
-      const lampX=monster.x*TILE,lampY=monster.y*TILE;
-      const lightRadius=TILE*7;
-      const glow=ctx.createRadialGradient(lampX,lampY,0,lampX,lampY,lightRadius);
-      // Let the ambient illumination taper smoothly instead of ending in a visible ring.
-      glow.addColorStop(0,'rgba(238,249,255,.30)');
-      glow.addColorStop(.12,'rgba(232,246,255,.25)');
-      glow.addColorStop(.28,'rgba(222,240,255,.19)');
-      glow.addColorStop(.48,'rgba(211,235,255,.12)');
-      glow.addColorStop(.68,'rgba(198,226,250,.065)');
-      glow.addColorStop(.86,'rgba(188,218,246,.022)');
-      glow.addColorStop(1,'rgba(180,215,245,0)');
-      ctx.fillStyle=glow;ctx.beginPath();ctx.arc(lampX,lampY,lightRadius,0,Math.PI*2);ctx.fill();
+      // The lamp creates a soft circular pool. A visibility polygon clips it
+      // against walls so illumination never leaks through solid maze tiles.
+      drawStreetlightPool(monster.x,monster.y,monster.lightRadius||7,1);
+      // Mirrors create additional soft circular pools at reflection points.
+      // Keep these pools wall-occluded too; no visible beam lines are drawn.
+      const reflectedPools=new Map();
       for(const segment of monster.lightSegments||[]){
-        const ax=segment.a.x*TILE,ay=segment.a.y*TILE;
-        const bx=segment.b.x*TILE,by=segment.b.y*TILE;
-        // Direct light keeps its soft 7-tile falloff; reflected light carries
-        // along the corridor until a wall stops it.
-        const fadeAt=point=>segment.reflected?1:
-          Math.max(0,1-Math.hypot(point.x-monster.x,point.y-monster.y)/7);
-        const startFade=fadeAt(segment.a),endFade=fadeAt(segment.b);
-        const beamGlow=ctx.createLinearGradient(ax,ay,bx,by);
-        beamGlow.addColorStop(0,`rgba(231,248,255,${.20*startFade})`);
-        beamGlow.addColorStop(1,`rgba(231,248,255,${.20*endFade})`);
-        ctx.strokeStyle=beamGlow;ctx.lineWidth=7;ctx.beginPath();
-        ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
-        const beamCore=ctx.createLinearGradient(ax,ay,bx,by);
-        beamCore.addColorStop(0,`rgba(245,252,255,${.62*startFade})`);
-        beamCore.addColorStop(1,`rgba(245,252,255,${.62*endFade})`);
-        ctx.strokeStyle=beamCore;ctx.lineWidth=1.5;ctx.beginPath();
-        ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
+        if(!segment.reflected)continue;
+        const key=Math.round(segment.a.x*2)+','+Math.round(segment.a.y*2);
+        if(!reflectedPools.has(key))reflectedPools.set(key,segment.a);
+      }
+      let reflectedCount=0;
+      for(const point of reflectedPools.values()){
+        if(reflectedCount++>=4)break;
+        drawStreetlightPool(point.x,point.y,4.5,.72);
       }
       ctx.restore();
     }
