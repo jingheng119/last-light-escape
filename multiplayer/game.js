@@ -638,8 +638,8 @@
         dashCooldown:variant==='dasher'?2+rand()*1.5:0,dashTime:0,dashDir:{x:0,y:0},
         invisibilityCycle:variant==='invisible'?rand()*6:0,
         ghostAngle:variant==='ghost'?rand()*Math.PI*2:0,
-        streetPhase:variant==='streetlight'?'move':'move',streetTimer:variant==='streetlight'?5+rand()*3:0,
-        lightRadius:0,lightSegments:[],lightRecalc:0,streetTargetSlot:null});
+        streetPhase:'move',streetTimer:variant==='streetlight'?5+rand()*3:0,
+        streetlightLightOn:false,lightRadius:0,lightSegments:[],lightRecalc:0,streetTargetSlot:null});
     }
     decoys=[];illusions=[];noiseEvents=[];skillWaves=[];streetlightShadow=null;elapsed=0;alertLevel=0;hitFlash=0;particles=[];
     nextAmbientAt=clock+2;nextWarningAt=clock;previousThreat=0;
@@ -1983,7 +1983,7 @@
       // Switch to the stopped/light-on mode as soon as its walking path ends,
       // or when its walking interval expires. Do not leave it stationary in move mode.
       if(monster.streetTimer<=0||!waypoint){
-        monster.streetPhase='shine';monster.streetTimer=10;
+        monster.streetPhase='shine';monster.streetlightLightOn=true;monster.streetTimer=10;
         monster.lightRadius=7;monster.lightRecalc=0;
         monster.streetTargetSlot=null;monster.lightSegments=[];
       }
@@ -1991,7 +1991,7 @@
     }
     if(monster.streetPhase==='warning'){
       // Keep older snapshots compatible: warning transitions directly to shine.
-      monster.streetPhase='shine';monster.streetTimer=10;
+      monster.streetPhase='shine';monster.streetlightLightOn=true;monster.streetTimer=10;
       monster.lightRadius=7;monster.lightRecalc=0;
     }
     if(monster.streetPhase==='shine'){
@@ -2009,7 +2009,7 @@
         }
       }
       if(monster.streetTimer<=0){
-        monster.streetPhase='move';monster.streetTimer=5+rand()*3;
+        monster.streetPhase='move';monster.streetlightLightOn=false;monster.streetTimer=5+rand()*3;
         monster.lightRadius=0;monster.lightSegments=[];monster.streetTargetSlot=null;
       }
     }
@@ -2757,7 +2757,7 @@
       ...(technician?[{x:technician.x*TILE,y:technician.y*TILE,r:68,alpha:.42}]:[]),
       ...decoys.map(d=>({x:d.x*TILE,y:d.y*TILE,r:145,alpha:.70})),
       // Illuminate a 7-tile radius only while the black dot is stopped.
-      ...(hollows.filter(h=>h.variant==='streetlight'&&h.streetPhase==='shine').map(h=>({
+      ...(hollows.filter(h=>h.variant==='streetlight'&&h.streetlightLightOn===true).map(h=>({
         x:h.x*TILE,y:h.y*TILE,r:TILE*7,alpha:1
       })))
     ];
@@ -2785,7 +2785,7 @@
   }
   function drawStreetlightEffects(){
     for(const monster of hollows.filter(h=>h.variant==='streetlight')){
-      if(monster.streetPhase!=='shine')continue;
+      if(monster.streetlightLightOn!==true)continue;
       ctx.save();
       // Explicitly reset canvas state: this light is drawn after the darkness
       // overlay and must not inherit a faded alpha or a nonstandard blend mode.
