@@ -2047,12 +2047,13 @@
         const dx=survivor.x-monster.x,dy=survivor.y-monster.y,length=Math.hypot(dx,dy)||1;
         const away={x:dx/length,y:dy/length};
         const beside=[
-          {x:survivor.x+away.x*.48,y:survivor.y+away.y*.48},
-          {x:survivor.x-away.y*.48,y:survivor.y+away.x*.48},
-          {x:survivor.x+away.y*.48,y:survivor.y-away.x*.48},
-          {x:survivor.x-away.x*.48,y:survivor.y-away.y*.48}
+          {x:survivor.x+away.x,y:survivor.y+away.y},
+          {x:survivor.x-away.y,y:survivor.y+away.x},
+          {x:survivor.x+away.y,y:survivor.y-away.x},
+          {x:survivor.x-away.x,y:survivor.y-away.y}
         ];
-        const spawn=beside.find(point=>canStand(point.x,point.y,.21))||{x:survivor.x,y:survivor.y};
+        const spawn=beside.find(point=>canStand(point.x,point.y,.21));
+        if(!spawn)continue;
         monster.streetTargetSlot=survivor.slot;
         streetlightShadows.push({x:spawn.x,y:spawn.y,targetSlot:survivor.slot,
           life:10,path:[],pathIndex:0,repath:0,wobble:0,stunned:0,facing:{x:away.x,y:away.y}});
