@@ -9,7 +9,7 @@ export function achievementsForResult(result){
   const badges=[];
   if(result.floorsCleared>=3)badges.push({id:'ward',title:'Ward Escape',description:'Clear Stage 1'});
   if(result.floorsCleared>=7)badges.push({id:'engine',title:'Copper Survivor',description:'Clear Stage 2'});
-  if(result.outcome==='victory'&&result.floorsCleared===12)
+  if(result.floorsCleared>=12)
     badges.push({id:'signal',title:'The Lost Signal',description:'Clear Stage 3'});
   if(result.outcome==='victory'&&result.players.length===1)
     badges.push({id:'solo',title:'Lone Survivor',description:'Complete the game alone'});
@@ -17,7 +17,7 @@ export function achievementsForResult(result){
     badges.push({id:'team',title:'Together Through Darkness',description:'Complete the game as a team'});
   if(result.outcome==='victory'&&result.players.every(p=>p.hearts>0))
     badges.push({id:'alive',title:'Everyone Made It',description:'Finish with every teammate alive'});
-  if(result.outcome==='victory'&&result.floorsCleared===12){
+  if(result.outcome==='victory'&&result.floorsCleared===13){
     for(const role of new Set(result.players.map(p=>p.role).filter(role=>VALID_ROLES.has(role))))
       badges.push({id:ROLE_ACHIEVEMENTS[role],title:ROLE_ACHIEVEMENT_TITLES[role],description:'Complete the full game as '+role});
   }
@@ -32,7 +32,9 @@ export function buildFloorProgress(room){
   const achievements=eligible&&floorsCleared===3?
     [{id:'ward',title:'Ward Escape',description:'Clear Stage 1'}]:
     eligible&&floorsCleared===7?
-    [{id:'engine',title:'Copper Survivor',description:'Clear Stage 2'}]:[];
+    [{id:'engine',title:'Copper Survivor',description:'Clear Stage 2'}]:
+    eligible&&floorsCleared===12?
+    [{id:'signal',title:'The Lost Signal',description:'Clear Stage 3'}]:[];
   return {type:'floor-progress',floorsCleared,eligible,achievements};
 }
 export function buildMatchResult(room,{incomplete=false}={}){
@@ -52,10 +54,10 @@ export function buildMatchResult(room,{incomplete=false}={}){
     matchId:room.matchId,
     roomName:String(room.name||'Hollow Ward').slice(0,32),
     outcome:isIncomplete?'incomplete':snapshot.state,
-    floorsCleared:Math.max(0,Math.min(11,Number(snapshot.levelIndex)||0))+
+    floorsCleared:Math.max(0,Math.min(12,Number(snapshot.levelIndex)||0))+
       (snapshot.state==='victory'?1:0),
     elapsedSeconds:Math.max(0,Number(snapshot.overallElapsed)||0),
-    competitive:!room.unranked&&snapshot.state==='victory'&&snapshot.levelIndex===11,
+    competitive:!room.unranked&&snapshot.state==='victory'&&snapshot.levelIndex===12,
     isDeveloperRun:Boolean(room.unranked),
     players
   };
