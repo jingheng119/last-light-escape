@@ -3144,14 +3144,7 @@
   let lastControlPacket='',lastControlSentAt=0;
   setInterval(()=>{
     const now=performance.now();
-    const simulationDt=Math.min(.045,Math.max(0,(now-simulationLast)/1000));
     simulationLast=now;
-    // The room host owns the simulation. Advance AI, lighting, collisions and
-    // match state here, then publish one authoritative snapshot to the room.
-    if(roomRole==='host'&&activePage==='play'){
-      update(simulationDt);
-      sendSnapshot();
-    }
     if(roomRole!=='none'&&now-remotePingAt>2000){
       remotePingAt=now;sendRoom({type:'ping',at:now});
     }
