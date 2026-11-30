@@ -195,9 +195,15 @@ const bridge=`
       if(!segment)return false;
       player.x=(segment.a.x+segment.b.x)/2;
       player.y=(segment.a.y+segment.b.y)/2;
-      streetlightShadow=null;
+      streetlightShadows=[];lamp.streetShadowSpawned=false;
       updateStreetlight(lamp,.016);
-      return !!streetlightShadow;
+      return streetlightShadows.length>0;
+    },
+    // Local regression hook: verify each shadow expires after ten seconds.
+    testStreetlightShadowExpiry(){
+      if(!streetlightShadows.length)return false;
+      updateStreetlightShadow(10.01);
+      return streetlightShadows.length===0;
     },
     // Local regression hook: place the host on a Ghost Hollow and process contact.
     // This is never exposed as a WebSocket command.
@@ -259,7 +265,7 @@ const bridge=`
           lightRecalc:h.lightRecalc,
           streetTargetSlot:h.streetTargetSlot
         })),
-        streetlightShadow,
+        streetlightShadows,
         overlay:{title:ui.title.textContent,text:ui.text.textContent}
       };
       if(full){
