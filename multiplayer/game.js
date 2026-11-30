@@ -580,7 +580,7 @@
         if((up||down)&&!(left&&right))mirrorSpots.push({x:p.x+.5,y:p.y+(up?0:1),orientation:'—'});
       }
       const mirrorPool=mirrorSpots.filter(p=>reserved.every(a=>Math.abs(a.x-(p.x%1<.5?Math.floor(p.x):Math.floor(p.x)))+Math.abs(a.y-(p.y%1<.5?Math.floor(p.y):Math.floor(p.y)))>=3));
-      for(let i=0;i<12&&mirrorPool.length;i++){
+      for(let i=0;i<120&&mirrorPool.length;i++){
         const p=mirrorPool.splice(Math.floor(rand()*mirrorPool.length),1)[0];
         const tile={x:Math.floor(p.x),y:Math.floor(p.y)};
         if(reserved.some(a=>Math.abs(a.x-tile.x)+Math.abs(a.y-tile.y)<3)){i--;continue;}
