@@ -646,21 +646,31 @@
         streetlightSpots.push(available.splice(bestIndex,1)[0]);
       }
     }
-    // Four fixed patrol waypoints are spread across the walkable maze,
-    // while preserving the same 7-tile exclusion zone around survivor spawn.
-    const streetPatrolPoints=[];
+    // Give each Streetlight its own local patrol loop. Waypoints are
+    // unique across lamps, stay outside the spawn exclusion zone, and remain
+    // close to that lamp's initial position to prevent the lamps converging.
+    const streetlightPatrolRoutes=[];
     if(cfg.stage===4){
-      const patrolPool=cells.filter(p=>Math.hypot(p.x-start.x,p.y-start.y)>7);
-      while(streetPatrolPoints.length<4&&patrolPool.length){
-        let bestIndex=0,bestScore=-Infinity;
-        for(let k=0;k<patrolPool.length;k++){
-          const p=patrolPool[k];
-          const score=streetPatrolPoints.length
-            ?Math.min(...streetPatrolPoints.map(q=>Math.hypot(p.x-q.x,p.y-q.y)))
-            :Math.hypot(p.x-(COLS/2),p.y-(ROWS/2));
-          if(score>bestScore){bestScore=score;bestIndex=k;}
+      const patrolPool=cells.filter(p=>
+        Math.hypot(p.x-start.x,p.y-start.y)>7&&
+        !streetlightSpots.some(q=>q.x===p.x&&q.y===p.y));
+      for(const home of streetlightSpots){
+        const route=[];
+        while(route.length<4&&patrolPool.length){
+          let bestIndex=-1,bestScore=Infinity;
+          for(let k=0;k<patrolPool.length;k++){
+            const p=patrolPool[k];
+            const distance=Math.hypot(p.x-home.x,p.y-home.y);
+            if(distance>5)continue;
+            const score=distance+(route.length
+              ?Math.max(0,2.5-Math.min(...route.map(q=>Math.hypot(p.x-q.x,p.y-q.y))))*3
+              :0);
+            if(score<bestScore){bestScore=score;bestIndex=k;}
+          }
+          if(bestIndex<0)break;
+          route.push(patrolPool.splice(bestIndex,1)[0]);
         }
-        streetPatrolPoints.push(patrolPool.splice(bestIndex,1)[0]);
+        streetlightPatrolRoutes.push(route.map(q=>TILE_CENTER(q.x,q.y)));
       }
     }
     for(let i=0;i<totalEnemies;i++) {
@@ -677,7 +687,7 @@
         invisibilityCycle:variant==='invisible'?rand()*6:0,
         ghostAngle:variant==='ghost'?rand()*Math.PI*2:0,
         streetPhase:'move',streetTimer:variant==='streetlight'?5+rand()*3:0,
-        streetPatrolPoints:variant==='streetlight'?streetPatrolPoints.map(q=>TILE_CENTER(q.x,q.y)):[],streetPatrolIndex:0,
+        streetPatrolPoints:variant==='streetlight'?(streetlightPatrolRoutes[i]||[]):[],streetPatrolIndex:0,
         streetlightLightOn:false,lightRadius:0,lightSegments:[],lightRecalc:0,streetTargetSlot:null,
         streetExposure:{},streetShadowSpawnedSlots:[]});
     }
