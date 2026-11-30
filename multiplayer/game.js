@@ -2700,27 +2700,29 @@
       ctx.beginPath();ctx.arc(x,y,19+Math.sin(clock*5)*2,0,Math.PI*2);ctx.stroke();
     }
     const streetExposure=Math.max(0,...Object.values(player.streetlightExposureByLamp||{}).map(value=>Math.min(2,Number(value)||0)));
-    if(streetExposure>0){
-      const progress=streetExposure/2,pulse=.5+.5*Math.sin(clock*13);
-      ctx.save();
-      ctx.globalAlpha=.35+.25*pulse;
-      ctx.strokeStyle='#d9f0ff';ctx.lineWidth=2.5;
-      ctx.beginPath();ctx.arc(x,y,22+ pulse*2,-Math.PI/2,-Math.PI/2+Math.PI*2*progress);ctx.stroke();
-      ctx.globalAlpha=.18+.16*pulse;
-      ctx.fillStyle='#cceaff';ctx.beginPath();ctx.arc(x,y,17+pulse*2,0,Math.PI*2);ctx.fill();
-      for(let n=0;n<3;n++){
-        const angle=clock*2.8+n*Math.PI*2/3;
-        const radius=17+pulse*4;
-        ctx.globalAlpha=.45+.35*pulse;ctx.fillStyle='#e5f5ff';
-        ctx.beginPath();ctx.arc(x+Math.cos(angle)*radius,y+Math.sin(angle)*radius,1.6,0,Math.PI*2);ctx.fill();
-      }
-      ctx.restore();
+    const streetGlow=streetExposure>0?streetExposure/2:0;
+    const streetPulse=streetGlow>0?.82+.18*Math.sin(clock*10):0;
+    halo(x,y,70,color+'25');
+    ctx.save();
+    if(streetGlow>0){
+      // The survivor itself brightens progressively; no warning ring or orbiting particles.
+      ctx.shadowColor='#d9f3ff';
+      ctx.shadowBlur=(4+streetGlow*16)*streetPulse;
     }
-    halo(x,y,70,color+'25');ctx.fillStyle='#061d23';ctx.beginPath();ctx.ellipse(x,y+6,12,6,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#061d23';ctx.beginPath();ctx.ellipse(x,y+6,12,6,0,0,Math.PI*2);ctx.fill();
     ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);ctx.fill();
     ctx.fillStyle='#0d3940';ctx.beginPath();ctx.arc(x,y-2,5,0,Math.PI*2);ctx.fill();
+    if(streetGlow>0){
+      ctx.shadowBlur=0;
+      ctx.globalAlpha=.08+streetGlow*.34;
+      ctx.fillStyle='#e8f8ff';ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=.05+streetGlow*.22;
+      ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(x,y-2,4.5,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=1;
+    }
     const fx=player.facing.x,fy=player.facing.y;ctx.strokeStyle='#e6fff7';ctx.lineWidth=2.7;ctx.beginPath();ctx.moveTo(x+fx*6,y+fy*6);ctx.lineTo(x+fx*14,y+fy*14);ctx.stroke();
     ctx.strokeStyle=color;ctx.lineWidth=player.dashTime>0?3:1.7;ctx.beginPath();ctx.arc(x,y,13,0,Math.PI*2);ctx.stroke();
+    ctx.restore();
     ctx.restore();
   }
   function drawIllusions(){
