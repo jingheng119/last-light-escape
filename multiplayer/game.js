@@ -2189,7 +2189,15 @@
     streetlightShadows=streetlightShadows.filter(shadow=>{
       shadow.life-=dt;
       const target=allPlayers().find(p=>p.slot===shadow.targetSlot&&p.hp>0&&!p.disconnected);
-      if(shadow.life<=0||!target)return false;
+      if(shadow.life<=0)return false;
+      // When this shadow's survivor is killed, let the shadow dissolve
+      // instead of removing it from the scene in the same frame.
+      if(!target){
+        shadow.dissolving=true;
+        shadow.dissolveRemaining=Math.max(0,(shadow.dissolveRemaining??1.5)-dt);
+        return shadow.dissolveRemaining>0;
+      }
+      if(shadow.dissolving)return false;
       recordShadowRewindPosition(shadow);
       shadow.wobble+=dt*5;
       shadow.spawnAge=Math.min(2,(shadow.spawnAge||0)+dt);
@@ -3088,6 +3096,9 @@
       const materialize=Math.max(0,Math.min(1,(streetlightShadow.spawnAge||0)/2));
       const appearEase=materialize*materialize*(3-2*materialize);
       const fadeOut=Math.max(0,Math.min(1,streetlightShadow.life/2));
+      const dissolveProgress=streetlightShadow.dissolving
+        ?Math.max(0,Math.min(1,(streetlightShadow.dissolveRemaining||0)/1.5)):1;
+      const dissolveEase=dissolveProgress*dissolveProgress*(3-2*dissolveProgress);
       // A soft expanding ripple marks the shadow's arrival from two tiles away.
       if(materialize<1){
         const ripple=1-materialize;
@@ -3097,10 +3108,10 @@
         ctx.globalAlpha=.16*ripple;
         ctx.fillStyle='#aeb8c5';ctx.beginPath();ctx.arc(0,0,8+materialize*24,0,Math.PI*2);ctx.fill();
       }
-      ctx.scale(.18+.82*appearEase,.18+.82*appearEase);
+      ctx.scale((.18+.82*appearEase)*dissolveEase,(.18+.82*appearEase)*dissolveEase);
       // Match the survivor avatar's exact shape, but render it in muted
       // black-to-grey tones with reduced opacity so it reads as their shadow.
-      ctx.globalAlpha=.52*appearEase*fadeOut;
+      ctx.globalAlpha=.52*appearEase*fadeOut*dissolveEase;
       ctx.globalCompositeOperation='source-over';
       ctx.filter='none';
       halo(0,0,42,'#aeb8c522');
