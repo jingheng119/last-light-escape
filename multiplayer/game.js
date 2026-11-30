@@ -1920,28 +1920,32 @@
     const segments=[],radius=monster.lightRadius||8;
     // Restrict mirror collision checks to mirrors near this light field.
     // Searching all 120 mirrors at every ray step stalls the game thread.
-    const nearbyMirrors=mirrors.filter(m=>Math.hypot(m.x-monster.x,m.y-monster.y)<radius+1);
-    // Cast a radial field. Walls stop each ray; mirrors redirect it and
-    // allow the light to continue around multiple corners.
-    for(let i=0;i<16;i++){
+    const nearbyMirrors=mirrors.filter(m=>Math.hypot(m.x-monster.x,m.y-monster.y)<radius+1).map(m=>{
+      // Match the reflective segment to the face actually drawn on screen.
+      const half=m.orientation==='|'||m.orientation==='—'?.46:.34;
+      const dx=m.orientation==='|'?0:m.orientation==='—'?1:Math.SQRT1_2;
+      const dy=m.orientation==='|'?1:m.orientation==='—'?0:(m.orientation==='/'?Math.SQRT1_2:-Math.SQRT1_2);
+      return {...m,a:{x:m.x-dx*half,y:m.y-dy*half},b:{x:m.x+dx*half,y:m.y+dy*half}};
+    });
+    // Cast a complete radial field. Walls stop each ray; mirrors redirect it
+    // along their visible reflective face and allow light around corners.
+    for(let i=0;i<48;i++){
       let x=monster.x,y=monster.y,angle=i*Math.PI*2/48;
       let dx=Math.cos(angle),dy=Math.sin(angle),remaining=radius;
       for(let bounce=0;bounce<6&&remaining>.08;bounce++){
         const start={x,y};let end={x,y},hitMirror=null,travelled=0;
-        const step=.10;
+        const step=.08;
         while(travelled<remaining){
           const nx=x+dx*step,ny=y+dy*step;
           if(!floorAt(Math.floor(nx),Math.floor(ny)))break;
-          const mirror=nearbyMirrors.find(m=>Math.hypot(nx-m.x,ny-m.y)<.055);
+          const mirror=nearbyMirrors.find(m=>pointSegmentDistance({x:nx,y:ny},m.a,m.b)<.06);
           x=nx;y=ny;travelled+=step;end={x,y};
           if(mirror){hitMirror=mirror;break;}
         }
         segments.push({a:start,b:end});
         remaining-=travelled;
         if(!hitMirror||travelled<.08)break;
-        const tangent=hitMirror.orientation==='|'?Math.PI/2:
-          hitMirror.orientation==='—'?0:
-          hitMirror.orientation==='/'?-Math.PI/4:Math.PI/4;
+        const tangent=Math.atan2(hitMirror.b.y-hitMirror.a.y,hitMirror.b.x-hitMirror.a.x);
         const tx=Math.cos(tangent),ty=Math.sin(tangent),dot=dx*tx+dy*ty;
         const rx=2*dot*tx-dx,ry=2*dot*ty-dy;
         dx=rx;dy=ry;
@@ -1956,8 +1960,10 @@
     if(!player||player.hp<=0||player.disconnected||player.bondedOn||
        player.ghostTrapped>0||player.phaseEchoTime>0)return false;
     if(dist(player,monster)>((monster.lightRadius||0)+.25))return false;
+    // Rays are evenly distributed around 360 degrees. A wider hit tolerance
+    // makes the illuminated field continuous between neighbouring rays.
     return (monster.lightSegments||[]).some(segment=>
-      pointSegmentDistance(player,segment.a,segment.b)<.24);
+      pointSegmentDistance(player,segment.a,segment.b)<.48);
   }
   function updateStreetlight(monster,dt){
     monster.wobble+=dt*2.4;
@@ -3138,7 +3144,14 @@
   let lastControlPacket='',lastControlSentAt=0;
   setInterval(()=>{
     const now=performance.now();
+    const simulationDt=Math.min(.045,Math.max(0,(now-simulationLast)/1000));
     simulationLast=now;
+    // The room host owns the simulation. Advance AI, lighting, collisions and
+    // match state here, then publish one authoritative snapshot to the room.
+    if(roomRole==='host'&&activePage==='play'){
+      update(simulationDt);
+      sendSnapshot();
+    }
     if(roomRole!=='none'&&now-remotePingAt>2000){
       remotePingAt=now;sendRoom({type:'ping',at:now});
     }
