@@ -2028,8 +2028,9 @@
       // Two visible 0.35-second flashes, separated by 0.35-second dark gaps.
       monster.streetTimer-=dt;
       if(monster.streetFlashOn){
-        monster.lightRecalc=(monster.lightRecalc||0)-dt;
-        if(monster.lightRecalc<=0)buildStreetlightMirrorLights(monster);
+        // Warning flashes are only a tiny indicator at the lamp; keep the
+        // full pool and reflected mirror beams off until the sustained shine.
+        monster.lightSegments=[];
       }
       if(monster.streetTimer<=0){
         if(monster.streetFlashOn){
@@ -2947,12 +2948,23 @@
       ctx.globalAlpha=1;
       ctx.globalCompositeOperation='source-over';
       ctx.filter='none';
-      // The lamp creates a soft circular pool. A visibility polygon clips it
-      // against walls so illumination never leaks through solid maze tiles.
-      drawStreetlightPool(monster.x,monster.y,monster.lightRadius||7,1);
-      // Activated mirrors emit a broad, soft light field along their
-      // facing direction. The server has already stopped each field at walls.
-      for(const segment of monster.lightSegments||[]){
+      if(monster.streetPhase==='warning'){
+        // Two tiny lamp-indicator flashes, not a room-wide illumination.
+        const x=monster.x*TILE,y=monster.y*TILE;
+        const glow=ctx.createRadialGradient(x,y,0,x,y,8);
+        glow.addColorStop(0,'rgba(255,255,255,.98)');
+        glow.addColorStop(.28,'rgba(235,246,255,.72)');
+        glow.addColorStop(1,'rgba(220,238,255,0)');
+        ctx.fillStyle=glow;
+        ctx.beginPath();ctx.arc(x,y,8,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='rgba(255,255,255,.98)';
+        ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fill();
+      }else{
+        // The sustained lamp pool is clipped against walls.
+        drawStreetlightPool(monster.x,monster.y,monster.lightRadius||7,1);
+      }
+      // Activated mirrors emit beams only during the sustained shine.
+      for(const segment of (monster.streetPhase==='shine'?(monster.lightSegments||[]):[])){
         const ax=segment.a.x*TILE,ay=segment.a.y*TILE;
         const bx=segment.b.x*TILE,by=segment.b.y*TILE;
         const dx=bx-ax,dy=by-ay,length=Math.hypot(dx,dy)||1;
