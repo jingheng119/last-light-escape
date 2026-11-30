@@ -49,7 +49,7 @@
     });
   }
   let state = 'menu', levelIndex = 0, grid, cells, player, cores, relay, exit, hollows, decoys, mirrors=[], particles = [];
-  let roomTiles = new Set(), noiseEvents = [], illusions = [], survivor = null, technician = null, echoAlly = null;
+  let roomTiles = new Set(), noiseEvents = [], illusions = [], survivor = null, technician = null, echoAlly = null, streetlightShadow = null;
   // Slots 3–5 are simulated on the server, with the same original rules.
   // Browser snapshots use remotePlayers to render every teammate.
   let extraPlayers=[null,null,null],remotePlayers=[],roomPlayerId=0;
@@ -630,15 +630,18 @@
     for(let i=0;i<totalEnemies;i++) {
       const p=selectSpot(reserved,cfg.stage>=2?8:5,distances,false);reserved.push(p);
       const variant=cfg.stage===3?(i<standardCount?'standard':i<standardCount+invisibleCount?'invisible':'ghost'):
-        cfg.stage===2?(i===0?'hunter':i<=3?'dasher':'standard'):(cfg.enemyVariant||'standard');
+        cfg.stage===2?(i===0?'hunter':i<=3?'dasher':'standard'):
+        cfg.stage===4?(i===0?'streetlight':'standard'):(cfg.enemyVariant||'standard');
       hollows.push({x:p.x+.5,y:p.y+.5,variant,home:{x:p.x,y:p.y},speed:cfg.speed*(.9+rand()*.18)*(variant==='hunter'?1.15:1),
         path:[],pathIndex:0,repath:0,mode:'patrol',chaseUntil:0,target:null,angle:rand()*6.28,
         wobble:rand()*10,patrolWait:rand()*1.6,searchPoints:0,heardAt:-100,stunned:0,
         dashCooldown:variant==='dasher'?2+rand()*1.5:0,dashTime:0,dashDir:{x:0,y:0},
         invisibilityCycle:variant==='invisible'?rand()*6:0,
-        ghostAngle:variant==='ghost'?rand()*Math.PI*2:0});
+        ghostAngle:variant==='ghost'?rand()*Math.PI*2:0,
+        streetPhase:variant==='streetlight'?'move':'move',streetTimer:variant==='streetlight'?5+rand()*3:0,
+        lightRadius:0,lightSegments:[],streetTargetSlot:null});
     }
-    decoys=[];illusions=[];noiseEvents=[];skillWaves=[];elapsed=0;alertLevel=0;hitFlash=0;particles=[];
+    decoys=[];illusions=[];noiseEvents=[];skillWaves=[];streetlightShadow=null;elapsed=0;alertLevel=0;hitFlash=0;particles=[];
     nextAmbientAt=clock+2;nextWarningAt=clock;previousThreat=0;
     updateCamera(0,true);
     // Keep the current stage and floor visible on desktop and mobile.
@@ -1849,6 +1852,9 @@
     if(state!=='playing'||player.hp<=0||player.disconnected||player.bondedOn||player.ghostTrapped>0||player.phaseEchoTime>0)return;
     // A phasing Ghost can freeze even an invincible or dashing survivor.
     // There is no Ghost retrapping grace after teammate rescue.
+    const shadow=streetlightShadow&&streetlightShadow.targetSlot===player.slot&&
+      dist(player,streetlightShadow)<.80&&clearLine(player,streetlightShadow);
+    if(shadow){damage();return;}
     const ghost=hollows.find(h=>h.variant==='ghost'&&dist(player,h)<.80);
     if(ghost){
       // Ghost Hollow's 30-second curse takes priority over an unused Phase Echo.
@@ -1905,9 +1911,129 @@
     }
     illusions=illusions.filter(illusion=>illusion.life>0);
   }
+  function pointSegmentDistance(point,a,b){
+    const dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy;
+    const t=len?Math.max(0,Math.min(1,((point.x-a.x)*dx+(point.y-a.y)*dy)/len)):0;
+    return Math.hypot(point.x-(a.x+t*dx),point.y-(a.y+t*dy));
+  }
+  function streetlightRays(monster){
+    const segments=[],radius=monster.lightRadius||8;
+    // Cast a radial field. Walls stop each ray; mirrors redirect it and
+    // allow the light to continue around multiple corners.
+    for(let i=0;i<48;i++){
+      let x=monster.x,y=monster.y,angle=i*Math.PI*2/48;
+      let dx=Math.cos(angle),dy=Math.sin(angle),remaining=radius;
+      for(let bounce=0;bounce<6&&remaining>.08;bounce++){
+        let end={x,y},hitMirror=null,travelled=0;
+        const step=.045;
+        while(travelled<remaining){
+          const nx=x+dx*step,ny=y+dy*step;
+          if(!floorAt(Math.floor(nx),Math.floor(ny)))break;
+          const mirror=mirrors.find(m=>Math.hypot(nx-m.x,ny-m.y)<.055);
+          x=nx;y=ny;travelled+=step;end={x,y};
+          if(mirror){hitMirror=mirror;break;}
+        }
+        segments.push({a:{x:monster.x,y:monster.y},b:end});
+        remaining-=travelled;
+        if(!hitMirror||travelled<.08)break;
+        const tangent=hitMirror.orientation==='|'?Math.PI/2:
+          hitMirror.orientation==='—'?0:
+          hitMirror.orientation==='/'?-Math.PI/4:Math.PI/4;
+        const tx=Math.cos(tangent),ty=Math.sin(tangent),dot=dx*tx+dy*ty;
+        const rx=2*dot*tx-dx,ry=2*dot*ty-dy;
+        dx=rx;dy=ry;
+        x+=dx*.09;y+=dy*.09;remaining-=.09;
+      }
+    }
+    monster.lightSegments=segments;
+    return segments;
+  }
+  function playerInStreetlight(player,monster){
+    if(!player||player.hp<=0||player.disconnected||player.bondedOn||
+       player.ghostTrapped>0||player.phaseEchoTime>0)return false;
+    if(dist(player,monster)>((monster.lightRadius||0)+.25))return false;
+    return (monster.lightSegments||[]).some(segment=>
+      pointSegmentDistance(player,segment.a,segment.b)<.24);
+  }
+  function updateStreetlight(monster,dt){
+    monster.wobble+=dt*2.4;
+    if(monster.streetPhase==='move'){
+      monster.streetTimer-=dt;
+      if(monster.repath<=0){
+        const tile=tileAt(monster);
+        const options=cells.filter(p=>Math.abs(p.x-tile.x)+Math.abs(p.y-tile.y)>3);
+        const target=options[Math.floor(rand()*options.length)]||monster.home;
+        monster.path=pathTo(monster,TILE_CENTER(target.x,target.y));
+        monster.pathIndex=0;monster.repath=1.2;
+      }else monster.repath-=dt;
+      const waypoint=monster.path?.[monster.pathIndex];
+      if(waypoint){
+        const d=dist(monster,waypoint);
+        if(d<.10)monster.pathIndex++;
+        else{
+          monster.angle=Math.atan2(waypoint.y-monster.y,waypoint.x-monster.x);
+          moveEntity(monster,Math.cos(monster.angle)*Math.min(monster.speed*dt,d),
+            Math.sin(monster.angle)*Math.min(monster.speed*dt,d),.16);
+        }
+      }
+      if(monster.streetTimer<=0){
+        monster.streetPhase='warning';monster.streetTimer=2;
+        monster.lightRadius=6+rand()*4;monster.streetTargetSlot=null;
+        monster.lightSegments=[];
+      }
+      return;
+    }
+    if(monster.streetPhase==='warning'){
+      monster.streetTimer-=dt;
+      if(monster.streetTimer<=0){
+        monster.streetPhase='shine';monster.streetTimer=3.5;
+      }
+    }else if(monster.streetPhase==='shine'){
+      monster.streetTimer-=dt;
+      const segments=streetlightRays(monster);
+      if(!streetlightShadow){
+        const illuminated=allPlayers().filter(p=>playerInStreetlight(p,monster))
+          .sort((a,b)=>dist(monster,a)-dist(monster,b))[0];
+        if(illuminated){
+          monster.streetTargetSlot=illuminated.slot;
+          streetlightShadow={x:monster.x,y:monster.y,targetSlot:illuminated.slot,
+            path:[],pathIndex:0,repath:0,wobble:0};
+        }
+      }
+      if(monster.streetTimer<=0){
+        monster.streetPhase='move';monster.streetTimer=5+rand()*3;
+        monster.lightSegments=[];monster.streetTargetSlot=null;
+      }
+    }
+    if(streetlightShadow){
+      const target=allPlayers().find(p=>p.slot===streetlightShadow.targetSlot&&p.hp>0&&!p.disconnected);
+      if(!target){streetlightShadow=null;return;}
+      const shadow=streetlightShadow;
+      shadow.wobble+=dt*5;
+      const d=dist(shadow,target);
+      if(d>.72){
+        if(shadow.repath<=0||!shadow.path?.length||shadow.pathIndex>=shadow.path.length){
+          shadow.path=pathTo(shadow,target);shadow.pathIndex=0;shadow.repath=.35;
+        }else shadow.repath-=dt;
+        let waypoint=shadow.path?.[shadow.pathIndex];
+        if(waypoint&&dist(shadow,waypoint)<.12){shadow.pathIndex++;waypoint=shadow.path[shadow.pathIndex];}
+        const destination=waypoint||target;
+        const distance=dist(shadow,destination);
+        if(distance>.001){
+          const step=Math.min(3.5*dt,distance);
+          moveEntity(shadow,(destination.x-shadow.x)/distance*step,
+            (destination.y-shadow.y)/distance*step,.13);
+        }
+      }
+    }
+  }
   function updateHollows(dt){
     let danger=0;
     for(const h of hollows){
+      if(h.variant==='streetlight'){
+        updateStreetlight(h,dt);
+        continue;
+      }
       // Illusions are decoys that take precedence over real survivors
       // within their attraction radius. A Hollow cannot destroy one.
       const phantom=illusions.filter(i=>dist(h,i)<=8)
@@ -2340,6 +2466,33 @@
       ctx.fillStyle=echoAlly.rescued?'#93dfff':'#c4afff';ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fill();
       ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.fillText(echoAlly.rescued?'ECHO':'HELP',x,y-20);
     }
+    const streetlight=hollows.find(h=>h.variant==='streetlight');
+    if(streetlight){
+      const x=streetlight.x*TILE,y=streetlight.y*TILE;
+      if(streetlight.streetPhase==='warning'){
+        const pulse=.5+.5*Math.sin(clock*15);
+        halo(x,y,34,'rgba(239,248,255,'+(0.16+pulse*.16)+')');
+      }else if(streetlight.streetPhase==='shine'){
+        for(const segment of streetlight.lightSegments||[]){
+          ctx.strokeStyle='rgba(231,248,255,.13)';ctx.lineWidth=7;ctx.beginPath();
+          ctx.moveTo(segment.a.x*TILE,segment.a.y*TILE);ctx.lineTo(segment.b.x*TILE,segment.b.y*TILE);ctx.stroke();
+          ctx.strokeStyle='rgba(245,252,255,.48)';ctx.lineWidth=1.5;ctx.stroke();
+        }
+      }
+      ctx.save();ctx.translate(x,y);ctx.rotate(streetlight.angle||0);
+      halo(0,0,48,'#e9f5ff45');
+      ctx.fillStyle='#dce5eb';ctx.fillRect(-8,-13,16,27);
+      ctx.fillStyle='#f7fbff';ctx.fillRect(-5,-18,10,8);
+      ctx.fillStyle='#26333e';ctx.fillRect(-3,-15,6,2);
+      ctx.strokeStyle='#aab9c4';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-6,8);ctx.lineTo(-12,19);ctx.moveTo(6,8);ctx.lineTo(12,19);ctx.stroke();
+      ctx.restore();
+    }
+    if(streetlightShadow){
+      const x=streetlightShadow.x*TILE,y=streetlightShadow.y*TILE;
+      halo(x,y,34,'#dceeff30');ctx.fillStyle='#111923';ctx.beginPath();
+      ctx.ellipse(x,y,10,14,0,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#e7f4ff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,16+Math.sin(clock*8)*2,0,Math.PI*2);ctx.stroke();
+    }
     for(const d of decoys){const x=d.x*TILE,y=d.y*TILE,rad=(d.age*50)%80;ctx.strokeStyle=`rgba(244,191,101,${Math.min(.7,d.life/5)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(x,y,Math.max(0,rad-24),0,Math.PI*2);ctx.stroke();diamond(x,y,7,'#ffd179');}
   }
   function drawAnchors(){
@@ -2611,7 +2764,9 @@
       {x:relay.x*TILE,y:relay.y*TILE,r:58,alpha:.30},
       {x:exit.x*TILE,y:exit.y*TILE,r:52,alpha:.30},
       ...(technician?[{x:technician.x*TILE,y:technician.y*TILE,r:68,alpha:.42}]:[]),
-      ...decoys.map(d=>({x:d.x*TILE,y:d.y*TILE,r:145,alpha:.70}))
+      ...decoys.map(d=>({x:d.x*TILE,y:d.y*TILE,r:145,alpha:.70})),
+      ...(hollows.find(h=>h.variant==='streetlight'&&h.streetPhase==='shine')?
+        [{x:hollows.find(h=>h.variant==='streetlight').x*TILE,y:hollows.find(h=>h.variant==='streetlight').y*TILE,r:(hollows.find(h=>h.variant==='streetlight').lightRadius||0)*TILE,alpha:.72}]:[])
     ];
     for(const l of lights){
       // The darkness buffer uses screen pixels. Convert world positions and
@@ -3229,7 +3384,10 @@
       // Only visual, mutable Hollow fields are needed by the remote renderer.
       // Paths/targets/home and navigation arrays remain inside the host AI.
       hollows:hollows.map(h=>({x:h.x,y:h.y,angle:h.angle,variant:h.variant,
-        mode:h.mode,stunned:h.stunned,wobble:h.wobble,dashTime:h.dashTime})),
+        mode:h.mode,stunned:h.stunned,wobble:h.wobble,dashTime:h.dashTime,
+        streetPhase:h.streetPhase,streetTimer:h.streetTimer,lightRadius:h.lightRadius,
+        lightSegments:h.lightSegments,streetTargetSlot:h.streetTargetSlot})),
+      streetlightShadow,
       decoys,skillWaves,survivor,technician,
       overlay:{title:ui.title.textContent,text:ui.text.textContent}
     };
@@ -3313,6 +3471,7 @@
     // Hollows must be drawn where the server checks their collisions.
     // No visual extrapolation that can put their sprites ahead of the hitbox.
     if(Array.isArray(d.hollows))hollows=d.hollows;
+    streetlightShadow=d.streetlightShadow||null;
     illusions=Array.isArray(d.illusions)?d.illusions:[];
     decoys=d.decoys;
     noiseEvents=Array.isArray(d.noiseEvents)?d.noiseEvents:[];
