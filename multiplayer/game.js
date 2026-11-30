@@ -2309,15 +2309,14 @@
         ctx.strokeStyle='rgba(218,224,229,.82)';ctx.lineWidth=2;ctx.stroke();
         ctx.strokeStyle='rgba(124,140,151,.72)';ctx.lineWidth=1;ctx.stroke();
       }else{
-        ctx.fillStyle='#687780';ctx.strokeStyle='#dce8ed';ctx.lineWidth=2;
-        roundedRect(-10,-10,20,20,3,'#687780');ctx.strokeRect(-9,-9,18,18);
-        ctx.strokeStyle='#f4fcff';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();
-        if(mirror.orientation==='/'){ctx.moveTo(-6,6);ctx.lineTo(6,-6);}
-        else{ctx.moveTo(-6,-6);ctx.lineTo(6,6);}
-        ctx.stroke();ctx.strokeStyle='#a7c2d0';ctx.lineWidth=1.5;ctx.beginPath();
-        if(mirror.orientation==='/'){ctx.moveTo(-3,6);ctx.lineTo(6,-3);}
-        else{ctx.moveTo(-3,-6);ctx.lineTo(6,3);}
-        ctx.stroke();
+        // Diagonal mirrors use the same translucent reflective-strip finish
+        // as straight mirrors; only the orientation of the strip differs.
+        ctx.lineCap='butt';ctx.beginPath();
+        if(mirror.orientation==='/'){ctx.moveTo(-TILE*.34,TILE*.34);ctx.lineTo(TILE*.34,-TILE*.34);}
+        else{ctx.moveTo(-TILE*.34,-TILE*.34);ctx.lineTo(TILE*.34,TILE*.34);}
+        ctx.strokeStyle='rgba(160,170,178,.48)';ctx.lineWidth=5;ctx.stroke();
+        ctx.strokeStyle='rgba(218,224,229,.82)';ctx.lineWidth=2;ctx.stroke();
+        ctx.strokeStyle='rgba(124,140,151,.72)';ctx.lineWidth=1;ctx.stroke();
       }
       ctx.restore();
     }
