@@ -744,7 +744,7 @@ assert.equal(duet.snapshot(false).state,'dead','Only end when all connected play
   room.skip(true); // Stage II
   room.skip(true); // Stage III
   room.skip(true); // Stage IV
-  let snapshot=room.snapshot(false);
+  let snapshot=room.snapshot(true);
   assert.equal(snapshot.levelIndex,12,'Stage IV must load for the lighting regression');
   const lamps=snapshot.hollows.filter(h=>h.variant==='streetlight');
   assert.equal(lamps.length,10,'Stage IV must contain ten Streetlight Monsters');
@@ -755,11 +755,14 @@ assert.equal(duet.snapshot(false).state,'dead','Only end when all connected play
   assert(lamps.every(h=>Array.isArray(h.lightSegments)),
     'Every Streetlight snapshot must include its reflected light rays');
   for(let i=0;i<260;i++)room.tick(.033);
-  snapshot=room.snapshot(false);
+  snapshot=room.snapshot(true);
   const illuminated=snapshot.hollows.filter(h=>h.variant==='streetlight'&&h.streetlightLightOn);
   assert(illuminated.length>0,'At least one Streetlight must enter its illumination phase');
   assert(illuminated.every(h=>h.lightSegments.length>=48),
     'An active Streetlight must publish its full 360-degree ray field');
+  const compactSnapshot=room.snapshot(false);
+  assert(compactSnapshot.hollows.every(h=>!Object.hasOwn(h,'lightSegments')),
+    'Routine snapshots must omit expensive ray geometry between 5 Hz lighting updates');
   assert(room.testStreetlightShadow(),
     'A survivor standing in the Streetlight beam must acquire a visible shadow');
   assert(room.snapshot(false).streetlightShadow,
