@@ -2743,9 +2743,7 @@
       :cfg.stage===3
         ?[.63,.70,.77,.84,.90][cfg.stageFloor-1]
         :floorWithinStage<3?.63:floorWithinStage<6?.76:.90;
-    // While the Streetlight black dot exists, keep the whole map illuminated.
-    const streetlightPresent=hollows.some(h=>h.variant==='streetlight');
-    c.fillStyle=`rgba(0,8,13,${streetlightPresent?0:darkness})`;c.fillRect(0,0,W,H);
+    c.fillStyle=`rgba(0,8,13,${darkness})`;c.fillRect(0,0,W,H);
     c.globalCompositeOperation='destination-out';
     const lights=[
       ...[player,...remotePlayers].filter(Boolean).map(p=>({
@@ -2757,8 +2755,8 @@
       {x:exit.x*TILE,y:exit.y*TILE,r:52,alpha:.30},
       ...(technician?[{x:technician.x*TILE,y:technician.y*TILE,r:68,alpha:.42}]:[]),
       ...decoys.map(d=>({x:d.x*TILE,y:d.y*TILE,r:145,alpha:.70})),
-      // The black dot reveals a 7-tile radius only during its 10-second stop.
-      ...(hollows.filter(h=>h.variant==='streetlight'&&h.streetPhase==='shine').map(h=>({
+      // Keep a 7-tile illumination area centered on the black dot while it moves or stops.
+      ...(hollows.filter(h=>h.variant==='streetlight').map(h=>({
         x:h.x*TILE,y:h.y*TILE,r:TILE*7,alpha:1
       })))
     ];
