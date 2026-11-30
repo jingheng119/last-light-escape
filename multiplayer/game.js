@@ -2312,8 +2312,9 @@
         // Diagonal mirrors use the same translucent reflective-strip finish
         // as straight mirrors; only the orientation of the strip differs.
         ctx.lineCap='butt';ctx.beginPath();
-        if(mirror.orientation==='/'){ctx.moveTo(-TILE*.34,TILE*.34);ctx.lineTo(TILE*.34,-TILE*.34);}
-        else{ctx.moveTo(-TILE*.34,-TILE*.34);ctx.lineTo(TILE*.34,TILE*.34);}
+        // Rotate diagonal mirror faces 90 degrees so the reflective face points into the corner.
+        if(mirror.orientation==='/'){ctx.moveTo(-TILE*.34,-TILE*.34);ctx.lineTo(TILE*.34,TILE*.34);}
+        else{ctx.moveTo(-TILE*.34,TILE*.34);ctx.lineTo(TILE*.34,-TILE*.34);}
         ctx.strokeStyle='rgba(160,170,178,.48)';ctx.lineWidth=5;ctx.stroke();
         ctx.strokeStyle='rgba(218,224,229,.82)';ctx.lineWidth=2;ctx.stroke();
         ctx.strokeStyle='rgba(124,140,151,.72)';ctx.lineWidth=1;ctx.stroke();
