@@ -646,10 +646,11 @@
         streetlightSpots.push(available.splice(bestIndex,1)[0]);
       }
     }
-    // Four fixed patrol waypoints are spread across the walkable maze.
+    // Four fixed patrol waypoints are spread across the walkable maze,
+    // while preserving the same 7-tile exclusion zone around survivor spawn.
     const streetPatrolPoints=[];
     if(cfg.stage===4){
-      const patrolPool=cells.slice();
+      const patrolPool=cells.filter(p=>Math.hypot(p.x-start.x,p.y-start.y)>7);
       while(streetPatrolPoints.length<4&&patrolPool.length){
         let bestIndex=0,bestScore=-Infinity;
         for(let k=0;k<patrolPool.length;k++){
