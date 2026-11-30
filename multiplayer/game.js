@@ -1980,8 +1980,9 @@
             Math.sin(monster.angle)*Math.min(monster.speed*dt,d),.16);
         }
       }
-      if(monster.streetTimer<=0){
-        // Stop and keep the 7-tile light active for at least 10 seconds.
+      // Switch to the stopped/light-on mode as soon as its walking path ends,
+      // or when its walking interval expires. Do not leave it stationary in move mode.
+      if(monster.streetTimer<=0||!waypoint){
         monster.streetPhase='shine';monster.streetTimer=10;
         monster.lightRadius=7;monster.lightRecalc=0;
         monster.streetTargetSlot=null;monster.lightSegments=[];
