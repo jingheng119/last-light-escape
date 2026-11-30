@@ -2755,8 +2755,8 @@
       {x:exit.x*TILE,y:exit.y*TILE,r:52,alpha:.30},
       ...(technician?[{x:technician.x*TILE,y:technician.y*TILE,r:68,alpha:.42}]:[]),
       ...decoys.map(d=>({x:d.x*TILE,y:d.y*TILE,r:145,alpha:.70})),
-      // Keep a 7-tile illumination area centered on the black dot while it moves or stops.
-      ...(hollows.filter(h=>h.variant==='streetlight').map(h=>({
+      // Illuminate a 7-tile radius only while the black dot is stopped.
+      ...(hollows.filter(h=>h.variant==='streetlight'&&h.streetPhase==='shine').map(h=>({
         x:h.x*TILE,y:h.y*TILE,r:TILE*7,alpha:1
       })))
     ];
@@ -2784,6 +2784,7 @@
   }
   function drawStreetlightEffects(){
     for(const monster of hollows.filter(h=>h.variant==='streetlight')){
+      if(monster.streetPhase!=='shine')continue;
       ctx.save();
       // Explicitly reset canvas state: this light is drawn after the darkness
       // overlay and must not inherit a faded alpha or a nonstandard blend mode.
