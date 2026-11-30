@@ -1930,7 +1930,7 @@
     const t=len?Math.max(0,Math.min(1,((point.x-a.x)*dx+(point.y-a.y)*dy)/len)):0;
     return Math.hypot(point.x-(a.x+t*dx),point.y-(a.y+t*dy));
   }
-  function streetlightRays(monster){
+  function buildStreetlightMirrorLights(monster){
     const segments=[],radius=monster.lightRadius||7;
     // Activate every mirror within range and emit along its fixed facing axis.
     // This avoids ray-to-mirror intersection and reflection-angle calculations.
@@ -2017,7 +2017,7 @@
     if(monster.streetPhase==='shine'){
       monster.streetTimer-=dt;
       monster.lightRecalc=(monster.lightRecalc||0)-dt;
-      if(monster.lightRecalc<=0)streetlightRays(monster);
+      if(monster.lightRecalc<=0)buildStreetlightMirrorLights(monster);
       monster.streetExposure ||= {};
       monster.streetShadowSpawnedSlots ||= [];
       for(const survivor of allPlayers()){
