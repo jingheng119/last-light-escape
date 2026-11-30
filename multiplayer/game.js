@@ -2106,7 +2106,7 @@
     // The movement acceleration matches the 1.2-second appearance animation.
     const materializeProgress=Math.max(0,Math.min(1,(shadow.spawnAge||0)/1.2));
     const acceleration=materializeProgress*materializeProgress*(3-2*materializeProgress);
-    const speed=3.5*(.15+.85*acceleration);
+    const speed=3.5*acceleration;
     // Disable doorway assist so the shadow cannot be nudged through a wall
     // or around a blocked corner.
     const step=Math.min(speed*dt,distance);
