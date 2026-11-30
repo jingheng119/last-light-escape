@@ -1950,24 +1950,25 @@
       if(!facing)continue;
       for(const sign of [-1,1]){
         const dx=facing.x*sign,dy=facing.y*sign;
-        let x=mirror.x+dx*.12,y=mirror.y+dy*.12,distance=0;
-        const start={x,y},halfWidth=1.15;
-        while(distance<maxDistance){
-          const step=Math.min(.12,maxDistance-distance);
-          const nx=x+dx*step,ny=y+dy*step;
-          let blocked=false;
-          // Check the entire rectangular cross-section, not just its centre.
-          // Stop the beam as soon as any part of its width meets a wall.
-          for(let offset=-halfWidth;offset<=halfWidth+.001;offset+=.24){
-            const sampleX=nx-dy*offset,sampleY=ny+dx*offset;
-            if(!floorAt(Math.floor(sampleX),Math.floor(sampleY))){
-              blocked=true;break;
-            }
+        // Trace narrow parallel strips independently. Mirrors sit on wall
+        // edges, so requiring the whole 2.3-tile beam to be floor would
+        // reject the beam as soon as its wall-side edge touches the wall.
+        for(let offset=-1.08;offset<=1.081;offset+=.18){
+          let x=mirror.x+dx*.12-dy*offset;
+          let y=mirror.y+dy*.12+dx*offset;
+          if(!floorAt(Math.floor(x),Math.floor(y)))continue;
+          const start={x,y};
+          let distance=0;
+          while(distance<maxDistance){
+            const step=Math.min(.12,maxDistance-distance);
+            const nx=x+dx*step,ny=y+dy*step;
+            if(!floorAt(Math.floor(nx),Math.floor(ny)))break;
+            x=nx;y=ny;distance+=step;
           }
-          if(blocked)break;
-          x=nx;y=ny;distance+=step;
+          if(distance>.08)segments.push({
+            a:start,b:{x,y},reflected:true,halfWidth:.105
+          });
         }
-        if(distance>.08)segments.push({a:start,b:{x,y},reflected:true});
       }
     }
     monster.lightSegments=segments;
@@ -2936,7 +2937,7 @@
         const ax=segment.a.x*TILE,ay=segment.a.y*TILE;
         const bx=segment.b.x*TILE,by=segment.b.y*TILE;
         const dx=bx-ax,dy=by-ay,length=Math.hypot(dx,dy)||1;
-        const halfWidth=TILE*1.15,px=-dy/length*halfWidth,py=dx/length*halfWidth;
+        const halfWidth=TILE*(segment.halfWidth??1.15),px=-dy/length*halfWidth,py=dx/length*halfWidth;
         const glow=ctx.createLinearGradient(ax,ay,bx,by);
         glow.addColorStop(0,'rgba(241,249,255,.025)');
         glow.addColorStop(.18,'rgba(241,249,255,.13)');
