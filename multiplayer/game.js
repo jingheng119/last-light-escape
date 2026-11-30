@@ -2920,18 +2920,22 @@
       for(const segment of monster.lightSegments||[]){
         const ax=segment.a.x*TILE,ay=segment.a.y*TILE;
         const bx=segment.b.x*TILE,by=segment.b.y*TILE;
+        const dx=bx-ax,dy=by-ay,length=Math.hypot(dx,dy)||1;
+        const halfWidth=TILE*1.15,px=-dy/length*halfWidth,py=dx/length*halfWidth;
         const glow=ctx.createLinearGradient(ax,ay,bx,by);
         glow.addColorStop(0,'rgba(241,249,255,.025)');
         glow.addColorStop(.18,'rgba(241,249,255,.13)');
         glow.addColorStop(.82,'rgba(241,249,255,.13)');
         glow.addColorStop(1,'rgba(241,249,255,.025)');
-        ctx.strokeStyle=glow;
-        ctx.lineCap='round';
-        ctx.lineWidth=TILE*2.3;
-        ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
-        ctx.strokeStyle='rgba(250,253,255,.07)';
-        ctx.lineWidth=TILE*1.1;
-        ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
+        // Four fixed corners create a rectangular beam with sharp ends.
+        ctx.fillStyle=glow;
+        ctx.beginPath();
+        ctx.moveTo(ax+px,ay+py);
+        ctx.lineTo(bx+px,by+py);
+        ctx.lineTo(bx-px,by-py);
+        ctx.lineTo(ax-px,ay-py);
+        ctx.closePath();
+        ctx.fill();
       }
       ctx.restore();
     }
