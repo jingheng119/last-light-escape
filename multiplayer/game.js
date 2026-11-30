@@ -1789,6 +1789,18 @@
     // Symbiote at the impact position before that happens, including final death.
     releaseSymbiotesFor(player);
     player.hp--;
+    // A successful Streetlight-shadow hit ends the entire chase for this
+    // survivor immediately, whether the hit is fatal or sends them to spawn.
+    if(source==='streetlight-shadow'){
+      for(const shadow of streetlightShadows){
+        if(shadow.targetSlot!==player.slot)continue;
+        shadow.dissolving=true;
+        shadow.dissolveRemaining=1.5;
+        shadow.path=[];
+        shadow.pathIndex=0;
+        shadow.repath=0;
+      }
+    }
     player.invincible=1.8;hitFlash=.45;beep(100,.3,'sawtooth',.048);notify('A Hollow touched you! Keep moving.',1.5);
     // On the final hit, keep the soul at the exact place the player fell.
     // Surviving players are still teleported to start as in the original game.
@@ -1801,18 +1813,6 @@
     if(player.hp<=0){
       player.hp=0;
       player.reviveProgress=0;
-      // When a Streetlight shadow delivers the final hit, every shadow
-      // pursuing this survivor stops immediately and begins dissolving.
-      if(source==='streetlight-shadow'){
-        for(const shadow of streetlightShadows){
-          if(shadow.targetSlot!==player.slot)continue;
-          shadow.dissolving=true;
-          shadow.dissolveRemaining=1.5;
-          shadow.path=[];
-          shadow.pathIndex=0;
-          shadow.repath=0;
-        }
-      }
       const others=allPlayers().filter(p=>p!==player&&p.hp>0);
       if(!others.length){
         state='dead';
