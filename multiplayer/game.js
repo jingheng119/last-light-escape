@@ -1981,18 +1981,19 @@
         }
       }
       if(monster.streetTimer<=0){
-        monster.streetPhase='warning';monster.streetTimer=2;
-        monster.lightRadius=6+rand()*4;monster.streetTargetSlot=null;
-        monster.lightSegments=[];
+        // The lamp turns on immediately when the Streetlight stops.
+        monster.streetPhase='shine';monster.streetTimer=3.5;
+        monster.lightRadius=10;monster.lightRecalc=0;
+        monster.streetTargetSlot=null;monster.lightSegments=[];
       }
       return;
     }
     if(monster.streetPhase==='warning'){
-      monster.streetTimer-=dt;
-      if(monster.streetTimer<=0){
-        monster.streetPhase='shine';monster.streetTimer=3.5;
-      }
-    }else if(monster.streetPhase==='shine'){
+      // Keep older snapshots compatible: warning transitions directly to shine.
+      monster.streetPhase='shine';monster.streetTimer=3.5;
+      monster.lightRadius=10;monster.lightRecalc=0;
+    }
+    if(monster.streetPhase==='shine'){
       monster.streetTimer-=dt;
       monster.lightRecalc=(monster.lightRecalc||0)-dt;
       if(monster.lightRecalc<=0)streetlightRays(monster);
