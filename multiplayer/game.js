@@ -1932,21 +1932,22 @@
   }
   function streetlightRays(monster){
     const segments=[],radius=monster.lightRadius||8;
-    // Restrict mirror collision checks to mirrors near this light field.
-    // Searching all 120 mirrors at every ray step stalls the game thread.
-    const nearbyMirrors=mirrors.filter(m=>Math.hypot(m.x-monster.x,m.y-monster.y)<radius+1).map(m=>{
+    const mirrorGeometry=mirrors.map(m=>{
       // Match the reflective segment to the face actually drawn on screen.
       const half=m.orientation==='|'||m.orientation==='—'?.46:.34;
       const dx=m.orientation==='|'?0:m.orientation==='—'?1:Math.SQRT1_2;
       const dy=m.orientation==='|'?1:m.orientation==='—'?0:(m.orientation==='/'?Math.SQRT1_2:-Math.SQRT1_2);
       return {...m,a:{x:m.x-dx*half,y:m.y-dy*half},b:{x:m.x+dx*half,y:m.y+dy*half}};
     });
-    // Cast a complete radial field. First find the wall limit using cheap
-    // tile checks, then test mirror intersections once per ray instead of
-    // scanning every nearby mirror at every 0.1-tile step.
+    const nearbyMirrors=mirrorGeometry.filter(m=>
+      Math.hypot(m.x-monster.x,m.y-monster.y)<radius+1);
+    // A reflected ray can travel across the entire maze, stopping only at a
+    // wall or map edge. The map diagonal is a safe finite ray-length bound.
+    const maxRayDistance=Math.hypot(COLS,ROWS)+2;
     for(let i=0;i<48;i++){
-      let x=monster.x,y=monster.y,angle=i*Math.PI*2/48;
-      let dx=Math.cos(angle),dy=Math.sin(angle),remaining=radius;
+      let x=monster.x,y=monster.y;
+      let dx=Math.cos(i*Math.PI*2/48),dy=Math.sin(i*Math.PI*2/48);
+      let remaining=radius,reflected=false;
       for(let bounce=0;bounce<6&&remaining>.08;bounce++){
         const start={x,y};
         let wallDistance=0,wallEnd={x,y};
@@ -1959,7 +1960,10 @@
         }
         let hitMirror=null,travelled=wallDistance,end=wallEnd;
         let nearest=wallDistance;
-        for(const mirror of nearbyMirrors){
+        // After the first reflection, check the full mirror field so reflected
+        // light can continue bouncing anywhere along its path.
+        const candidates=reflected?mirrorGeometry:nearbyMirrors;
+        for(const mirror of candidates){
           const sx=mirror.b.x-mirror.a.x,sy=mirror.b.y-mirror.a.y;
           const denominator=dx*sy-dy*sx;
           if(Math.abs(denominator)<1e-8)continue;
@@ -1974,14 +1978,15 @@
           travelled=nearest;
           end={x:start.x+dx*travelled,y:start.y+dy*travelled};
         }
-        segments.push({a:start,b:end});
+        segments.push({a:start,b:end,reflected});
         remaining-=travelled;
         if(!hitMirror||travelled<.08)break;
         const tangent=Math.atan2(hitMirror.b.y-hitMirror.a.y,hitMirror.b.x-hitMirror.a.x);
         const tx=Math.cos(tangent),ty=Math.sin(tangent),dot=dx*tx+dy*ty;
         const rx=2*dot*tx-dx,ry=2*dot*ty-dy;
-        dx=rx;dy=ry;
-        x=end.x+dx*.09;y=end.y+dy*.09;remaining-=.09;
+        dx=rx;dy=ry;reflected=true;
+        x=end.x+dx*.09;y=end.y+dy*.09;
+        remaining=maxRayDistance-.09;
       }
     }
     monster.lightSegments=segments;
@@ -1991,9 +1996,7 @@
   function playerInStreetlight(player,monster){
     if(!player||player.hp<=0||player.disconnected||player.bondedOn||
        player.ghostTrapped>0||player.phaseEchoTime>0)return false;
-    if(dist(player,monster)>((monster.lightRadius||0)+.25))return false;
-    // Rays are evenly distributed around 360 degrees. A wider hit tolerance
-    // makes the illuminated field continuous between neighbouring rays.
+    // Reflected segments can extend beyond the lamp's normal 7-tile radius.
     return (monster.lightSegments||[]).some(segment=>
       pointSegmentDistance(player,segment.a,segment.b)<.48);
   }
@@ -2910,7 +2913,10 @@
       for(const segment of monster.lightSegments||[]){
         const ax=segment.a.x*TILE,ay=segment.a.y*TILE;
         const bx=segment.b.x*TILE,by=segment.b.y*TILE;
-        const fadeAt=point=>Math.max(0,1-Math.hypot(point.x-monster.x,point.y-monster.y)/7);
+        // Direct light keeps its soft 7-tile falloff; reflected light carries
+        // along the corridor until a wall stops it.
+        const fadeAt=point=>segment.reflected?1:
+          Math.max(0,1-Math.hypot(point.x-monster.x,point.y-monster.y)/7);
         const startFade=fadeAt(segment.a),endFade=fadeAt(segment.b);
         const beamGlow=ctx.createLinearGradient(ax,ay,bx,by);
         beamGlow.addColorStop(0,`rgba(231,248,255,${.20*startFade})`);
