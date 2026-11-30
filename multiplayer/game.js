@@ -2834,16 +2834,21 @@
     for(const monster of hollows.filter(h=>h.variant==='streetlight')){
       if(monster.streetPhase!=='shine')continue;
       ctx.save();
-      // Add a visible light pool AFTER the darkness overlay. The darkness
-      // cut-out alone was too subtle/invisible on some render paths.
-      // Keep the visible illumination at an exact 10-tile radius.
+      // Explicitly reset canvas state: this light is drawn after the darkness
+      // overlay and must not inherit a faded alpha or a nonstandard blend mode.
+      ctx.globalAlpha=1;
+      ctx.globalCompositeOperation='source-over';
+      ctx.filter='none';
+      // Brighten the actual world around the stopped lamp, not just the lamp
+      // sprite or its rays. The pool has an exact 10-tile radius.
       const lampX=monster.x*TILE+22,lampY=monster.y*TILE-50;
       const lightRadius=TILE*10;
       const glow=ctx.createRadialGradient(lampX,lampY,0,lampX,lampY,lightRadius);
-      glow.addColorStop(0,'rgba(232,246,255,.34)');
-      glow.addColorStop(.28,'rgba(213,235,255,.23)');
-      glow.addColorStop(.62,'rgba(190,220,248,.11)');
-      glow.addColorStop(1,'rgba(170,205,235,0)');
+      glow.addColorStop(0,'rgba(238,249,255,.88)');
+      glow.addColorStop(.18,'rgba(226,243,255,.72)');
+      glow.addColorStop(.42,'rgba(211,235,255,.42)');
+      glow.addColorStop(.72,'rgba(194,222,250,.17)');
+      glow.addColorStop(1,'rgba(180,215,245,0)');
       ctx.fillStyle=glow;ctx.beginPath();ctx.arc(lampX,lampY,lightRadius,0,Math.PI*2);ctx.fill();
       for(const segment of monster.lightSegments||[]){
         ctx.strokeStyle='rgba(231,248,255,.16)';ctx.lineWidth=7;ctx.beginPath();
