@@ -2774,11 +2774,13 @@
       c.fillRect(lx-radius,ly-radius,radius*2,radius*2);
     }
     c.globalCompositeOperation='source-over';
-    // Map the entire screen-sized darkness buffer to the complete visible
-    // world viewport. Previously it covered only W x H world units, exposing
-    // bright uncovered strips whenever mobile camera zoom dropped below 1.
-    ctx.drawImage(darknessCanvas,camera.x,camera.y,
-      W/CAMERA_ZOOM,H/CAMERA_ZOOM);
+    // Copy the complete screen-sized darkness buffer into the visible world
+    // viewport. Use the 9-argument form: the first rectangle is the source
+    // canvas (screen pixels), the second is the destination (world space).
+    // Passing camera.x/y as source coordinates incorrectly cropped the light
+    // buffer and could hide the Streetlight Monster's reveal area.
+    ctx.drawImage(darknessCanvas,0,0,W,H,
+      camera.x,camera.y,W/CAMERA_ZOOM,H/CAMERA_ZOOM);
   }
   function drawStreetlightEffects(){
     for(const monster of hollows.filter(h=>h.variant==='streetlight')){
