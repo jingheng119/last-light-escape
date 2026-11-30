@@ -2187,17 +2187,19 @@
   }
   function updateStreetlightShadow(dt){
     streetlightShadows=streetlightShadows.filter(shadow=>{
-      shadow.life-=dt;
       const target=allPlayers().find(p=>p.slot===shadow.targetSlot&&p.hp>0&&!p.disconnected);
-      if(shadow.life<=0)return false;
-      // When this shadow's survivor is killed, let the shadow dissolve
-      // instead of removing it from the scene in the same frame.
+      // A killed target triggers a 1.5-second dissolve, including after the
+      // match enters the dead state and normal enemy simulation has stopped.
       if(!target){
         shadow.dissolving=true;
         shadow.dissolveRemaining=Math.max(0,(shadow.dissolveRemaining??1.5)-dt);
         return shadow.dissolveRemaining>0;
       }
       if(shadow.dissolving)return false;
+      // Preserve normal shadow lifetime and movement while gameplay is active.
+      if(state!=='playing')return true;
+      shadow.life-=dt;
+      if(shadow.life<=0)return false;
       recordShadowRewindPosition(shadow);
       shadow.wobble+=dt*5;
       shadow.spawnAge=Math.min(2,(shadow.spawnAge||0)+dt);
@@ -2415,7 +2417,6 @@
       } else if(h.repath>.2&&h.mode==='patrol')h.repath=.2;
       h.wobble+=dt*5;
     }
-    updateStreetlightShadow(dt);
     alertLevel=danger;
   }
   function formatTime(seconds){const n=Math.floor(seconds);return `${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;}
@@ -2486,6 +2487,8 @@
   function update(dt){
     clock+=dt;if(toastUntil<clock)ui.toast.classList.remove('show');
     hitFlash=Math.max(0,hitFlash-dt);ui.flash.style.opacity=(hitFlash*.4).toFixed(2);
+    // Keep killed-player shadows dissolving even after the match ends.
+    updateStreetlightShadow(dt);
     if(state!=='playing')return;
     elapsed+=dt;overallElapsed+=dt;
     updatePlayer(dt);
