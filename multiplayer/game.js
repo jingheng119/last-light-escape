@@ -2077,7 +2077,7 @@
       if(shadow.life<=0||!target)return false;
       recordShadowRewindPosition(shadow);
       shadow.wobble+=dt*5;
-      shadow.spawnAge=Math.min(1.2,(shadow.spawnAge||0)+dt);
+      shadow.spawnAge=Math.min(2,(shadow.spawnAge||0)+dt);
       shadow.moveAge=Math.min(2,(shadow.moveAge||0)+dt);
       shadow.stunned=Math.max(0,(shadow.stunned||0)-dt);
       // Shadows pursue immediately while their appearance animation is still playing.
@@ -2959,7 +2959,7 @@
       const facing=streetlightShadow.facing||{x:0,y:-1};
       ctx.save();
       ctx.translate(x,y);
-      const materialize=Math.max(0,Math.min(1,(streetlightShadow.spawnAge||0)/1.2));
+      const materialize=Math.max(0,Math.min(1,(streetlightShadow.spawnAge||0)/2));
       const appearEase=materialize*materialize*(3-2*materialize);
       const fadeOut=Math.max(0,Math.min(1,streetlightShadow.life/2));
       // A soft expanding ripple marks the shadow's arrival from two tiles away.
