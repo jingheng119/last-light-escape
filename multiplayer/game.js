@@ -2059,7 +2059,6 @@
         if(monster.streetShadowSpawnedSlots.includes(survivor.slot))continue;
         monster.streetExposure[slotKey]=(monster.streetExposure[slotKey]||0)+dt;
         survivor.streetlightExposureByLamp[exposureKey]=Math.min(2,monster.streetExposure[slotKey]);
-        if(monster.streetExposure[slotKey]<2)continue;
         const dx=survivor.x-monster.x,dy=survivor.y-monster.y,length=Math.hypot(dx,dy)||1;
         const away={x:dx/length,y:dy/length};
         const beside=[
