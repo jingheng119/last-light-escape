@@ -1935,10 +1935,12 @@
     // Activate every mirror within range and emit along its fixed facing axis.
     // This avoids ray-to-mirror intersection and reflection-angle calculations.
     const directions={
-      '|':{x:0,y:1},
-      '—':{x:1,y:0},
-      '/':{x:Math.SQRT1_2,y:Math.SQRT1_2},
-      [String.fromCharCode(92)]:{x:Math.SQRT1_2,y:-Math.SQRT1_2}
+      '|':[{x:0,y:1}],
+      '—':[{x:1,y:0}],
+      // Diagonal mirror faces split light into the two permitted axes:
+      // one horizontal beam and one vertical beam, never a 45-degree beam.
+      '/':[{x:1,y:0},{x:0,y:1}],
+      [String.fromCharCode(92)]:[{x:1,y:0},{x:0,y:1}]
     };
     const maxDistance=Math.hypot(COLS,ROWS)+2;
     for(const mirror of mirrors){
@@ -1946,9 +1948,9 @@
       // reached by the 7-tile lamp pool; walls block activation.
       const lampDistance=Math.hypot(mirror.x-monster.x,mirror.y-monster.y);
       if(lampDistance>radius||!streetlightLineClear(monster,mirror))continue;
-      const facing=directions[mirror.orientation];
-      if(!facing)continue;
-      for(const sign of [-1,1]){
+      const facings=directions[mirror.orientation];
+      if(!facings)continue;
+      for(const facing of facings)for(const sign of [-1,1]){
         const dx=facing.x*sign,dy=facing.y*sign;
         // Trace narrow parallel strips independently. Mirrors sit on wall
         // edges, so requiring the whole 2.3-tile beam to be floor would
