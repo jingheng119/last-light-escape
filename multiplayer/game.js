@@ -2037,12 +2037,16 @@
       monster.streetShadowSpawnedSlots ||= [];
       for(const survivor of allPlayers()){
         const slotKey=String(survivor.slot);
+        const exposureKey=`${monster.x.toFixed(2)},${monster.y.toFixed(2)}`;
+        survivor.streetlightExposureByLamp ||= {};
         if(!playerInStreetlight(survivor,monster)){
           monster.streetExposure[slotKey]=0;
+          survivor.streetlightExposureByLamp[exposureKey]=0;
           continue;
         }
         if(monster.streetShadowSpawnedSlots.includes(survivor.slot))continue;
         monster.streetExposure[slotKey]=(monster.streetExposure[slotKey]||0)+dt;
+        survivor.streetlightExposureByLamp[exposureKey]=Math.min(2,monster.streetExposure[slotKey]);
         if(monster.streetExposure[slotKey]<2)continue;
         const dx=survivor.x-monster.x,dy=survivor.y-monster.y,length=Math.hypot(dx,dy)||1;
         const away={x:dx/length,y:dy/length};
@@ -2693,6 +2697,23 @@
     if(remotePlayers.some(p=>p.bondedOn===player.slot)){
       ctx.strokeStyle='#a2f4bd';ctx.lineWidth=2;
       ctx.beginPath();ctx.arc(x,y,19+Math.sin(clock*5)*2,0,Math.PI*2);ctx.stroke();
+    }
+    const streetExposure=Math.max(0,...Object.values(player.streetlightExposureByLamp||{}).map(value=>Math.min(2,Number(value)||0)));
+    if(streetExposure>0){
+      const progress=streetExposure/2,pulse=.5+.5*Math.sin(clock*13);
+      ctx.save();
+      ctx.globalAlpha=.35+.25*pulse;
+      ctx.strokeStyle='#d9f0ff';ctx.lineWidth=2.5;
+      ctx.beginPath();ctx.arc(x,y,22+ pulse*2,-Math.PI/2,-Math.PI/2+Math.PI*2*progress);ctx.stroke();
+      ctx.globalAlpha=.18+.16*pulse;
+      ctx.fillStyle='#cceaff';ctx.beginPath();ctx.arc(x,y,17+pulse*2,0,Math.PI*2);ctx.fill();
+      for(let n=0;n<3;n++){
+        const angle=clock*2.8+n*Math.PI*2/3;
+        const radius=17+pulse*4;
+        ctx.globalAlpha=.45+.35*pulse;ctx.fillStyle='#e5f5ff';
+        ctx.beginPath();ctx.arc(x+Math.cos(angle)*radius,y+Math.sin(angle)*radius,1.6,0,Math.PI*2);ctx.fill();
+      }
+      ctx.restore();
     }
     halo(x,y,70,color+'25');ctx.fillStyle='#061d23';ctx.beginPath();ctx.ellipse(x,y+6,12,6,0,0,Math.PI*2);ctx.fill();
     ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);ctx.fill();
