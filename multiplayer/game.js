@@ -2833,7 +2833,7 @@
     const cfg=CONFIGS[levelIndex]||CONFIGS[0];
     const floorWithinStage=(cfg.sourceFloor||1)-1;
     const darkness=cfg.stage===4
-      ?.90
+      ?.97
       :cfg.stage===2
         ?[.63,.72,.81,.90][cfg.stageFloor-1]
         :cfg.stage===3
