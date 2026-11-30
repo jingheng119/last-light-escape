@@ -2224,8 +2224,15 @@
         shadow.dissolveRemaining=Math.max(0,(shadow.dissolveRemaining??1.5)-dt);
         return shadow.dissolveRemaining>0;
       }
-      // Preserve normal shadow lifetime and movement while gameplay is active.
+      // Shadows assigned to an invisible survivor freeze in place until
+      // that survivor becomes visible again; their lifetime is paused too.
       if(state!=='playing')return true;
+      if(target.invisibleTime>0){
+        shadow.path=[];
+        shadow.pathIndex=0;
+        shadow.repath=0;
+        return true;
+      }
       shadow.life-=dt;
       if(shadow.life<=0)return false;
       recordShadowRewindPosition(shadow);
