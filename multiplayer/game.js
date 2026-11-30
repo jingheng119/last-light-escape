@@ -1974,15 +1974,18 @@
     };
     const maxDistance=Math.hypot(COLS,ROWS)+2;
     for(const mirror of mirrors){
-      const lampDistance=Math.hypot(mirror.x-monster.x,mirror.y-monster.y);
-      if(lampDistance>radius||!streetlightLineClear(monster,mirror))continue;
+      // Reflected beams originate from the centre of the mirror's tile,
+      // not the diagonal mirror's visual offset within that tile.
+      const mirrorTile=TILE_CENTER(Math.floor(mirror.x),Math.floor(mirror.y));
+      const lampDistance=Math.hypot(mirrorTile.x-monster.x,mirrorTile.y-monster.y);
+      if(lampDistance>radius||!streetlightLineClear(monster,mirrorTile))continue;
       const facings=directions[mirror.orientation];
       if(!facings)continue;
       for(const facing of facings)for(const sign of [-1,1]){
         const dx=facing.x*sign,dy=facing.y*sign;
         // Trace one centreline per direction, then render it at full corridor
         // width. The centreline determines where the beam stops at a wall.
-        let x=mirror.x+dx*.12,y=mirror.y+dy*.12;
+        let x=mirrorTile.x+dx*.12,y=mirrorTile.y+dy*.12;
         if(!floorAt(Math.floor(x),Math.floor(y)))continue;
         const beamStart={x,y};
         let distance=0;
