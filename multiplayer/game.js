@@ -565,10 +565,20 @@
     const start={x:1,y:1}, distances=distanceMap(start), reserved=[start];
     mirrors=[];
     if(cfg.stage===4){
-      // Fixed floor props for the White Room; beam reflection is implemented with the Streetlight Monster.
-      for(let i=0;i<12;i++){
-        const p=selectSpot(reserved,3,distances,false);reserved.push(p);
-        mirrors.push({x:p.x+.5,y:p.y+.5,orientation:i%2===0?'/':'\\'});
+      // Keep mirrors tucked into maze corners, away from the walkable corridor center.
+      const cornerSpots=cells.filter(p=>{
+        const walls=[[0,-1],[1,0],[0,1],[-1,0]].filter(([dx,dy])=>grid[p.y+dy]?.[p.x+dx]!==0).length;
+        return walls>=2;
+      });
+      const mirrorPool=cornerSpots.slice();
+      for(let i=0;i<12&&mirrorPool.length;i++){
+        const choices=mirrorPool.filter(p=>reserved.every(a=>Math.abs(a.x-p.x)+Math.abs(a.y-p.y)>=3));
+        if(!choices.length)break;
+        const p=choices[Math.floor(rand()*choices.length)];
+        reserved.push(p);
+        mirrors.push({x:p.x+.5,y:p.y+.5,orientation:['/','\\','|','—'][i%4]});
+        const at=mirrorPool.findIndex(q=>q.x===p.x&&q.y===p.y);
+        if(at>=0)mirrorPool.splice(at,1);
       }
     }
     exit=selectSpot(reserved,cfg.stage>=2?35:18,distances);reserved.push(exit);
@@ -2284,9 +2294,15 @@
       ctx.fillStyle='#687780';ctx.strokeStyle='#dce8ed';ctx.lineWidth=2;
       roundedRect(-10,-10,20,20,3,'#687780');ctx.strokeRect(-9,-9,18,18);
       ctx.strokeStyle='#f4fcff';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();
-      if(mirror.orientation==='/'){ctx.moveTo(-6,6);ctx.lineTo(6,-6);}else{ctx.moveTo(-6,-6);ctx.lineTo(6,6);}
+      if(mirror.orientation==='/'){ctx.moveTo(-6,6);ctx.lineTo(6,-6);}
+      else if(mirror.orientation==='\\'){ctx.moveTo(-6,-6);ctx.lineTo(6,6);}
+      else if(mirror.orientation==='|'){ctx.moveTo(0,-7);ctx.lineTo(0,7);}
+      else{ctx.moveTo(-7,0);ctx.lineTo(7,0);}
       ctx.stroke();ctx.strokeStyle='#a7c2d0';ctx.lineWidth=1.5;ctx.beginPath();
-      if(mirror.orientation==='/'){ctx.moveTo(-3,6);ctx.lineTo(6,-3);}else{ctx.moveTo(-3,-6);ctx.lineTo(6,3);}
+      if(mirror.orientation==='/'){ctx.moveTo(-3,6);ctx.lineTo(6,-3);}
+      else if(mirror.orientation==='\\'){ctx.moveTo(-3,-6);ctx.lineTo(6,3);}
+      else if(mirror.orientation==='|'){ctx.moveTo(2,-6);ctx.lineTo(2,6);}
+      else{ctx.moveTo(-6,2);ctx.lineTo(6,2);}
       ctx.stroke();ctx.restore();
     }
     // Elevator, red before the power and green when ready.
