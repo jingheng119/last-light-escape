@@ -252,7 +252,11 @@ const bridge=`
           // Include its live state so clients can render the lamp and its rays.
           streetPhase:h.streetPhase,streetTimer:h.streetTimer,
           streetlightLightOn:h.streetlightLightOn,lightRadius:h.lightRadius,
-          lightSegments:h.lightSegments,lightRecalc:h.lightRecalc,
+          // Ray geometry changes more slowly than player positions. Send it
+          // on full snapshots and every sixth simulation frame (5 Hz), not
+          // in every 15 Hz room snapshot.
+          lightSegments:full||frameIndex%6===0?h.lightSegments:undefined,
+          lightRecalc:h.lightRecalc,
           streetTargetSlot:h.streetTargetSlot
         })),
         streetlightShadow,
