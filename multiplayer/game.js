@@ -1932,45 +1932,37 @@
   }
   function buildStreetlightMirrorLights(monster){
     const segments=[],radius=monster.lightRadius||7;
-    // Activate every mirror within range and emit along its fixed facing axis.
-    // This avoids ray-to-mirror intersection and reflection-angle calculations.
+    // Activate every mirror within range and emit only on horizontal or
+    // vertical axes. Diagonal mirrors emit one beam on each axis.
     const directions={
       '|':[{x:0,y:1}],
       '—':[{x:1,y:0}],
-      // Diagonal mirror faces split light into the two permitted axes:
-      // one horizontal beam and one vertical beam, never a 45-degree beam.
       '/':[{x:1,y:0},{x:0,y:1}],
       [String.fromCharCode(92)]:[{x:1,y:0},{x:0,y:1}]
     };
     const maxDistance=Math.hypot(COLS,ROWS)+2;
     for(const mirror of mirrors){
-      // A mirror only reflects the Streetlight when its surface is actually
-      // reached by the 7-tile lamp pool; walls block activation.
       const lampDistance=Math.hypot(mirror.x-monster.x,mirror.y-monster.y);
       if(lampDistance>radius||!streetlightLineClear(monster,mirror))continue;
       const facings=directions[mirror.orientation];
       if(!facings)continue;
       for(const facing of facings)for(const sign of [-1,1]){
         const dx=facing.x*sign,dy=facing.y*sign;
-        // Trace narrow parallel strips independently. Mirrors sit on wall
-        // edges, so requiring the whole 2.3-tile beam to be floor would
-        // reject the beam as soon as its wall-side edge touches the wall.
-        for(let offset=-1.08;offset<=1.081;offset+=.18){
-          let x=mirror.x+dx*.12-dy*offset;
-          let y=mirror.y+dy*.12+dx*offset;
-          if(!floorAt(Math.floor(x),Math.floor(y)))continue;
-          const start={x,y};
-          let distance=0;
-          while(distance<maxDistance){
-            const step=Math.min(.12,maxDistance-distance);
-            const nx=x+dx*step,ny=y+dy*step;
-            if(!floorAt(Math.floor(nx),Math.floor(ny)))break;
-            x=nx;y=ny;distance+=step;
-          }
-          if(distance>.08)segments.push({
-            a:start,b:{x,y},reflected:true,halfWidth:.105
-          });
+        // Trace one centreline per direction, then render it at full corridor
+        // width. The centreline determines where the beam stops at a wall.
+        let x=mirror.x+dx*.12,y=mirror.y+dy*.12;
+        if(!floorAt(Math.floor(x),Math.floor(y)))continue;
+        const beamStart={x,y};
+        let distance=0;
+        while(distance<maxDistance){
+          const step=Math.min(.12,maxDistance-distance);
+          const nx=x+dx*step,ny=y+dy*step;
+          if(!floorAt(Math.floor(nx),Math.floor(ny)))break;
+          x=nx;y=ny;distance+=step;
         }
+        if(distance>.08)segments.push({
+          a:beamStart,b:{x,y},reflected:true,halfWidth:1.15
+        });
       }
     }
     monster.lightSegments=segments;
