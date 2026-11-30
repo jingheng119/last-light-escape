@@ -2056,7 +2056,7 @@
         if(!spawn)continue;
         monster.streetTargetSlot=survivor.slot;
         streetlightShadows.push({x:spawn.x,y:spawn.y,targetSlot:survivor.slot,
-          life:10,path:[],pathIndex:0,repath:0,wobble:0,stunned:0,facing:{x:away.x,y:away.y}});
+          life:10,spawnAge:0,path:[],pathIndex:0,repath:0,wobble:0,stunned:0,facing:{x:away.x,y:away.y}});
         monster.streetShadowSpawnedSlots.push(survivor.slot);
       }
       if(monster.streetTimer<=0){
@@ -2072,6 +2072,7 @@
       if(shadow.life<=0||!target)return false;
       recordShadowRewindPosition(shadow);
       shadow.wobble+=dt*5;
+      shadow.spawnAge=Math.min(1.2,(shadow.spawnAge||0)+dt);
       shadow.stunned=Math.max(0,(shadow.stunned||0)-dt);
       if(shadow.stunned>0)return true;
       const phantom=illusions.filter(illusion=>dist(shadow,illusion)<=8)
@@ -2884,9 +2885,22 @@
       const facing=streetlightShadow.facing||{x:0,y:-1};
       ctx.save();
       ctx.translate(x,y);
+      const materialize=Math.max(0,Math.min(1,(streetlightShadow.spawnAge||0)/1.2));
+      const appearEase=materialize*materialize*(3-2*materialize);
+      const fadeOut=Math.max(0,Math.min(1,streetlightShadow.life/2));
+      // A soft expanding ripple marks the shadow's arrival from two tiles away.
+      if(materialize<1){
+        const ripple=1-materialize;
+        ctx.globalAlpha=.42*ripple;
+        ctx.strokeStyle='#b8c4d2';ctx.lineWidth=1.5+materialize;
+        ctx.beginPath();ctx.arc(0,0,12+materialize*38,0,Math.PI*2);ctx.stroke();
+        ctx.globalAlpha=.16*ripple;
+        ctx.fillStyle='#aeb8c5';ctx.beginPath();ctx.arc(0,0,8+materialize*24,0,Math.PI*2);ctx.fill();
+      }
+      ctx.scale(.18+.82*appearEase,.18+.82*appearEase);
       // Match the survivor avatar's exact shape, but render it in muted
       // black-to-grey tones with reduced opacity so it reads as their shadow.
-      ctx.globalAlpha=.52*Math.max(0,Math.min(1,streetlightShadow.life/2));
+      ctx.globalAlpha=.52*appearEase*fadeOut;
       ctx.globalCompositeOperation='source-over';
       ctx.filter='none';
       halo(0,0,42,'#aeb8c522');
