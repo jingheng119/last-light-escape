@@ -2064,6 +2064,10 @@
         monster.streetShadowSpawnedSlots.push(survivor.slot);
       }
       if(monster.streetTimer<=0){
+        const exposureKey=`${monster.x.toFixed(2)},${monster.y.toFixed(2)}`;
+        for(const survivor of allPlayers()){
+          if(survivor.streetlightExposureByLamp)survivor.streetlightExposureByLamp[exposureKey]=0;
+        }
         monster.streetPhase='move';monster.streetlightLightOn=false;monster.streetTimer=5+rand()*3;
         monster.lightRadius=0;monster.lightSegments=[];monster.streetTargetSlot=null;
       }
