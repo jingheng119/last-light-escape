@@ -27,7 +27,7 @@ export function buildFloorProgress(room){
   const snapshot=room.engine.snapshot(false);
   if(snapshot.state!=='leveldone')return null;
   const floorsCleared=snapshot.levelIndex+1;
-  if(!Number.isInteger(floorsCleared)||floorsCleared<1||floorsCleared>=12)return null;
+  if(!Number.isInteger(floorsCleared)||floorsCleared<1||floorsCleared>=13)return null;
   const eligible=!room.unranked;
   const achievements=eligible&&floorsCleared===3?
     [{id:'ward',title:'Ward Escape',description:'Clear Stage 1'}]:
@@ -255,7 +255,7 @@ export function makeMatchStore({databaseUrl=process.env.DATABASE_URL,loadDriver=
              floors_cleared,achievements,completed_at
           FROM last_light_matches
           WHERE competitive=TRUE AND is_developer_run=FALSE
-            AND outcome='victory' AND floors_cleared=12
+            AND outcome='victory' AND floors_cleared=13
             AND jsonb_typeof(players)='array'
             AND jsonb_array_length(players) ${condition}
           ORDER BY elapsed_seconds ASC,completed_at ASC LIMIT 20`);
