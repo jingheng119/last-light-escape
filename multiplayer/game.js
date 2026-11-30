@@ -355,12 +355,12 @@
     symbiote:{label:'SYMBIOTE',skill:'ATTACH TO TEAMMATE · SPEED BOOST',ready:'BOND READY'}
   };
   const ROLE_DESCRIPTIONS={
-    scout: "Release a shockwave that stuns Hollows within 5.5 tiles for 2.5 seconds.",
+    scout: "Release a shockwave that stuns Hollows and Streetlight shadows within 5.5 tiles for 2.5 seconds.",
     medic: "Restore 1 heart to yourself. At full health, heal one randomly chosen injured teammate within 5.5 tiles. No charge is spent if nobody needs healing.",
     invisibler: "Become invisible for 3 seconds, breaking Hollow pursuit and hiding your trail.",
     teleporter: "Activate Phase Guard for 16 seconds. If a Hollow strikes during this period, teleport to safety.",
-    illusioner: "Summon an invincible roaming phantom that distracts Hollows for 5 seconds. Two phantoms can roam at once without replacing each other.",
-    rewinder: "Choose yourself, a teammate, or a Hollow within 5.5 tiles; return that target to its position 3 seconds ago. Players gain 2 seconds of protection.",
+    illusioner: "Summon an invincible roaming phantom that distracts Hollows and draws Streetlight shadows for 5 seconds. Two phantoms can roam at once without replacing each other.",
+    rewinder: "Choose yourself, a teammate, a Hollow, or a Streetlight shadow within 5.5 tiles; return that target to its position 3 seconds ago. Players gain 2 seconds of protection.",
     anchor: "Choose yourself or a living teammate within 5.5 tiles. Marking yourself leaves a fixed anchor at your location; marking a teammate attaches the anchor to them as they move. Press Skill again to teleport to the anchor with 2 seconds of protection. Hollows cannot be marked.",
     symbiote: "Bond with a teammate within 5.5 tiles to boost their walking speed by 30%. Press Skill again to emerge freely, or emerge automatically at the hit location when the teammate loses a heart (including their final heart). Gain 2 seconds of invincibility and start the 13-second cooldown only on emergence."
 };
