@@ -2102,10 +2102,14 @@
     // Keep the shadow's facing aligned with its movement, like a survivor.
     shadow.facing={x:(destination.x-shadow.x)/distance,
       y:(destination.y-shadow.y)/distance};
-    // This runs once per simulation frame at the survivor's 3.5 tile/s
-    // walking speed. Disable doorway assist so the shadow cannot be nudged
-    // through a wall or around a blocked corner.
-    const step=Math.min(3.5*dt,distance);
+    // Start with a slow walk, then smoothly ramp up to the normal 3.5 tile/s.
+    // The movement acceleration matches the 1.2-second appearance animation.
+    const materializeProgress=Math.max(0,Math.min(1,(shadow.spawnAge||0)/1.2));
+    const acceleration=materializeProgress*materializeProgress*(3-2*materializeProgress);
+    const speed=3.5*(.15+.85*acceleration);
+    // Disable doorway assist so the shadow cannot be nudged through a wall
+    // or around a blocked corner.
+    const step=Math.min(speed*dt,distance);
     moveEntity(shadow,(destination.x-shadow.x)/distance*step,
       (destination.y-shadow.y)/distance*step,.21,0);
       return true;
