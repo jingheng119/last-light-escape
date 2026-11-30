@@ -766,4 +766,4 @@ assert.equal(duet.snapshot(false).state,'dead','Only end when all connected play
     'The pursuing shadow object must be present in the authoritative snapshot');
 }
 
-console.log('PASS: original game simulation runs server-side through Stage 3, with five independent players and correct co-op death conditions.');
+console.log('PASS: authoritative simulation through Stage 4, including Streetlight light, mirror rays, shadow sync and five-player co-op.');
