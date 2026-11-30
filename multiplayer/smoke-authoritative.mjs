@@ -748,8 +748,8 @@ assert.equal(duet.snapshot(false).state,'dead','Only end when all connected play
   assert.equal(snapshot.levelIndex,12,'Stage IV must load for the lighting regression');
   const lamps=snapshot.hollows.filter(h=>h.variant==='streetlight');
   assert.equal(lamps.length,10,'Stage IV must contain ten Streetlight Monsters');
-  assert(Object.hasOwn(snapshot,'streetlightShadow'),
-    'The authoritative snapshot must expose the pursuing shadow state');
+  assert(Array.isArray(snapshot.streetlightShadows),
+    'The authoritative snapshot must expose the pursuing shadow list');
   assert(lamps.every(h=>typeof h.streetlightLightOn==='boolean'),
     'Every Streetlight snapshot must include its on/off state');
   assert(lamps.every(h=>Array.isArray(h.lightSegments)),
@@ -765,8 +765,10 @@ assert.equal(duet.snapshot(false).state,'dead','Only end when all connected play
     'Routine snapshots must omit expensive ray geometry between 5 Hz lighting updates');
   assert(room.testStreetlightShadow(),
     'A survivor standing in the Streetlight beam must acquire a visible shadow');
-  assert(room.snapshot(false).streetlightShadow,
-    'The pursuing shadow object must be present in the authoritative snapshot');
+  assert(room.snapshot(false).streetlightShadows.length>0,
+    'The pursuing shadows must be present in the authoritative snapshot');
+  assert(room.testStreetlightShadowExpiry(),
+    'Every pursuing shadow must disappear after ten seconds');
 }
 
 console.log('PASS: authoritative simulation through Stage 4, including Streetlight light, mirror rays, shadow sync and five-player co-op.');
