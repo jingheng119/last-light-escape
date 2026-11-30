@@ -3117,6 +3117,7 @@
       const dissolveProgress=streetlightShadow.dissolving
         ?Math.max(0,Math.min(1,(streetlightShadow.dissolveRemaining||0)/1.5)):1;
       const dissolveEase=dissolveProgress*dissolveProgress*(3-2*dissolveProgress);
+      const dissolveOpacity=dissolveProgress;
       // A soft expanding ripple marks the shadow's arrival from two tiles away.
       if(materialize<1){
         const ripple=1-materialize;
@@ -3129,7 +3130,8 @@
       ctx.scale((.18+.82*appearEase)*dissolveEase,(.18+.82*appearEase)*dissolveEase);
       // Match the survivor avatar's exact shape, but render it in muted
       // black-to-grey tones with reduced opacity so it reads as their shadow.
-      ctx.globalAlpha=.52*appearEase*fadeOut*dissolveEase;
+      // Fade opacity independently from the shrinking scale so the shadow visibly dissolves.
+      ctx.globalAlpha=.52*appearEase*fadeOut*dissolveOpacity;
       ctx.globalCompositeOperation='source-over';
       ctx.filter='none';
       halo(0,0,42,'#aeb8c522');
