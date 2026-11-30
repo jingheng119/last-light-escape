@@ -2898,16 +2898,30 @@
       const lampX=monster.x*TILE,lampY=monster.y*TILE;
       const lightRadius=TILE*7;
       const glow=ctx.createRadialGradient(lampX,lampY,0,lampX,lampY,lightRadius);
-      glow.addColorStop(0,'rgba(238,249,255,.32)');
-      glow.addColorStop(.18,'rgba(226,243,255,.24)');
-      glow.addColorStop(.42,'rgba(211,235,255,.14)');
-      glow.addColorStop(.72,'rgba(194,222,250,.06)');
+      // Let the ambient illumination taper smoothly instead of ending in a visible ring.
+      glow.addColorStop(0,'rgba(238,249,255,.30)');
+      glow.addColorStop(.12,'rgba(232,246,255,.25)');
+      glow.addColorStop(.28,'rgba(222,240,255,.19)');
+      glow.addColorStop(.48,'rgba(211,235,255,.12)');
+      glow.addColorStop(.68,'rgba(198,226,250,.065)');
+      glow.addColorStop(.86,'rgba(188,218,246,.022)');
       glow.addColorStop(1,'rgba(180,215,245,0)');
       ctx.fillStyle=glow;ctx.beginPath();ctx.arc(lampX,lampY,lightRadius,0,Math.PI*2);ctx.fill();
       for(const segment of monster.lightSegments||[]){
-        ctx.strokeStyle='rgba(231,248,255,.16)';ctx.lineWidth=7;ctx.beginPath();
-        ctx.moveTo(segment.a.x*TILE,segment.a.y*TILE);ctx.lineTo(segment.b.x*TILE,segment.b.y*TILE);ctx.stroke();
-        ctx.strokeStyle='rgba(245,252,255,.58)';ctx.lineWidth=1.5;ctx.stroke();
+        const ax=segment.a.x*TILE,ay=segment.a.y*TILE;
+        const bx=segment.b.x*TILE,by=segment.b.y*TILE;
+        const fadeAt=point=>Math.max(0,1-Math.hypot(point.x-monster.x,point.y-monster.y)/7);
+        const startFade=fadeAt(segment.a),endFade=fadeAt(segment.b);
+        const beamGlow=ctx.createLinearGradient(ax,ay,bx,by);
+        beamGlow.addColorStop(0,`rgba(231,248,255,${.20*startFade})`);
+        beamGlow.addColorStop(1,`rgba(231,248,255,${.20*endFade})`);
+        ctx.strokeStyle=beamGlow;ctx.lineWidth=7;ctx.beginPath();
+        ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
+        const beamCore=ctx.createLinearGradient(ax,ay,bx,by);
+        beamCore.addColorStop(0,`rgba(245,252,255,${.62*startFade})`);
+        beamCore.addColorStop(1,`rgba(245,252,255,${.62*endFade})`);
+        ctx.strokeStyle=beamCore;ctx.lineWidth=1.5;ctx.beginPath();
+        ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
       }
       ctx.restore();
     }
