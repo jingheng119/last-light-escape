@@ -631,7 +631,7 @@
       const p=selectSpot(reserved,cfg.stage>=2?8:5,distances,false);reserved.push(p);
       const variant=cfg.stage===3?(i<standardCount?'standard':i<standardCount+invisibleCount?'invisible':'ghost'):
         cfg.stage===2?(i===0?'hunter':i<=3?'dasher':'standard'):
-        cfg.stage===4?(i===0?'streetlight':'standard'):(cfg.enemyVariant||'standard');
+        cfg.stage===4?(i<10?'streetlight':'standard'):(cfg.enemyVariant||'standard');
       hollows.push({x:p.x+.5,y:p.y+.5,variant,home:{x:p.x,y:p.y},speed:cfg.speed*(.9+rand()*.18)*(variant==='hunter' ? 1.15 : variant==='streetlight' ? 0.4 : 1),
         path:[],pathIndex:0,repath:0,mode:'patrol',chaseUntil:0,target:null,angle:rand()*6.28,
         wobble:rand()*10,patrolWait:rand()*1.6,searchPoints:0,heardAt:-100,stunned:0,
@@ -2472,8 +2472,7 @@
       ctx.fillStyle=echoAlly.rescued?'#93dfff':'#c4afff';ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fill();
       ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.fillText(echoAlly.rescued?'ECHO':'HELP',x,y-20);
     }
-    const streetlight=hollows.find(h=>h.variant==='streetlight');
-    if(streetlight){
+    hollows.filter(h=>h.variant==='streetlight').forEach(streetlight=>{
       const x=streetlight.x*TILE,y=streetlight.y*TILE;
       const pulse=.5+.5*Math.sin(clock*7);
       if(streetlight.streetPhase==='warning'){
@@ -2530,7 +2529,7 @@
         ctx.moveTo(14,-44);ctx.lineTo(30,-44);ctx.lineTo(48,9);ctx.lineTo(-3,9);ctx.closePath();ctx.fill();
       }
       ctx.restore();
-    }
+    });
     for(const d of decoys){const x=d.x*TILE,y=d.y*TILE,rad=(d.age*50)%80;ctx.strokeStyle=`rgba(244,191,101,${Math.min(.7,d.life/5)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(x,y,Math.max(0,rad-24),0,Math.PI*2);ctx.stroke();diamond(x,y,7,'#ffd179');}
   }
   function drawAnchors(){
@@ -2831,8 +2830,8 @@
       W/CAMERA_ZOOM,H/CAMERA_ZOOM);
   }
   function drawStreetlightEffects(){
-    const monster=hollows.find(h=>h.variant==='streetlight');
-    if(monster?.streetPhase==='shine'){
+    for(const monster of hollows.filter(h=>h.variant==='streetlight')){
+      if(monster.streetPhase!=='shine')continue;
       ctx.save();
       for(const segment of monster.lightSegments||[]){
         ctx.strokeStyle='rgba(231,248,255,.16)';ctx.lineWidth=7;ctx.beginPath();
