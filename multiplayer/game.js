@@ -639,7 +639,7 @@
         invisibilityCycle:variant==='invisible'?rand()*6:0,
         ghostAngle:variant==='ghost'?rand()*Math.PI*2:0,
         streetPhase:variant==='streetlight'?'move':'move',streetTimer:variant==='streetlight'?5+rand()*3:0,
-        lightRadius:0,lightSegments:[],streetTargetSlot:null});
+        lightRadius:0,lightSegments:[],lightRecalc:0,streetTargetSlot:null});
     }
     decoys=[];illusions=[];noiseEvents=[];skillWaves=[];streetlightShadow=null;elapsed=0;alertLevel=0;hitFlash=0;particles=[];
     nextAmbientAt=clock+2;nextWarningAt=clock;previousThreat=0;
@@ -1920,12 +1920,12 @@
     const segments=[],radius=monster.lightRadius||8;
     // Cast a radial field. Walls stop each ray; mirrors redirect it and
     // allow the light to continue around multiple corners.
-    for(let i=0;i<48;i++){
+    for(let i=0;i<24;i++){
       let x=monster.x,y=monster.y,angle=i*Math.PI*2/48;
       let dx=Math.cos(angle),dy=Math.sin(angle),remaining=radius;
       for(let bounce=0;bounce<6&&remaining>.08;bounce++){
         const start={x,y};let end={x,y},hitMirror=null,travelled=0;
-        const step=.045;
+        const step=.10;
         while(travelled<remaining){
           const nx=x+dx*step,ny=y+dy*step;
           if(!floorAt(Math.floor(nx),Math.floor(ny)))break;
@@ -1946,6 +1946,7 @@
       }
     }
     monster.lightSegments=segments;
+    monster.lightRecalc=.18;
     return segments;
   }
   function playerInStreetlight(player,monster){
@@ -1990,10 +1991,12 @@
       }
     }else if(monster.streetPhase==='shine'){
       monster.streetTimer-=dt;
-      const segments=streetlightRays(monster);
+      monster.lightRecalc=(monster.lightRecalc||0)-dt;
+      if(monster.lightRecalc<=0)streetlightRays(monster);
       if(!streetlightShadow){
-        const illuminated=allPlayers().filter(p=>playerInStreetlight(p,monster))
-          .sort((a,b)=>dist(monster,a)-dist(monster,b))[0];
+        let illuminated=null;
+        for(const p of allPlayers())if(playerInStreetlight(p,monster)&&
+          (!illuminated||dist(monster,p)<dist(monster,illuminated)))illuminated=p;
         if(illuminated){
           monster.streetTargetSlot=illuminated.slot;
           streetlightShadow={x:monster.x,y:monster.y,targetSlot:illuminated.slot,
@@ -3391,7 +3394,7 @@
       hollows:hollows.map(h=>({x:h.x,y:h.y,angle:h.angle,variant:h.variant,
         mode:h.mode,stunned:h.stunned,wobble:h.wobble,dashTime:h.dashTime,
         streetPhase:h.streetPhase,streetTimer:h.streetTimer,lightRadius:h.lightRadius,
-        lightSegments:h.lightSegments,streetTargetSlot:h.streetTargetSlot})),
+        lightSegments:h.lightSegments,lightRecalc:h.lightRecalc,streetTargetSlot:h.streetTargetSlot})),
       streetlightShadow,
       decoys,skillWaves,survivor,technician,
       overlay:{title:ui.title.textContent,text:ui.text.textContent}
