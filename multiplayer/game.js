@@ -2851,10 +2851,6 @@
       {x:exit.x*TILE,y:exit.y*TILE,r:52,alpha:.30},
       ...(technician?[{x:technician.x*TILE,y:technician.y*TILE,r:68,alpha:.42}]:[]),
       ...decoys.map(d=>({x:d.x*TILE,y:d.y*TILE,r:145,alpha:.70})),
-      // Illuminate a 7-tile radius only while the black dot is stopped.
-      ...(hollows.filter(h=>h.variant==='streetlight'&&h.streetlightLightOn===true).map(h=>({
-        x:h.x*TILE,y:h.y*TILE,r:TILE*7,alpha:1
-      })))
     ];
     for(const l of lights){
       // The darkness buffer uses screen pixels. Convert world positions and
