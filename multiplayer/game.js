@@ -575,9 +575,9 @@
         if(up&&right)mirrorSpots.push({x:p.x+.82,y:p.y+.18,orientation:'/'});
         if(down&&left)mirrorSpots.push({x:p.x+.18,y:p.y+.82,orientation:'/'});
         if(down&&right)mirrorSpots.push({x:p.x+.82,y:p.y+.82,orientation:'\\'});
-        // Straight mirrors sit against the wall they run parallel to.
-        if((left||right)&&!(up&&down))mirrorSpots.push({x:p.x+(left?.12:.88),y:p.y+.5,orientation:'|'});
-        if((up||down)&&!(left&&right))mirrorSpots.push({x:p.x+.5,y:p.y+(up?.12:.88),orientation:'—'});
+        // Straight mirrors lie directly on the wall boundary, flush with its inside face.
+        if((left||right)&&!(up&&down))mirrorSpots.push({x:p.x+(left?0:1),y:p.y+.5,orientation:'|'});
+        if((up||down)&&!(left&&right))mirrorSpots.push({x:p.x+.5,y:p.y+(up?0:1),orientation:'—'});
       }
       const mirrorPool=mirrorSpots.filter(p=>reserved.every(a=>Math.abs(a.x-(p.x%1<.5?Math.floor(p.x):Math.floor(p.x)))+Math.abs(a.y-(p.y%1<.5?Math.floor(p.y):Math.floor(p.y)))>=3));
       for(let i=0;i<12&&mirrorPool.length;i++){
