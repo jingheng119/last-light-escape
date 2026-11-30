@@ -2057,7 +2057,7 @@
         if(!spawn)continue;
         monster.streetTargetSlot=survivor.slot;
         streetlightShadows.push({x:spawn.x,y:spawn.y,targetSlot:survivor.slot,
-          life:10,spawnAge:0,path:[],pathIndex:0,repath:0,wobble:0,stunned:0,facing:{x:away.x,y:away.y}});
+          life:10,spawnAge:0,moveAge:0,path:[],pathIndex:0,repath:0,wobble:0,stunned:0,facing:{x:away.x,y:away.y}});
         monster.streetShadowSpawnedSlots.push(survivor.slot);
       }
       if(monster.streetTimer<=0){
@@ -2078,6 +2078,7 @@
       recordShadowRewindPosition(shadow);
       shadow.wobble+=dt*5;
       shadow.spawnAge=Math.min(1.2,(shadow.spawnAge||0)+dt);
+      shadow.moveAge=Math.min(2,(shadow.moveAge||0)+dt);
       shadow.stunned=Math.max(0,(shadow.stunned||0)-dt);
       // Shadows pursue immediately while their appearance animation is still playing.
       if(shadow.stunned>0)return true;
@@ -2104,7 +2105,7 @@
       y:(destination.y-shadow.y)/distance};
     // Start with a slow walk, then smoothly ramp up to the normal 3.5 tile/s.
     // The movement acceleration matches the 1.2-second appearance animation.
-    const materializeProgress=Math.max(0,Math.min(1,(shadow.spawnAge||0)/1.2));
+    const materializeProgress=Math.max(0,Math.min(1,(shadow.moveAge||0)/2));
     const acceleration=materializeProgress*materializeProgress*(3-2*materializeProgress);
     const speed=3.5*acceleration;
     // Disable doorway assist so the shadow cannot be nudged through a wall
