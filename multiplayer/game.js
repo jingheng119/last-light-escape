@@ -1934,7 +1934,7 @@
       let dx=Math.cos(angle),dy=Math.sin(angle),remaining=radius;
       for(let bounce=0;bounce<6&&remaining>.08;bounce++){
         const start={x,y};let end={x,y},hitMirror=null,travelled=0;
-        const step=.08;
+        const step=.10;
         while(travelled<remaining){
           const nx=x+dx*step,ny=y+dy*step;
           if(!floorAt(Math.floor(nx),Math.floor(ny)))break;
