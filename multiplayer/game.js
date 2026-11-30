@@ -2024,13 +2024,17 @@
       // Reflected beams originate from the centre of the mirror's tile,
       // not the diagonal mirror's visual offset within that tile.
       const mirrorTile=TILE_CENTER(Math.floor(mirror.x),Math.floor(mirror.y));
-      const lampDistance=Math.hypot(mirrorTile.x-monster.x,mirrorTile.y-monster.y);
-      if(lampDistance>radius||!streetlightLineClear(monster,mirrorTile))continue;
-      // The original lamp-to-mirror interaction counts as reflection one.
+      const incomingX=mirrorTile.x-monster.x,incomingY=mirrorTile.y-monster.y;
+      const lampDistance=Math.hypot(incomingX,incomingY);
+      if(lampDistance>radius||lampDistance<.001||
+         !streetlightLineClear(monster,mirrorTile))continue;
+      // Reflect the actual incoming lamp ray; do not invent four cardinal
+      // directions, which can send the beam away from the next mirror.
+      const incoming={x:incomingX/lampDistance,y:incomingY/lampDistance};
+      const outgoing=reflect(incoming.x,incoming.y,mirror.orientation);
+      if(!outgoing)continue;
       const firstVisited=new Set([`${Math.floor(mirror.x)},${Math.floor(mirror.y)}`]);
-      for(const direction of [{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}]){
-        trace(mirrorTile,direction.x,direction.y,firstVisited,1);
-      }
+      trace(mirrorTile,outgoing.x,outgoing.y,firstVisited,1);
     }
     monster.lightSegments=segments;
     monster.lightRecalc=.35;
