@@ -3815,7 +3815,7 @@
     const recordProgress=result=>{
       if(!result||!Number.isFinite(result.floorsCleared))return;
       if(result.eligible!==true)return;
-      const current=readProgress(),won=result.outcome==='victory'&&result.floorsCleared===12;
+      const current=readProgress(),won=result.outcome==='victory'&&result.floorsCleared===13;
       const seconds=Number(result.elapsedSeconds);
       const bestTime=won&&Number.isFinite(seconds)&&seconds>0?
         (current.bestTime==null?seconds:Math.min(current.bestTime,seconds)):
