@@ -2032,7 +2032,12 @@
          !streetlightLineClear(monster,mirrorTile))continue;
       // Reflect the actual incoming lamp ray; do not invent four cardinal
       // directions, which can send the beam away from the next mirror.
-      const incoming={x:incomingX/lampDistance,y:incomingY/lampDistance};
+      // Streetlight mirror beams travel only on the horizontal or
+      // vertical axis. Snap the lamp-to-mirror direction to its dominant
+      // axis before reflecting, so diagonal rays are never emitted.
+      const incoming=Math.abs(incomingX)>=Math.abs(incomingY)
+        ?{x:Math.sign(incomingX),y:0}
+        :{x:0,y:Math.sign(incomingY)};
       const outgoing=reflect(incoming.x,incoming.y,mirror.orientation);
       if(!outgoing)continue;
       const firstVisited=new Set([`${Math.floor(mirror.x)},${Math.floor(mirror.y)}`]);
