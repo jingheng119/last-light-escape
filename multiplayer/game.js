@@ -2487,7 +2487,7 @@
       ctx.save();ctx.translate(x,y);
       halo(0,-28,48,'rgba(224,241,255,'+(streetlight.streetPhase==='shine'?.34:.15)+')');
       // Ground shadow and two jointed metal legs.
-      ctx.fillStyle='rgba(0,0,0,.38)';ctx.beginPath();ctx.ellipse(0,23,15,5,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='rgba(0,0,0,.85)';ctx.beginPath();ctx.ellipse(0,23,15,5,0,0,Math.PI*2);ctx.fill();
       ctx.strokeStyle='#263640';ctx.lineWidth=5;ctx.lineCap='round';ctx.lineJoin='round';
       ctx.beginPath();
       ctx.moveTo(-5,7);ctx.lineTo(-8-stride,15+lift);ctx.lineTo(-12-stride,22+lift);
@@ -2804,7 +2804,11 @@
       {x:relay.x*TILE,y:relay.y*TILE,r:58,alpha:.30},
       {x:exit.x*TILE,y:exit.y*TILE,r:52,alpha:.30},
       ...(technician?[{x:technician.x*TILE,y:technician.y*TILE,r:68,alpha:.42}]:[]),
-      ...decoys.map(d=>({x:d.x*TILE,y:d.y*TILE,r:145,alpha:.70}))
+      ...decoys.map(d=>({x:d.x*TILE,y:d.y*TILE,r:145,alpha:.70})),
+      // The Streetlight Monster illuminates a full 10-tile radius while its lamp is shining.
+      ...(hollows.filter(h=>h.variant==='streetlight'&&h.streetPhase==='shine').map(h=>({
+        x:h.x*TILE+22,y:h.y*TILE-50,r:TILE*10,alpha:1
+      })))
     ];
     for(const l of lights){
       // The darkness buffer uses screen pixels. Convert world positions and
@@ -2839,7 +2843,7 @@
     }
     if(streetlightShadow){
       const x=streetlightShadow.x*TILE,y=streetlightShadow.y*TILE;
-      halo(x,y,34,'#dceeff30');ctx.fillStyle='#111923';ctx.beginPath();
+      halo(x,y,34,'#dceeff30');ctx.fillStyle='#000000';ctx.beginPath();
       ctx.ellipse(x,y,10,14,0,0,Math.PI*2);ctx.fill();
       ctx.strokeStyle='#e7f4ff';ctx.lineWidth=1.5;ctx.beginPath();
       ctx.arc(x,y,16+Math.sin(clock*8)*2,0,Math.PI*2);ctx.stroke();
