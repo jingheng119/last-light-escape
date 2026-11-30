@@ -48,7 +48,7 @@
       if(event.detail>0)summary.blur();
     });
   }
-  let state = 'menu', levelIndex = 0, grid, cells, player, cores, relay, exit, hollows, decoys, particles = [];
+  let state = 'menu', levelIndex = 0, grid, cells, player, cores, relay, exit, hollows, decoys, mirrors=[], particles = [];
   let roomTiles = new Set(), noiseEvents = [], illusions = [], survivor = null, technician = null, echoAlly = null;
   // Slots 3–5 are simulated on the server, with the same original rules.
   // Browser snapshots use remotePlayers to render every teammate.
@@ -563,6 +563,14 @@
     ROWS=cfg.stage===4?STAGE_FOUR_SIZE.rows:cfg.stage===3?STAGE_THREE_SIZE.rows:cfg.stage===2?STAGE_TWO_SIZE.rows:21;
     buildMaze(cfg.seed+runSeed,cfg.loops);
     const start={x:1,y:1}, distances=distanceMap(start), reserved=[start];
+    mirrors=[];
+    if(cfg.stage===4){
+      // Fixed floor props for the White Room; beam reflection is implemented with the Streetlight Monster.
+      for(let i=0;i<12;i++){
+        const p=selectSpot(reserved,3,distances,false);reserved.push(p);
+        mirrors.push({x:p.x+.5,y:p.y+.5,orientation:i%2===0?'/':'\\'});
+      }
+    }
     exit=selectSpot(reserved,cfg.stage>=2?35:18,distances);reserved.push(exit);
     cores=[];
     for(let i=0;i<cfg.cores;i++) {const p=selectSpot(reserved,cfg.stage>=2?13:8,distances,i===0);reserved.push(p);cores.push({...TILE_CENTER(p.x,p.y),collected:false});}
@@ -2270,6 +2278,17 @@
   function diamond(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+r,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r,y);ctx.closePath();ctx.fill();}
   function drawItems(){
     let t=clock;
+    for(const mirror of mirrors){
+      const x=mirror.x*TILE,y=mirror.y*TILE;
+      ctx.save();ctx.translate(x,y);
+      ctx.fillStyle='#687780';ctx.strokeStyle='#dce8ed';ctx.lineWidth=2;
+      roundedRect(-10,-10,20,20,3,'#687780');ctx.strokeRect(-9,-9,18,18);
+      ctx.strokeStyle='#f4fcff';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();
+      if(mirror.orientation==='/'){ctx.moveTo(-6,6);ctx.lineTo(6,-6);}else{ctx.moveTo(-6,-6);ctx.lineTo(6,6);}
+      ctx.stroke();ctx.strokeStyle='#a7c2d0';ctx.lineWidth=1.5;ctx.beginPath();
+      if(mirror.orientation==='/'){ctx.moveTo(-3,6);ctx.lineTo(6,-3);}else{ctx.moveTo(-3,-6);ctx.lineTo(6,3);}
+      ctx.stroke();ctx.restore();
+    }
     // Elevator, red before the power and green when ready.
     {const ready=relay.active&&cores.every(c=>c.collected);const x=exit.x*TILE,y=exit.y*TILE;
       halo(x,y,54,ready?'#6cf5af3a':'#fa7c7c18');roundedRect(x-12,y-14,24,28,4,'#05161c');ctx.strokeStyle=ready?'#7cfed1':'#cf6971';ctx.lineWidth=3;ctx.strokeRect(x-10,y-12,20,24);ctx.fillStyle=ready?'#82ffd0':'#d26e75';ctx.fillRect(x-2,y-10,4,20);ctx.fillRect(x-7,y-17,14,3);
