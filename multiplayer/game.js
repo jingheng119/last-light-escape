@@ -2473,62 +2473,12 @@
       ctx.fillStyle=echoAlly.rescued?'#93dfff':'#c4afff';ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fill();
       ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.fillText(echoAlly.rescued?'ECHO':'HELP',x,y-20);
     }
+    // Streetlight Monster is represented by a simple solid black dot.
     hollows.filter(h=>h.variant==='streetlight').forEach(streetlight=>{
       const x=streetlight.x*TILE,y=streetlight.y*TILE;
-      const pulse=.5+.5*Math.sin(clock*7);
-      if(streetlight.streetPhase==='warning'){
-        halo(x,y,42,'rgba(239,248,255,'+(0.13+pulse*.18)+')');
-      }
-      // A classic tall roadside streetlamp mounted on an animated pair of legs.
-      // The lamp post stays upright; only the legs swing while it walks.
-      const walking=streetlight.streetPhase==='move';
-      const stride=walking?Math.sin(streetlight.wobble*3.2)*5:0;
-      const lift=walking?Math.max(0,Math.cos(streetlight.wobble*3.2))*2:0;
-      ctx.save();ctx.translate(x,y);
-      halo(0,-28,48,'rgba(224,241,255,'+(streetlight.streetPhase==='shine'?.34:.15)+')');
-      // Ground shadow and two jointed metal legs.
-      ctx.fillStyle='rgba(0,0,0,.85)';ctx.beginPath();ctx.ellipse(0,23,15,5,0,0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle='#263640';ctx.lineWidth=5;ctx.lineCap='round';ctx.lineJoin='round';
-      ctx.beginPath();
-      ctx.moveTo(-5,7);ctx.lineTo(-8-stride,15+lift);ctx.lineTo(-12-stride,22+lift);
-      ctx.moveTo(5,7);ctx.lineTo(8+stride,15+lift);ctx.lineTo(12+stride,22+lift);
-      ctx.stroke();
-      ctx.strokeStyle='#8fa2ad';ctx.lineWidth=1.4;
-      ctx.beginPath();
-      ctx.moveTo(-5,8);ctx.lineTo(-8-stride,15+lift);ctx.lineTo(-12-stride,22+lift);
-      ctx.moveTo(5,8);ctx.lineTo(8+stride,15+lift);ctx.lineTo(12+stride,22+lift);
-      ctx.stroke();
-      // Feet and round hip joints.
-      ctx.strokeStyle='#a9b8c1';ctx.lineWidth=3;
-      ctx.beginPath();ctx.moveTo(-12-stride,22+lift);ctx.lineTo(-16-stride,22+lift);
-      ctx.moveTo(12+stride,22+lift);ctx.lineTo(16+stride,22+lift);ctx.stroke();
-      ctx.fillStyle='#c0cbd1';
-      ctx.beginPath();ctx.arc(-5,7,2.5,0,Math.PI*2);ctx.arc(5,7,2.5,0,Math.PI*2);ctx.fill();
-      // Tall, straight streetlight pole rising well above the legs.
-      ctx.fillStyle='#202d37';ctx.fillRect(-3,-39,6,47);
-      ctx.fillStyle='#8497a3';ctx.fillRect(-1.5,-38,1.3,44);
-      // Reinforced collar and access panel on the pole.
-      ctx.fillStyle='#354653';ctx.fillRect(-5,-3,10,5);
-      ctx.strokeStyle='#a5b5be';ctx.lineWidth=1;ctx.strokeRect(-3,-18,6,9);
-      // Traditional curved outreach arm and large streetlamp lantern.
-      ctx.strokeStyle='#354653';ctx.lineWidth=5;ctx.beginPath();
-      ctx.moveTo(0,-37);ctx.quadraticCurveTo(0,-49,11,-51);ctx.lineTo(19,-51);ctx.stroke();
-      ctx.strokeStyle='#9aaab4';ctx.lineWidth=1.5;ctx.beginPath();
-      ctx.moveTo(1,-39);ctx.quadraticCurveTo(2,-47,11,-49);ctx.lineTo(19,-49);ctx.stroke();
-      // Broad, downward-facing lamp shade — recognisably a streetlight, not a desk lamp.
-      ctx.fillStyle='#263640';ctx.beginPath();
-      ctx.moveTo(13,-55);ctx.lineTo(29,-55);ctx.lineTo(34,-49);ctx.lineTo(9,-49);ctx.closePath();ctx.fill();
-      ctx.strokeStyle='#a8bac4';ctx.lineWidth=1.5;ctx.beginPath();
-      ctx.moveTo(13,-55);ctx.lineTo(29,-55);ctx.lineTo(34,-49);ctx.stroke();
-      // Glowing underside lens and downward beam.
-      ctx.shadowColor='#e8f6ff';ctx.shadowBlur=streetlight.streetPhase==='shine'?25:10;
-      ctx.fillStyle=streetlight.streetPhase==='shine'?'#ffffff':'#dcecff';
-      ctx.beginPath();ctx.moveTo(12,-49);ctx.lineTo(32,-49);ctx.lineTo(28,-45);ctx.lineTo(15,-45);ctx.closePath();ctx.fill();
-      ctx.shadowBlur=0;
-      if(streetlight.streetPhase==='shine'){
-        ctx.fillStyle='rgba(225,241,255,.10)';ctx.beginPath();
-        ctx.moveTo(14,-44);ctx.lineTo(30,-44);ctx.lineTo(48,9);ctx.lineTo(-3,9);ctx.closePath();ctx.fill();
-      }
+      ctx.save();
+      ctx.fillStyle='#000000';
+      ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fill();
       ctx.restore();
     });
     for(const d of decoys){const x=d.x*TILE,y=d.y*TILE,rad=(d.age*50)%80;ctx.strokeStyle=`rgba(244,191,101,${Math.min(.7,d.life/5)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(x,y,Math.max(0,rad-24),0,Math.PI*2);ctx.stroke();diamond(x,y,7,'#ffd179');}
