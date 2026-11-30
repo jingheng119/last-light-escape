@@ -2888,10 +2888,10 @@
       const lampX=monster.x*TILE,lampY=monster.y*TILE;
       const lightRadius=TILE*7;
       const glow=ctx.createRadialGradient(lampX,lampY,0,lampX,lampY,lightRadius);
-      glow.addColorStop(0,'rgba(238,249,255,.88)');
-      glow.addColorStop(.18,'rgba(226,243,255,.72)');
-      glow.addColorStop(.42,'rgba(211,235,255,.42)');
-      glow.addColorStop(.72,'rgba(194,222,250,.17)');
+      glow.addColorStop(0,'rgba(238,249,255,.32)');
+      glow.addColorStop(.18,'rgba(226,243,255,.24)');
+      glow.addColorStop(.42,'rgba(211,235,255,.14)');
+      glow.addColorStop(.72,'rgba(194,222,250,.06)');
       glow.addColorStop(1,'rgba(180,215,245,0)');
       ctx.fillStyle=glow;ctx.beginPath();ctx.arc(lampX,lampY,lightRadius,0,Math.PI*2);ctx.fill();
       for(const segment of monster.lightSegments||[]){
