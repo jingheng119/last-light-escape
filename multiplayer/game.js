@@ -2755,9 +2755,10 @@
       {x:exit.x*TILE,y:exit.y*TILE,r:52,alpha:.30},
       ...(technician?[{x:technician.x*TILE,y:technician.y*TILE,r:68,alpha:.42}]:[]),
       ...decoys.map(d=>({x:d.x*TILE,y:d.y*TILE,r:145,alpha:.70})),
-      // The Streetlight Monster illuminates a full 10-tile radius while its lamp is shining.
-      ...(hollows.filter(h=>h.variant==='streetlight'&&h.streetPhase==='shine').map(h=>({
-        x:h.x*TILE+22,y:h.y*TILE-50,r:TILE*10,alpha:1
+      // The black-dot Streetlight Monster continuously reveals a 10-tile radius,
+      // whether it is moving or stationary.
+      ...(hollows.filter(h=>h.variant==='streetlight').map(h=>({
+        x:h.x*TILE,y:h.y*TILE,r:TILE*10,alpha:1
       })))
     ];
     for(const l of lights){
