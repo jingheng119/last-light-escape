@@ -2016,16 +2016,35 @@
       // Switch to the stopped/light-on mode as soon as its walking path ends,
       // or when its walking interval expires. Do not leave it stationary in move mode.
       if(monster.streetTimer<=0||!waypoint){
-        monster.streetPhase='shine';monster.streetlightLightOn=true;monster.streetTimer=10;
+        // Two short warning flashes before the sustained bright phase.
+        monster.streetPhase='warning';monster.streetlightLightOn=true;
+        monster.streetTimer=.35;monster.streetFlashCount=0;monster.streetFlashOn=true;
         monster.lightRadius=7;monster.lightRecalc=0;
         monster.streetTargetSlot=null;monster.lightSegments=[];monster.streetExposure={};monster.streetShadowSpawnedSlots=[];
       }
       return;
     }
     if(monster.streetPhase==='warning'){
-      // Keep older snapshots compatible: warning transitions directly to shine.
-      monster.streetPhase='shine';monster.streetlightLightOn=true;monster.streetTimer=10;
-      monster.lightRadius=7;monster.lightRecalc=0;
+      // Two visible 0.35-second flashes, separated by 0.35-second dark gaps.
+      monster.streetTimer-=dt;
+      if(monster.streetFlashOn){
+        monster.lightRecalc=(monster.lightRecalc||0)-dt;
+        if(monster.lightRecalc<=0)buildStreetlightMirrorLights(monster);
+      }
+      if(monster.streetTimer<=0){
+        if(monster.streetFlashOn){
+          monster.streetFlashCount=(monster.streetFlashCount||0)+1;
+          monster.streetFlashOn=false;monster.streetlightLightOn=false;
+          monster.lightSegments=[];monster.streetTimer=.35;
+        }else if((monster.streetFlashCount||0)<2){
+          monster.streetFlashOn=true;monster.streetlightLightOn=true;
+          monster.lightRecalc=0;monster.streetTimer=.35;
+        }else{
+          monster.streetPhase='shine';monster.streetlightLightOn=true;monster.streetTimer=10;
+          monster.lightRadius=7;monster.lightRecalc=0;
+          monster.streetExposure={};monster.streetShadowSpawnedSlots=[];
+        }
+      }
     }
     if(monster.streetPhase==='shine'){
       monster.streetTimer-=dt;
