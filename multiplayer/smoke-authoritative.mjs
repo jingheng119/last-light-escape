@@ -764,7 +764,7 @@ assert.equal(duet.snapshot(false).state,'dead','Only end when all connected play
   assert(compactSnapshot.hollows.every(h=>!Object.hasOwn(h,'lightSegments')),
     'Routine snapshots must omit expensive ray geometry between 5 Hz lighting updates');
   assert(room.testStreetlightShadow(),
-    'A survivor standing in the Streetlight beam must acquire a visible shadow');
+    'A survivor exposed to the Streetlight beam for two seconds must acquire a visible shadow');
   assert(room.snapshot(false).streetlightShadows.length>0,
     'The pursuing shadows must be present in the authoritative snapshot');
   assert(room.testStreetlightShadowExpiry(),
