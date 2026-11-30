@@ -10,7 +10,7 @@
   const MAX_HEARTS=9;
   let W=992,H=672;
   let COLS=31,ROWS=21;
-  const STAGE_ONE_FLOORS=3,STAGE_TWO_FLOORS=4,STAGE_THREE_FLOORS=5,STAGE_TWO_SIZE={cols:41,rows:31},STAGE_THREE_SIZE={cols:51,rows:41};
+  const STAGE_ONE_FLOORS=3,STAGE_TWO_FLOORS=4,STAGE_THREE_FLOORS=5,STAGE_FOUR_FLOORS=1,STAGE_TWO_SIZE={cols:41,rows:31},STAGE_THREE_SIZE={cols:51,rows:41},STAGE_FOUR_SIZE={cols:51,rows:41};
   const CONFIGS = [
     // Retained original floors: Stage 1 (3, 6, 9), Stage 2 (3, 6, 7, 9), Stage 3 (3, 4, 6, 7, 9).
     { name: 'THE BROKEN WARD', seed: 4207, cores: 2, enemies: 5, loops: 0.21, speed: 1.34,stage:1,stageFloor:1,sourceFloor:3,note: 'The final normally lit floor. Learn to use cover and your class ability.' },
@@ -25,6 +25,7 @@
     { name:'THE FRACTURED CORE',seed:34566,cores:7,enemies:17,loops:0.270,speed:1.75,stage:3,architecture:'signal',enemyVariant:'standard',allyVariant:'survivor',theme:{floor:'#17232b',wall:'#0c151f',trim:'#36586b',line:'#4f798a',glow:'#6ca9bd'},stageFloor:3,sourceFloor:6,note:'STAGE III · The Lost Signal · Sector 06 / 09.' },
     { name:'THE LOST FREQUENCY',seed:36077,cores:7,enemies:18,loops:0.276,speed:1.77,stage:3,architecture:'signal',enemyVariant:'standard',allyVariant:'survivor',theme:{floor:'#17232b',wall:'#0c151f',trim:'#36586b',line:'#4f798a',glow:'#6ca9bd'},stageFloor:4,sourceFloor:7,note:'STAGE III · The Lost Signal · Sector 07 / 09.' },
     { name:'THE LAST SIGNAL',seed:39099,cores:8,enemies:19,loops:0.288,speed:1.81,stage:3,architecture:'signal',enemyVariant:'standard',allyVariant:'survivor',theme:{floor:'#17232b',wall:'#0c151f',trim:'#36586b',line:'#4f798a',glow:'#6ca9bd'},stageFloor:5,sourceFloor:9,note:'STAGE III · The Lost Signal · Sector 09 / 09.' },
+    { name:'THE WHITE ROOM',seed:42109,cores:8,enemies:20,loops:0.30,speed:1.82,stage:4,architecture:'signal',enemyVariant:'standard',allyVariant:'survivor',theme:{floor:'#d9dfe2',wall:'#68747c',trim:'#aab6bc',line:'#eef4f6',glow:'#f5fbff'},stageFloor:1,sourceFloor:10,note:'STAGE IV · The White Room · Final Floor.' },
   ];
   const $ = s => document.querySelector(s);
   const canvas = $('#game'), ctx = canvas.getContext('2d');
@@ -558,8 +559,8 @@
     const extraActive=extraPlayers.map(Boolean);
     levelIndex=index;const cfg=CONFIGS[index];
     spectatorSlot=null;spectatorStickLatch=false;
-    COLS=cfg.stage===3?STAGE_THREE_SIZE.cols:cfg.stage===2?STAGE_TWO_SIZE.cols:31;
-    ROWS=cfg.stage===3?STAGE_THREE_SIZE.rows:cfg.stage===2?STAGE_TWO_SIZE.rows:21;
+    COLS=cfg.stage===4?STAGE_FOUR_SIZE.cols:cfg.stage===3?STAGE_THREE_SIZE.cols:cfg.stage===2?STAGE_TWO_SIZE.cols:31;
+    ROWS=cfg.stage===4?STAGE_FOUR_SIZE.rows:cfg.stage===3?STAGE_THREE_SIZE.rows:cfg.stage===2?STAGE_TWO_SIZE.rows:21;
     buildMaze(cfg.seed+runSeed,cfg.loops);
     const start={x:1,y:1}, distances=distanceMap(start), reserved=[start];
     exit=selectSpot(reserved,cfg.stage>=2?35:18,distances);reserved.push(exit);
@@ -576,7 +577,7 @@
       technician={...TILE_CENTER(techSpot.x,techSpot.y),variant:'technician',rescued:false,extracted:false,followPath:[],followIndex:0,repath:0};
     }
     echoAlly=null;
-    if(cfg.stage===3){
+    if(cfg.stage>=3){
       const echoSpot=selectSpot(reserved,13,distances,false);reserved.push(echoSpot);
       echoAlly={...TILE_CENTER(echoSpot.x,echoSpot.y),variant:'echo',rescued:false,extracted:false,followPath:[],followIndex:0,repath:0};
     }
@@ -616,7 +617,7 @@
     nextAmbientAt=clock+2;nextWarningAt=clock;previousThreat=0;
     updateCamera(0,true);
     // Keep the current stage and floor visible on desktop and mobile.
-    const stageFloorLabel=`STAGE ${String(cfg.stage).padStart(2,'0')} · FLOOR ${String(cfg.stageFloor).padStart(2,'0')} / ${String(cfg.stage===1?STAGE_ONE_FLOORS:cfg.stage===2?STAGE_TWO_FLOORS:STAGE_THREE_FLOORS).padStart(2,'0')}`;
+    const stageFloorLabel=`STAGE ${String(cfg.stage).padStart(2,'0')} · FLOOR ${String(cfg.stageFloor).padStart(2,'0')} / ${String(cfg.stage===1?STAGE_ONE_FLOORS:cfg.stage===2?STAGE_TWO_FLOORS:cfg.stage===3?STAGE_THREE_FLOORS:STAGE_FOUR_FLOORS).padStart(2,'0')}`;
     if(ui.mobileStage)ui.mobileStage.textContent=stageFloorLabel;
     if(ui.desktopStage)ui.desktopStage.textContent=stageFloorLabel;
     ui.allyLabel.textContent=cfg.stage>=2?'ALLIES':'SURVIVOR';
@@ -624,6 +625,7 @@
     const gameShell=$('.game-shell');
     gameShell.classList.toggle('stage-two',cfg.stage===2);
     gameShell.classList.toggle('stage-three',cfg.stage===3);
+    gameShell.classList.toggle('stage-four',cfg.stage===4);
     gameShell.style.setProperty('--stage-accent',cfg.theme?.glow||'#7ae3c5');
     updateUI();
   }
@@ -1119,7 +1121,8 @@
     // or the final floor from Stage III for endgame testing.
     const stageTwoStart=STAGE_ONE_FLOORS;
     const stageThreeStart=STAGE_ONE_FLOORS+STAGE_TWO_FLOORS;
-    const target=fullStage?(levelIndex<stageTwoStart?stageTwoStart:levelIndex<stageThreeStart?stageThreeStart:CONFIGS.length-1):levelIndex+1;
+    const stageFourStart=STAGE_ONE_FLOORS+STAGE_TWO_FLOORS+STAGE_THREE_FLOORS;
+    const target=fullStage?(levelIndex<stageTwoStart?stageTwoStart:levelIndex<stageThreeStart?stageThreeStart:levelIndex<stageFourStart?stageFourStart:CONFIGS.length-1):levelIndex+1;
     if(target>=CONFIGS.length){
       state='victory';
       setOverlay('DEVELOPER TEST COMPLETE','You reached the end using the test shortcut. This run will not record a best time.','PLAY AGAIN','TEST MODE · PROGRESSION CHECK');
@@ -1529,6 +1532,8 @@
         setOverlay('STAGE ONE COMPLETE',`You survived all three floors of the Hollow Ward. Your ${player.hp} remaining ${player.hp===1?'heart carries':'hearts carry'} into a much larger outer complex.`,'ENTER STAGE TWO','FOUR EXPANDED SECTORS AWAIT');
       }else if(levelIndex===STAGE_ONE_FLOORS+STAGE_TWO_FLOORS-1){
         setOverlay('STAGE TWO COMPLETE','You escaped all four sectors of The Copper Engine. Your remaining hearts carry into the Lost Signal.','ENTER STAGE THREE','FIVE NEW FLOORS AWAIT');
+      }else if(levelIndex===STAGE_ONE_FLOORS+STAGE_TWO_FLOORS+STAGE_THREE_FLOORS-1){
+        setOverlay('STAGE THREE COMPLETE','You cleared The Lost Signal. Your remaining hearts carry into The White Room.','ENTER STAGE FOUR','ONE FINAL FLOOR AWAITS');
       }else setOverlay('FLOOR CLEARED',`You restored the relay, collected every core, and escaped ${CONFIGS[levelIndex].name.toLowerCase()} in ${formatTime(elapsed)}.`,'DESCEND DEEPER','THE NEXT FLOOR IS MORE DANGEROUS');
     }
   }
@@ -3287,7 +3292,7 @@
       let button='WAIT FOR HOST';
       if(host){
         if(state==='leveldone')
-          button=levelIndex===STAGE_ONE_FLOORS-1?'ENTER STAGE TWO':levelIndex===STAGE_ONE_FLOORS+STAGE_TWO_FLOORS-1?'ENTER STAGE THREE':'ENTER NEXT FLOOR';
+          button=levelIndex===STAGE_ONE_FLOORS-1?'ENTER STAGE TWO':levelIndex===STAGE_ONE_FLOORS+STAGE_TWO_FLOORS-1?'ENTER STAGE THREE':levelIndex===STAGE_ONE_FLOORS+STAGE_TWO_FLOORS+STAGE_THREE_FLOORS-1?'ENTER STAGE FOUR':'ENTER NEXT FLOOR';
         else if(state==='paused')button='RESUME GAME';
         else if(state==='dead'||state==='victory')button='PLAY AGAIN';
       }
@@ -4067,7 +4072,7 @@
           ui.button.firstChild.textContent=roomRole==='host'?'START GAME ':'WAIT FOR HOST ';
         }else if(roomRole!=='spectator'&&state==='leveldone'){
           ui.button.firstChild.textContent=roomRole==='host'?
-            (levelIndex===STAGE_ONE_FLOORS-1?'ENTER STAGE TWO ':levelIndex===STAGE_ONE_FLOORS+STAGE_TWO_FLOORS-1?'ENTER STAGE THREE ':'ENTER NEXT FLOOR '):
+            (levelIndex===STAGE_ONE_FLOORS-1?'ENTER STAGE TWO ':levelIndex===STAGE_ONE_FLOORS+STAGE_TWO_FLOORS-1?'ENTER STAGE THREE ':levelIndex===STAGE_ONE_FLOORS+STAGE_TWO_FLOORS+STAGE_THREE_FLOORS-1?'ENTER STAGE FOUR ':'ENTER NEXT FLOOR '):
             'WAIT FOR HOST ';
         }
       }else if(m.type==='left'){
