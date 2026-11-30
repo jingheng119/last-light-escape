@@ -760,6 +760,10 @@ assert.equal(duet.snapshot(false).state,'dead','Only end when all connected play
   assert(illuminated.length>0,'At least one Streetlight must enter its illumination phase');
   assert(illuminated.every(h=>h.lightSegments.length>=48),
     'An active Streetlight must publish its full 360-degree ray field');
+  assert(room.testStreetlightShadow(),
+    'A survivor standing in the Streetlight beam must acquire a visible shadow');
+  assert(room.snapshot(false).streetlightShadow,
+    'The pursuing shadow object must be present in the authoritative snapshot');
 }
 
 console.log('PASS: original game simulation runs server-side through Stage 3, with five independent players and correct co-op death conditions.');
