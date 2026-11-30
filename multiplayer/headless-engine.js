@@ -196,7 +196,7 @@ const bridge=`
       player.x=(segment.a.x+segment.b.x)/2;
       player.y=(segment.a.y+segment.b.y)/2;
       streetlightShadows=[];lamp.streetShadowSpawned=false;
-      updateStreetlight(lamp,.016);
+      updateStreetlight(lamp,2.05);
       return streetlightShadows.length>0;
     },
     // Local regression hook: verify each shadow expires after ten seconds.
