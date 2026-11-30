@@ -1964,40 +1964,69 @@
   }
   function buildStreetlightMirrorLights(monster){
     const segments=[],radius=monster.lightRadius||7;
-    // Activate every mirror within range and emit only on horizontal or
-    // vertical axes. Diagonal mirrors emit one beam on each axis.
-    const directions={
-      '|':[{x:0,y:1}],
-      '—':[{x:1,y:0}],
-      '/':[{x:1,y:0},{x:0,y:1}],
-      [String.fromCharCode(92)]:[{x:1,y:0},{x:0,y:1}]
-    };
     const maxDistance=Math.hypot(COLS,ROWS)+2;
+    const mirrorByTile=new Map();
+    for(const mirror of mirrors){
+      const tx=Math.floor(mirror.x),ty=Math.floor(mirror.y);
+      mirrorByTile.set(`${tx},${ty}`,mirror);
+    }
+    // Diagonal mirror reflection in tile coordinates (y increases downward).
+    // Each directly illuminated mirror starts a path with its first reflection.
+    const reflect=(dx,dy,orientation)=>orientation==='/'?{x:-dy,y:-dx}:
+      orientation===String.fromCharCode(92)?{x:dy,y:dx}:null;
+    const trace=(origin,dx,dy,visited,reflectionCount)=>{
+      let x=origin.x+dx*.12,y=origin.y+dy*.12;
+      if(!floorAt(Math.floor(x),Math.floor(y)))return;
+      let segmentStart={x,y},distance=0;
+      while(distance<maxDistance){
+        const step=Math.min(.12,maxDistance-distance);
+        const nx=x+dx*step,ny=y+dy*step;
+        if(!floorAt(Math.floor(nx),Math.floor(ny))){
+          if(distance>.08)segments.push({a:segmentStart,b:{x,y},reflected:true,halfWidth:0.5});
+          return;
+        }
+        x=nx;y=ny;distance+=step;
+        const tx=Math.floor(x),ty=Math.floor(y),key=`${tx},${ty}`;
+        const hit=mirrorByTile.get(key);
+        if(!hit||visited.has(key))continue;
+        if(distance>.08)segments.push({a:segmentStart,b:TILE_CENTER(tx,ty),reflected:true,halfWidth:0.5});
+        const nextDirection=reflect(dx,dy,hit.orientation);
+        if(!nextDirection)return;
+        const nextVisited=new Set(visited);nextVisited.add(key);
+        const nextCount=reflectionCount+1;
+        // The fourth mirror still reflects; after its outgoing beam, stop at
+        // the next wall rather than allowing a fifth mirror reflection.
+        if(nextCount>=4){
+          let ox=tx+.5+nextDirection.x*.12,oy=ty+.5+nextDirection.y*.12;
+          if(!floorAt(Math.floor(ox),Math.floor(oy)))return;
+          let outDistance=0;
+          while(outDistance<maxDistance){
+            const outStep=Math.min(.12,maxDistance-outDistance);
+            const qx=ox+nextDirection.x*outStep,qy=oy+nextDirection.y*outStep;
+            if(!floorAt(Math.floor(qx),Math.floor(qy)))break;
+            ox=qx;oy=qy;outDistance+=outStep;
+          }
+          if(outDistance>.08)segments.push({
+            a:{x:tx+.5+nextDirection.x*.12,y:ty+.5+nextDirection.y*.12},
+            b:{x:ox,y:oy},reflected:true,halfWidth:0.5
+          });
+          return;
+        }
+        trace(TILE_CENTER(tx,ty),nextDirection.x,nextDirection.y,nextVisited,nextCount);
+        return;
+      }
+      if(distance>.08)segments.push({a:segmentStart,b:{x,y},reflected:true,halfWidth:0.5});
+    };
     for(const mirror of mirrors){
       // Reflected beams originate from the centre of the mirror's tile,
       // not the diagonal mirror's visual offset within that tile.
       const mirrorTile=TILE_CENTER(Math.floor(mirror.x),Math.floor(mirror.y));
       const lampDistance=Math.hypot(mirrorTile.x-monster.x,mirrorTile.y-monster.y);
       if(lampDistance>radius||!streetlightLineClear(monster,mirrorTile))continue;
-      const facings=directions[mirror.orientation];
-      if(!facings)continue;
-      for(const facing of facings)for(const sign of [-1,1]){
-        const dx=facing.x*sign,dy=facing.y*sign;
-        // Trace one centreline per direction, then render it at full corridor
-        // width. The centreline determines where the beam stops at a wall.
-        let x=mirrorTile.x+dx*.12,y=mirrorTile.y+dy*.12;
-        if(!floorAt(Math.floor(x),Math.floor(y)))continue;
-        const beamStart={x,y};
-        let distance=0;
-        while(distance<maxDistance){
-          const step=Math.min(.12,maxDistance-distance);
-          const nx=x+dx*step,ny=y+dy*step;
-          if(!floorAt(Math.floor(nx),Math.floor(ny)))break;
-          x=nx;y=ny;distance+=step;
-        }
-        if(distance>.08)segments.push({
-          a:beamStart,b:{x,y},reflected:true,halfWidth:0.5
-        });
+      // The original lamp-to-mirror interaction counts as reflection one.
+      const firstVisited=new Set([`${Math.floor(mirror.x)},${Math.floor(mirror.y)}`]);
+      for(const direction of [{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}]){
+        trace(mirrorTile,direction.x,direction.y,firstVisited,1);
       }
     }
     monster.lightSegments=segments;
