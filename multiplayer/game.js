@@ -639,7 +639,8 @@
         invisibilityCycle:variant==='invisible'?rand()*6:0,
         ghostAngle:variant==='ghost'?rand()*Math.PI*2:0,
         streetPhase:'move',streetTimer:variant==='streetlight'?5+rand()*3:0,
-        streetlightLightOn:false,lightRadius:0,lightSegments:[],lightRecalc:0,streetTargetSlot:null});
+        streetlightLightOn:false,lightRadius:0,lightSegments:[],lightRecalc:0,streetTargetSlot:null,
+        streetExposure:{},streetShadowSpawnedSlots:[]});
     }
     decoys=[];illusions=[];noiseEvents=[];skillWaves=[];streetlightShadows=[];elapsed=0;alertLevel=0;hitFlash=0;particles=[];
     nextAmbientAt=clock+2;nextWarningAt=clock;previousThreat=0;
@@ -2009,7 +2010,7 @@
       if(monster.streetTimer<=0||!waypoint){
         monster.streetPhase='shine';monster.streetlightLightOn=true;monster.streetTimer=10;
         monster.lightRadius=7;monster.lightRecalc=0;
-        monster.streetTargetSlot=null;monster.lightSegments=[];monster.streetShadowSpawned=false;
+        monster.streetTargetSlot=null;monster.lightSegments=[];monster.streetExposure={};monster.streetShadowSpawnedSlots=[];
       }
       return;
     }
@@ -2022,16 +2023,30 @@
       monster.streetTimer-=dt;
       monster.lightRecalc=(monster.lightRecalc||0)-dt;
       if(monster.lightRecalc<=0)streetlightRays(monster);
-      if(!monster.streetShadowSpawned){
-        let illuminated=null;
-        for(const p of allPlayers())if(playerInStreetlight(p,monster)&&
-          (!illuminated||dist(monster,p)<dist(monster,illuminated)))illuminated=p;
-        if(illuminated){
-          monster.streetTargetSlot=illuminated.slot;
-          streetlightShadows.push({x:monster.x,y:monster.y,targetSlot:illuminated.slot,
-            life:10,path:[],pathIndex:0,repath:0,wobble:0,facing:{x:0,y:-1}});
-          monster.streetShadowSpawned=true;
+      monster.streetExposure ||= {};
+      monster.streetShadowSpawnedSlots ||= [];
+      for(const survivor of allPlayers()){
+        const slotKey=String(survivor.slot);
+        if(!playerInStreetlight(survivor,monster)){
+          monster.streetExposure[slotKey]=0;
+          continue;
         }
+        if(monster.streetShadowSpawnedSlots.includes(survivor.slot))continue;
+        monster.streetExposure[slotKey]=(monster.streetExposure[slotKey]||0)+dt;
+        if(monster.streetExposure[slotKey]<2)continue;
+        const dx=survivor.x-monster.x,dy=survivor.y-monster.y,length=Math.hypot(dx,dy)||1;
+        const away={x:dx/length,y:dy/length};
+        const beside=[
+          {x:survivor.x+away.x*.48,y:survivor.y+away.y*.48},
+          {x:survivor.x-away.y*.48,y:survivor.y+away.x*.48},
+          {x:survivor.x+away.y*.48,y:survivor.y-away.x*.48},
+          {x:survivor.x-away.x*.48,y:survivor.y-away.y*.48}
+        ];
+        const spawn=beside.find(point=>canStand(point.x,point.y,.21))||{x:survivor.x,y:survivor.y};
+        monster.streetTargetSlot=survivor.slot;
+        streetlightShadows.push({x:spawn.x,y:spawn.y,targetSlot:survivor.slot,
+          life:10,path:[],pathIndex:0,repath:0,wobble:0,facing:{x:away.x,y:away.y}});
+        monster.streetShadowSpawnedSlots.push(survivor.slot);
       }
       if(monster.streetTimer<=0){
         monster.streetPhase='move';monster.streetlightLightOn=false;monster.streetTimer=5+rand()*3;
@@ -2854,7 +2869,7 @@
       ctx.translate(x,y);
       // Match the survivor avatar's exact shape, but render it in muted
       // black-to-grey tones with reduced opacity so it reads as their shadow.
-      ctx.globalAlpha=.52;
+      ctx.globalAlpha=.52*Math.max(0,Math.min(1,streetlightShadow.life/2));
       ctx.globalCompositeOperation='source-over';
       ctx.filter='none';
       halo(0,0,42,'#aeb8c522');
