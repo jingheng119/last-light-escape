@@ -2743,7 +2743,9 @@
       :cfg.stage===3
         ?[.63,.70,.77,.84,.90][cfg.stageFloor-1]
         :floorWithinStage<3?.63:floorWithinStage<6?.76:.90;
-    c.fillStyle=`rgba(0,8,13,${darkness})`;c.fillRect(0,0,W,H);
+    // While the Streetlight black dot exists, keep the whole map illuminated.
+    const streetlightPresent=hollows.some(h=>h.variant==='streetlight');
+    c.fillStyle=`rgba(0,8,13,${streetlightPresent?0:darkness})`;c.fillRect(0,0,W,H);
     c.globalCompositeOperation='destination-out';
     const lights=[
       ...[player,...remotePlayers].filter(Boolean).map(p=>({
@@ -2784,7 +2786,6 @@
   }
   function drawStreetlightEffects(){
     for(const monster of hollows.filter(h=>h.variant==='streetlight')){
-      if(monster.streetPhase!=='shine')continue;
       ctx.save();
       // Explicitly reset canvas state: this light is drawn after the darkness
       // overlay and must not inherit a faded alpha or a nonstandard blend mode.
