@@ -2003,7 +2003,8 @@
           while(outDistance<maxDistance){
             const outStep=Math.min(.12,maxDistance-outDistance);
             const qx=ox+nextDirection.x*outStep,qy=oy+nextDirection.y*outStep;
-            if(!floorAt(Math.floor(qx),Math.floor(qy)))break;
+            if(!floorAt(Math.floor(qx),Math.floor(qy))||
+               mirrorByTile.has(`${Math.floor(qx)},${Math.floor(qy)}`))break;
             ox=qx;oy=qy;outDistance+=outStep;
           }
           if(outDistance>.08)segments.push({
