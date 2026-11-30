@@ -3127,7 +3127,7 @@
         ctx.globalAlpha=.16*ripple;
         ctx.fillStyle='#aeb8c5';ctx.beginPath();ctx.arc(0,0,8+materialize*24,0,Math.PI*2);ctx.fill();
       }
-      ctx.scale((.18+.82*appearEase)*dissolveEase,(.18+.82*appearEase)*dissolveEase);
+      ctx.scale(.18+.82*appearEase,.18+.82*appearEase);
       // Match the survivor avatar's exact shape, but render it in muted
       // black-to-grey tones with reduced opacity so it reads as their shadow.
       // Fade opacity independently from the shrinking scale so the shadow visibly dissolves.
