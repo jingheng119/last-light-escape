@@ -2051,7 +2051,7 @@
         monster.streetPhase='warning';monster.streetlightLightOn=true;
         monster.streetTimer=.35;monster.streetFlashCount=0;monster.streetFlashOn=true;
         monster.lightRadius=7;monster.lightRecalc=0;
-        monster.streetTargetSlot=null;monster.lightSegments=[];monster.streetExposure={};monster.streetShadowSpawnedSlots=[];
+        monster.streetTargetSlot=null;monster.lightSegments=[];monster.streetExposure={};monster.streetShadowSpawnedSlots=[];monster.streetShadowCooldowns={};
       }
       return;
     }
@@ -2074,7 +2074,7 @@
         }else{
           monster.streetPhase='shine';monster.streetlightLightOn=true;monster.streetTimer=10;
           monster.lightRadius=7;monster.lightRecalc=0;
-          monster.streetExposure={};monster.streetShadowSpawnedSlots=[];
+          monster.streetExposure={};monster.streetShadowSpawnedSlots=[];monster.streetShadowCooldowns={};
         }
       }
     }
@@ -2084,6 +2084,7 @@
       if(monster.lightRecalc<=0)buildStreetlightMirrorLights(monster);
       monster.streetExposure ||= {};
       monster.streetShadowSpawnedSlots ||= [];
+      monster.streetShadowCooldowns ||= {};
       for(const survivor of allPlayers()){
         const slotKey=String(survivor.slot);
         const exposureKey=`${monster.x.toFixed(2)},${monster.y.toFixed(2)}`;
@@ -2093,8 +2094,12 @@
           survivor.streetlightExposureByLamp[exposureKey]=0;
           continue;
         }
-        if(monster.streetShadowSpawnedSlots.includes(survivor.slot))continue;
         monster.streetExposure[slotKey]=(monster.streetExposure[slotKey]||0)+dt;
+        const shadowCooldown=monster.streetShadowCooldowns[slotKey]||0;
+        if(shadowCooldown>0){
+          monster.streetShadowCooldowns[slotKey]=Math.max(0,shadowCooldown-dt);
+          continue;
+        }
         survivor.streetlightExposureByLamp[exposureKey]=Math.min(2,monster.streetExposure[slotKey]);
         const dx=survivor.x-monster.x,dy=survivor.y-monster.y,length=Math.hypot(dx,dy)||1;
         const away={x:dx/length,y:dy/length};
@@ -2109,7 +2114,7 @@
         monster.streetTargetSlot=survivor.slot;
         streetlightShadows.push({x:spawn.x,y:spawn.y,targetSlot:survivor.slot,
           life:10,spawnAge:0,moveAge:0,path:[],pathIndex:0,repath:0,wobble:0,stunned:0,facing:{x:away.x,y:away.y}});
-        monster.streetShadowSpawnedSlots.push(survivor.slot);
+        monster.streetShadowCooldowns[slotKey]=1;
       }
       if(monster.streetTimer<=0){
         const exposureKey=`${monster.x.toFixed(2)},${monster.y.toFixed(2)}`;
