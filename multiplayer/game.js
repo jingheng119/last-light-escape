@@ -2834,6 +2834,17 @@
     for(const monster of hollows.filter(h=>h.variant==='streetlight')){
       if(monster.streetPhase!=='shine')continue;
       ctx.save();
+      // Add a visible light pool AFTER the darkness overlay. The darkness
+      // cut-out alone was too subtle/invisible on some render paths.
+      // Keep the visible illumination at an exact 10-tile radius.
+      const lampX=monster.x*TILE+22,lampY=monster.y*TILE-50;
+      const lightRadius=TILE*10;
+      const glow=ctx.createRadialGradient(lampX,lampY,0,lampX,lampY,lightRadius);
+      glow.addColorStop(0,'rgba(232,246,255,.34)');
+      glow.addColorStop(.28,'rgba(213,235,255,.23)');
+      glow.addColorStop(.62,'rgba(190,220,248,.11)');
+      glow.addColorStop(1,'rgba(170,205,235,0)');
+      ctx.fillStyle=glow;ctx.beginPath();ctx.arc(lampX,lampY,lightRadius,0,Math.PI*2);ctx.fill();
       for(const segment of monster.lightSegments||[]){
         ctx.strokeStyle='rgba(231,248,255,.16)';ctx.lineWidth=7;ctx.beginPath();
         ctx.moveTo(segment.a.x*TILE,segment.a.y*TILE);ctx.lineTo(segment.b.x*TILE,segment.b.y*TILE);ctx.stroke();
