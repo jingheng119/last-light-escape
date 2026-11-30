@@ -2047,10 +2047,10 @@
         const dx=survivor.x-monster.x,dy=survivor.y-monster.y,length=Math.hypot(dx,dy)||1;
         const away={x:dx/length,y:dy/length};
         const beside=[
-          {x:survivor.x+away.x,y:survivor.y+away.y},
-          {x:survivor.x-away.y,y:survivor.y+away.x},
-          {x:survivor.x+away.y,y:survivor.y-away.x},
-          {x:survivor.x-away.x,y:survivor.y-away.y}
+          {x:survivor.x+away.x*2,y:survivor.y+away.y*2},
+          {x:survivor.x-away.y*2,y:survivor.y+away.x*2},
+          {x:survivor.x+away.y*2,y:survivor.y-away.x*2},
+          {x:survivor.x-away.x*2,y:survivor.y-away.y*2}
         ];
         const spawn=beside.find(point=>canStand(point.x,point.y,.21));
         if(!spawn)continue;
