@@ -2811,10 +2811,49 @@
     }
     if(streetlightShadow){
       const x=streetlightShadow.x*TILE,y=streetlightShadow.y*TILE;
-      halo(x,y,34,'#dceeff30');ctx.fillStyle='#000000';ctx.beginPath();
-      ctx.ellipse(x,y,10,14,0,0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle='#e7f4ff';ctx.lineWidth=1.5;ctx.beginPath();
-      ctx.arc(x,y,16+Math.sin(clock*8)*2,0,Math.PI*2);ctx.stroke();
+      const pulse=Math.sin(clock*7),sway=Math.sin(streetlightShadow.wobble||clock*5)*2;
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.globalAlpha=1;
+      ctx.globalCompositeOperation='source-over';
+      ctx.filter='none';
+      // The pursuing shadow must read as a visible humanoid, not an invisible
+      // damage hitbox. Draw it after darkness with a cold luminous outline.
+      halo(0,0,48,'#b9e5ff55');
+      ctx.strokeStyle='rgba(190,229,255,.72)';
+      ctx.lineWidth=2.5;
+      ctx.beginPath();ctx.arc(0,0,22+pulse*2,0,Math.PI*2);ctx.stroke();
+      // Arms and legs.
+      ctx.lineCap='round';ctx.lineJoin='round';
+      ctx.strokeStyle='#b9dfff';ctx.lineWidth=7;
+      ctx.beginPath();
+      ctx.moveTo(-5,-3);ctx.lineTo(-12+sway,-10);
+      ctx.moveTo(5,-3);ctx.lineTo(12-sway,-10);
+      ctx.moveTo(-3,8);ctx.lineTo(-7+sway,17);
+      ctx.moveTo(3,8);ctx.lineTo(7-sway,17);
+      ctx.stroke();
+      ctx.strokeStyle='#080f18';ctx.lineWidth=4;
+      ctx.beginPath();
+      ctx.moveTo(-5,-3);ctx.lineTo(-12+sway,-10);
+      ctx.moveTo(5,-3);ctx.lineTo(12-sway,-10);
+      ctx.moveTo(-3,8);ctx.lineTo(-7+sway,17);
+      ctx.moveTo(3,8);ctx.lineTo(7-sway,17);
+      ctx.stroke();
+      // Torso and head.
+      ctx.fillStyle='#03070d';ctx.strokeStyle='#c8eaff';ctx.lineWidth=2;
+      ctx.beginPath();
+      ctx.moveTo(-7,-7);ctx.quadraticCurveTo(-10,-3,-7,8);
+      ctx.quadraticCurveTo(0,12,7,8);ctx.quadraticCurveTo(10,-3,7,-7);
+      ctx.quadraticCurveTo(0,-11,-7,-7);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.beginPath();ctx.arc(0,-14,6,0,Math.PI*2);ctx.fill();ctx.stroke();
+      // Two faint eyes make the silhouette readable at close range.
+      ctx.fillStyle='#d9f2ff';ctx.shadowColor='#d9f2ff';ctx.shadowBlur=8;
+      ctx.beginPath();ctx.arc(-2.2,-14,1.1,0,Math.PI*2);
+      ctx.arc(2.2,-14,1.1,0,Math.PI*2);ctx.fill();
+      ctx.shadowBlur=0;
+      ctx.fillStyle='#d9f2ff';ctx.font='bold 8px monospace';
+      ctx.textAlign='center';ctx.fillText('SHADOW',0,31);
+      ctx.restore();
     }
   }
   function drawMarker(x,y,clr,label){const a=clock*2;ctx.save();ctx.translate(x,y);ctx.strokeStyle=clr;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,12+Math.sin(a)*2,0,Math.PI*2);ctx.stroke();ctx.fillStyle=clr;ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.fillText(label,0,-19);ctx.restore();}
