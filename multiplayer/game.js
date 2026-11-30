@@ -2037,36 +2037,35 @@
         monster.lightRadius=0;monster.lightSegments=[];monster.streetTargetSlot=null;
       }
     }
-    if(streetlightShadow){
-      const target=allPlayers().find(p=>p.slot===streetlightShadow.targetSlot&&p.hp>0&&!p.disconnected);
-      if(!target){streetlightShadow=null;return;}
-      const shadow=streetlightShadow;
-      shadow.wobble+=dt*5;
-      const d=dist(shadow,target);
-      if(d>.72){
-        if(shadow.repath<=0||!shadow.path?.length||shadow.pathIndex>=shadow.path.length){
-          shadow.path=pathTo(shadow,target);shadow.pathIndex=0;shadow.repath=.35;
-        }else shadow.repath-=dt;
-        let waypoint=shadow.path?.[shadow.pathIndex];
-        if(waypoint&&dist(shadow,waypoint)<.12){shadow.pathIndex++;waypoint=shadow.path[shadow.pathIndex];}
-        // Only allow direct pursuit when the survivor is in the same walkable
-        // tile. Otherwise the shadow must have a valid tile path around walls.
-        const shadowTile=tileAt(shadow),targetTile=tileAt(target);
-        const sameTile=shadowTile.x===targetTile.x&&shadowTile.y===targetTile.y;
-        const destination=waypoint||(sameTile?target:null);
-        if(destination){
-          const distance=dist(shadow,destination);
-          if(distance>.001){
-            // Match survivor walking speed and collision dimensions.
-            const step=Math.min(3.5*dt,distance);
-            moveEntity(shadow,(destination.x-shadow.x)/distance*step,
-              (destination.y-shadow.y)/distance*step,.21,.30);
-          }
-        }
-      }
-    }
   }
-  function updateHollows(dt){
+  function updateStreetlightShadow(dt){
+    if(!streetlightShadow)return;
+    const target=allPlayers().find(p=>p.slot===streetlightShadow.targetSlot&&p.hp>0&&!p.disconnected);
+    if(!target){streetlightShadow=null;return;}
+    const shadow=streetlightShadow;
+    shadow.wobble+=dt*5;
+    if(dist(shadow,target)<=.72)return;
+    if(shadow.repath<=0||!shadow.path?.length||shadow.pathIndex>=shadow.path.length){
+      shadow.path=pathTo(shadow,target);shadow.pathIndex=0;shadow.repath=.35;
+    }else shadow.repath=Math.max(0,shadow.repath-dt);
+    let waypoint=shadow.path?.[shadow.pathIndex];
+    if(waypoint&&dist(shadow,waypoint)<.12){
+      shadow.pathIndex++;
+      waypoint=shadow.path[shadow.pathIndex];
+    }
+    const shadowTile=tileAt(shadow),targetTile=tileAt(target);
+    const sameTile=shadowTile.x===targetTile.x&&shadowTile.y===targetTile.y;
+    const destination=waypoint||(sameTile?target:null);
+    if(!destination)return;
+    const distance=dist(shadow,destination);
+    if(distance<=.001)return;
+    // This runs once per simulation frame, at the survivor's 3.5 tile/s
+    // walking speed. Disable doorway assist so the shadow cannot be nudged
+    // through a wall or around a blocked corner.
+    const step=Math.min(3.5*dt,distance);
+    moveEntity(shadow,(destination.x-shadow.x)/distance*step,
+      (destination.y-shadow.y)/distance*step,.21,0);
+  }  function updateHollows(dt){
     let danger=0;
     for(const h of hollows){
       if(h.variant==='streetlight'){
@@ -2242,6 +2241,7 @@
       } else if(h.repath>.2&&h.mode==='patrol')h.repath=.2;
       h.wobble+=dt*5;
     }
+    updateStreetlightShadow(dt);
     alertLevel=danger;
   }
   function formatTime(seconds){const n=Math.floor(seconds);return `${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;}
