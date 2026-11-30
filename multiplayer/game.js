@@ -1924,7 +1924,7 @@
       let x=monster.x,y=monster.y,angle=i*Math.PI*2/48;
       let dx=Math.cos(angle),dy=Math.sin(angle),remaining=radius;
       for(let bounce=0;bounce<6&&remaining>.08;bounce++){
-        let end={x,y},hitMirror=null,travelled=0;
+        const start={x,y};let end={x,y},hitMirror=null,travelled=0;
         const step=.045;
         while(travelled<remaining){
           const nx=x+dx*step,ny=y+dy*step;
@@ -1933,7 +1933,7 @@
           x=nx;y=ny;travelled+=step;end={x,y};
           if(mirror){hitMirror=mirror;break;}
         }
-        segments.push({a:{x:monster.x,y:monster.y},b:end});
+        segments.push({a:start,b:end});
         remaining-=travelled;
         if(!hitMirror||travelled<.08)break;
         const tangent=hitMirror.orientation==='|'?Math.PI/2:
@@ -2472,12 +2472,6 @@
       if(streetlight.streetPhase==='warning'){
         const pulse=.5+.5*Math.sin(clock*15);
         halo(x,y,34,'rgba(239,248,255,'+(0.16+pulse*.16)+')');
-      }else if(streetlight.streetPhase==='shine'){
-        for(const segment of streetlight.lightSegments||[]){
-          ctx.strokeStyle='rgba(231,248,255,.13)';ctx.lineWidth=7;ctx.beginPath();
-          ctx.moveTo(segment.a.x*TILE,segment.a.y*TILE);ctx.lineTo(segment.b.x*TILE,segment.b.y*TILE);ctx.stroke();
-          ctx.strokeStyle='rgba(245,252,255,.48)';ctx.lineWidth=1.5;ctx.stroke();
-        }
       }
       ctx.save();ctx.translate(x,y);ctx.rotate(streetlight.angle||0);
       halo(0,0,48,'#e9f5ff45');
@@ -2486,12 +2480,6 @@
       ctx.fillStyle='#26333e';ctx.fillRect(-3,-15,6,2);
       ctx.strokeStyle='#aab9c4';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-6,8);ctx.lineTo(-12,19);ctx.moveTo(6,8);ctx.lineTo(12,19);ctx.stroke();
       ctx.restore();
-    }
-    if(streetlightShadow){
-      const x=streetlightShadow.x*TILE,y=streetlightShadow.y*TILE;
-      halo(x,y,34,'#dceeff30');ctx.fillStyle='#111923';ctx.beginPath();
-      ctx.ellipse(x,y,10,14,0,0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle='#e7f4ff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,16+Math.sin(clock*8)*2,0,Math.PI*2);ctx.stroke();
     }
     for(const d of decoys){const x=d.x*TILE,y=d.y*TILE,rad=(d.age*50)%80;ctx.strokeStyle=`rgba(244,191,101,${Math.min(.7,d.life/5)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(x,y,Math.max(0,rad-24),0,Math.PI*2);ctx.stroke();diamond(x,y,7,'#ffd179');}
   }
@@ -2764,9 +2752,7 @@
       {x:relay.x*TILE,y:relay.y*TILE,r:58,alpha:.30},
       {x:exit.x*TILE,y:exit.y*TILE,r:52,alpha:.30},
       ...(technician?[{x:technician.x*TILE,y:technician.y*TILE,r:68,alpha:.42}]:[]),
-      ...decoys.map(d=>({x:d.x*TILE,y:d.y*TILE,r:145,alpha:.70})),
-      ...(hollows.find(h=>h.variant==='streetlight'&&h.streetPhase==='shine')?
-        [{x:hollows.find(h=>h.variant==='streetlight').x*TILE,y:hollows.find(h=>h.variant==='streetlight').y*TILE,r:(hollows.find(h=>h.variant==='streetlight').lightRadius||0)*TILE,alpha:.72}]:[])
+      ...decoys.map(d=>({x:d.x*TILE,y:d.y*TILE,r:145,alpha:.70}))
     ];
     for(const l of lights){
       // The darkness buffer uses screen pixels. Convert world positions and
@@ -2787,6 +2773,25 @@
     // bright uncovered strips whenever mobile camera zoom dropped below 1.
     ctx.drawImage(darknessCanvas,camera.x,camera.y,
       W/CAMERA_ZOOM,H/CAMERA_ZOOM);
+  }
+  function drawStreetlightEffects(){
+    const monster=hollows.find(h=>h.variant==='streetlight');
+    if(monster?.streetPhase==='shine'){
+      ctx.save();
+      for(const segment of monster.lightSegments||[]){
+        ctx.strokeStyle='rgba(231,248,255,.16)';ctx.lineWidth=7;ctx.beginPath();
+        ctx.moveTo(segment.a.x*TILE,segment.a.y*TILE);ctx.lineTo(segment.b.x*TILE,segment.b.y*TILE);ctx.stroke();
+        ctx.strokeStyle='rgba(245,252,255,.58)';ctx.lineWidth=1.5;ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if(streetlightShadow){
+      const x=streetlightShadow.x*TILE,y=streetlightShadow.y*TILE;
+      halo(x,y,34,'#dceeff30');ctx.fillStyle='#111923';ctx.beginPath();
+      ctx.ellipse(x,y,10,14,0,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#e7f4ff';ctx.lineWidth=1.5;ctx.beginPath();
+      ctx.arc(x,y,16+Math.sin(clock*8)*2,0,Math.PI*2);ctx.stroke();
+    }
   }
   function drawMarker(x,y,clr,label){const a=clock*2;ctx.save();ctx.translate(x,y);ctx.strokeStyle=clr;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,12+Math.sin(a)*2,0,Math.PI*2);ctx.stroke();ctx.fillStyle=clr;ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.fillText(label,0,-19);ctx.restore();}
   function objectiveDirection(){const candidates=[...cores.filter(c=>!c.collected),...(!survivor.rescued?[survivor]:[]),...(technician&&!technician.rescued?[technician]:[]),...(echoAlly&&!echoAlly.rescued?[echoAlly]:[]),...(!relay.active?[relay]:[])];return candidates.length?candidates.reduce((nearest,target)=>!nearest||dist(player,target)<dist(player,nearest)?target:nearest, null):exit;}
@@ -3005,7 +3010,7 @@
     const y1=Math.min(ROWS,Math.ceil((camera.y+H/CAMERA_ZOOM)/TILE)+1);
     for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)
       (grid[y][x]===1?drawWall:drawFloor)(x,y);
-    drawItems();drawAnchors();drawHollows();drawIllusions();drawPlayer();drawOtherPlayer();drawDarkness();drawPhaseEchoPlayers();drawSkillWaves();drawAtmosphere();drawNameplates();drawChatBubbles();
+    drawItems();drawAnchors();drawHollows();drawIllusions();drawPlayer();drawOtherPlayer();drawDarkness();drawStreetlightEffects();drawPhaseEchoPlayers();drawSkillWaves();drawAtmosphere();drawNameplates();drawChatBubbles();
     if(bondTargeting&&classChoice==='symbiote'){
       const selected=chosenBondTarget(),cx=player.x*TILE,cy=player.y*TILE;
       ctx.save();ctx.strokeStyle='rgba(152,245,183,.83)';ctx.lineWidth=2;
