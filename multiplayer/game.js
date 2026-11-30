@@ -625,8 +625,43 @@
     const invisibleCount=cfg.stage===3?stageThreeInvisibleCounts[cfg.sourceFloor-1]:baseInvisibleCount;
     const ghostCount=cfg.stage===3?baseGhostCount*2:0;
     const totalEnemies=cfg.stage===3?standardCount+invisibleCount+ghostCount:cfg.stage===4?10:cfg.enemies;
+    // Stage 4 streetlights use farthest-point placement so they cover the
+    // maze instead of clustering around the same central region.
+    const streetlightSpots=[];
+    if(cfg.stage===4){
+      const available=cells.filter(p=>!reserved.some(a=>a.x===p.x&&a.y===p.y));
+      while(streetlightSpots.length<10&&available.length){
+        let bestIndex=0,bestScore=-Infinity;
+        for(let k=0;k<available.length;k++){
+          const p=available[k];
+          const score=streetlightSpots.length
+            ?Math.min(...streetlightSpots.map(q=>Math.hypot(p.x-q.x,p.y-q.y)))
+            :Math.hypot(p.x-(COLS/2),p.y-(ROWS/2));
+          if(score>bestScore){bestScore=score;bestIndex=k;}
+        }
+        streetlightSpots.push(available.splice(bestIndex,1)[0]);
+      }
+    }
+    // Four fixed patrol waypoints are spread across the walkable maze.
+    const streetPatrolPoints=[];
+    if(cfg.stage===4){
+      const patrolPool=cells.slice();
+      while(streetPatrolPoints.length<4&&patrolPool.length){
+        let bestIndex=0,bestScore=-Infinity;
+        for(let k=0;k<patrolPool.length;k++){
+          const p=patrolPool[k];
+          const score=streetPatrolPoints.length
+            ?Math.min(...streetPatrolPoints.map(q=>Math.hypot(p.x-q.x,p.y-q.y)))
+            :Math.hypot(p.x-(COLS/2),p.y-(ROWS/2));
+          if(score>bestScore){bestScore=score;bestIndex=k;}
+        }
+        streetPatrolPoints.push(patrolPool.splice(bestIndex,1)[0]);
+      }
+    }
     for(let i=0;i<totalEnemies;i++) {
-      const p=selectSpot(reserved,cfg.stage>=2?8:5,distances,false);reserved.push(p);
+      const p=cfg.stage===4&&i<10&&streetlightSpots[i]
+        ?streetlightSpots[i]:selectSpot(reserved,cfg.stage>=2?8:5,distances,false);
+      reserved.push(p);
       const variant=cfg.stage===3?(i<standardCount?'standard':i<standardCount+invisibleCount?'invisible':'ghost'):
         cfg.stage===2?(i===0?'hunter':i<=3?'dasher':'standard'):
         cfg.stage===4?(i<10?'streetlight':'standard'):(cfg.enemyVariant||'standard');
@@ -637,6 +672,7 @@
         invisibilityCycle:variant==='invisible'?rand()*6:0,
         ghostAngle:variant==='ghost'?rand()*Math.PI*2:0,
         streetPhase:'move',streetTimer:variant==='streetlight'?5+rand()*3:0,
+        streetPatrolPoints:variant==='streetlight'?streetPatrolPoints.map(q=>TILE_CENTER(q.x,q.y)):[],streetPatrolIndex:0,
         streetlightLightOn:false,lightRadius:0,lightSegments:[],lightRecalc:0,streetTargetSlot:null,
         streetExposure:{},streetShadowSpawnedSlots:[]});
     }
@@ -1984,22 +2020,29 @@
     monster.wobble+=dt*2.4;
     if(monster.streetPhase==='move'){
       monster.streetTimer-=dt;
-      if(monster.repath<=0){
-        const tile=tileAt(monster);
-        const options=cells.filter(p=>Math.abs(p.x-tile.x)+Math.abs(p.y-tile.y)>3);
-        const target=options[Math.floor(rand()*options.length)]||monster.home;
-        monster.path=pathTo(monster,TILE_CENTER(target.x,target.y));
-        monster.pathIndex=0;monster.repath=1.2;
-      }else monster.repath-=dt;
-      const waypoint=monster.path?.[monster.pathIndex];
+      if(!monster.path?.length||monster.pathIndex>=monster.path.length){
+        const route=monster.streetPatrolPoints||[];
+        if(route.length){
+          const target=route[monster.streetPatrolIndex%route.length];
+          monster.path=pathTo(monster,target);
+          monster.pathIndex=0;
+          monster.streetPatrolIndex=(monster.streetPatrolIndex+1)%route.length;
+        }else{
+          const target=monster.home||monster;
+          monster.path=pathTo(monster,TILE_CENTER(target.x,target.y));
+          monster.pathIndex=0;
+        }
+      }
+      let waypoint=monster.path?.[monster.pathIndex];
+      if(waypoint&&dist(monster,waypoint)<.10){
+        monster.pathIndex++;
+        waypoint=monster.path?.[monster.pathIndex];
+      }
       if(waypoint){
         const d=dist(monster,waypoint);
-        if(d<.10)monster.pathIndex++;
-        else{
-          monster.angle=Math.atan2(waypoint.y-monster.y,waypoint.x-monster.x);
-          moveEntity(monster,Math.cos(monster.angle)*Math.min(monster.speed*dt,d),
-            Math.sin(monster.angle)*Math.min(monster.speed*dt,d),.16);
-        }
+        monster.angle=Math.atan2(waypoint.y-monster.y,waypoint.x-monster.x);
+        moveEntity(monster,Math.cos(monster.angle)*Math.min(monster.speed*dt,d),
+          Math.sin(monster.angle)*Math.min(monster.speed*dt,d),.16);
       }
       // Switch to the stopped/light-on mode as soon as its walking path ends,
       // or when its walking interval expires. Do not leave it stationary in move mode.
