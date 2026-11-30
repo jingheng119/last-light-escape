@@ -1991,7 +1991,7 @@
           x=nx;y=ny;distance+=step;
         }
         if(distance>.08)segments.push({
-          a:beamStart,b:{x,y},reflected:true,halfWidth:1.15
+          a:beamStart,b:{x,y},reflected:true,halfWidth:0.5
         });
       }
     }
