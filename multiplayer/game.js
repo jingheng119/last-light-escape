@@ -629,7 +629,9 @@
     // maze instead of clustering around the same central region.
     const streetlightSpots=[];
     if(cfg.stage===4){
-      const available=cells.filter(p=>!reserved.some(a=>a.x===p.x&&a.y===p.y));
+      // Keep Streetlights outside the initial survivor spawn's 7-tile light radius.
+      const available=cells.filter(p=>!reserved.some(a=>a.x===p.x&&a.y===p.y)
+        &&Math.hypot(p.x-start.x,p.y-start.y)>7);
       while(streetlightSpots.length<10&&available.length){
         let bestIndex=0,bestScore=-Infinity;
         for(let k=0;k<available.length;k++){
