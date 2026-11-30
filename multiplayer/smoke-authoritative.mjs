@@ -735,4 +735,31 @@ assert.equal(duet.snapshot(false).state,'dead','Only end when all connected play
     'Resume must retain the original position');
 }
 
+// Stage IV regression: the authoritative snapshot must carry the Streetlight
+// lamp state, reflected ray segments and pursuing shadow to every browser.
+{
+  const room=createRoomEngine();
+  room.start();
+  for(let i=0;i<155;i++)room.tick(.033);
+  room.skip(true); // Stage II
+  room.skip(true); // Stage III
+  room.skip(true); // Stage IV
+  let snapshot=room.snapshot(false);
+  assert.equal(snapshot.levelIndex,12,'Stage IV must load for the lighting regression');
+  const lamps=snapshot.hollows.filter(h=>h.variant==='streetlight');
+  assert.equal(lamps.length,10,'Stage IV must contain ten Streetlight Monsters');
+  assert(Object.hasOwn(snapshot,'streetlightShadow'),
+    'The authoritative snapshot must expose the pursuing shadow state');
+  assert(lamps.every(h=>typeof h.streetlightLightOn==='boolean'),
+    'Every Streetlight snapshot must include its on/off state');
+  assert(lamps.every(h=>Array.isArray(h.lightSegments)),
+    'Every Streetlight snapshot must include its reflected light rays');
+  for(let i=0;i<260;i++)room.tick(.033);
+  snapshot=room.snapshot(false);
+  const illuminated=snapshot.hollows.filter(h=>h.variant==='streetlight'&&h.streetlightLightOn);
+  assert(illuminated.length>0,'At least one Streetlight must enter its illumination phase');
+  assert(illuminated.every(h=>h.lightSegments.length>=48),
+    'An active Streetlight must publish its full 360-degree ray field');
+}
+
 console.log('PASS: original game simulation runs server-side through Stage 3, with five independent players and correct co-op death conditions.');
