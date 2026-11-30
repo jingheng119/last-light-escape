@@ -1763,7 +1763,7 @@
   function damage(source='hollow'){if(player.hp<=0||player.disconnected||player.bondedOn||player.invincible>0||player.phaseEchoTime>0||player.dashTime>0||state!=='playing')return;
     // Any valid Streetlight-shadow hit ends every shadow chase against this
     // player, including hits intercepted by Phase Guard or Phase Echo.
-    if(source==='streetlight-shadow'){
+    if(source==='streetlight-shadow'||source==='streetlight-contact'){
       for(const shadow of streetlightShadows){
         if(shadow.targetSlot!==player.slot)continue;
         shadow.dissolving=true;
@@ -1955,7 +1955,8 @@
     }
     // Ordinary Hollows still respect invincibility and active dashes.
     if(player.invincible>0||player.dashTime>0)return;
-    if(hollows.some(h=>h.variant!=='ghost'&&!(h.stunned>0)&&dist(player,h)<.80&&clearLine(player,h)))damage();
+    const touchingHollow=hollows.find(h=>h.variant!=='ghost'&&!(h.stunned>0)&&dist(player,h)<.80&&clearLine(player,h));
+    if(touchingHollow)damage(touchingHollow.variant==='streetlight'?'streetlight-contact':'hollow');
   }
   function updateIllusions(dt){
     for(const illusion of illusions){
