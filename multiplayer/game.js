@@ -1927,20 +1927,38 @@
       const dy=m.orientation==='|'?1:m.orientation==='—'?0:(m.orientation==='/'?Math.SQRT1_2:-Math.SQRT1_2);
       return {...m,a:{x:m.x-dx*half,y:m.y-dy*half},b:{x:m.x+dx*half,y:m.y+dy*half}};
     });
-    // Cast a complete radial field. Walls stop each ray; mirrors redirect it
-    // along their visible reflective face and allow light around corners.
+    // Cast a complete radial field. First find the wall limit using cheap
+    // tile checks, then test mirror intersections once per ray instead of
+    // scanning every nearby mirror at every 0.1-tile step.
     for(let i=0;i<48;i++){
       let x=monster.x,y=monster.y,angle=i*Math.PI*2/48;
       let dx=Math.cos(angle),dy=Math.sin(angle),remaining=radius;
       for(let bounce=0;bounce<6&&remaining>.08;bounce++){
-        const start={x,y};let end={x,y},hitMirror=null,travelled=0;
+        const start={x,y};
+        let wallDistance=0,wallEnd={x,y};
         const step=.10;
-        while(travelled<remaining){
-          const nx=x+dx*step,ny=y+dy*step;
+        while(wallDistance<remaining){
+          const advance=Math.min(step,remaining-wallDistance);
+          const nx=x+dx*advance,ny=y+dy*advance;
           if(!floorAt(Math.floor(nx),Math.floor(ny)))break;
-          const mirror=nearbyMirrors.find(m=>pointSegmentDistance({x:nx,y:ny},m.a,m.b)<.06);
-          x=nx;y=ny;travelled+=step;end={x,y};
-          if(mirror){hitMirror=mirror;break;}
+          x=nx;y=ny;wallDistance+=advance;wallEnd={x,y};
+        }
+        let hitMirror=null,travelled=wallDistance,end=wallEnd;
+        let nearest=wallDistance;
+        for(const mirror of nearbyMirrors){
+          const sx=mirror.b.x-mirror.a.x,sy=mirror.b.y-mirror.a.y;
+          const denominator=dx*sy-dy*sx;
+          if(Math.abs(denominator)<1e-8)continue;
+          const qx=mirror.a.x-start.x,qy=mirror.a.y-start.y;
+          const t=(qx*sy-qy*sx)/denominator;
+          const u=(qx*dy-qy*dx)/denominator;
+          if(t>.06&&t<nearest&&u>=0&&u<=1){
+            nearest=t;hitMirror=mirror;
+          }
+        }
+        if(hitMirror){
+          travelled=nearest;
+          end={x:start.x+dx*travelled,y:start.y+dy*travelled};
         }
         segments.push({a:start,b:end});
         remaining-=travelled;
@@ -1949,7 +1967,7 @@
         const tx=Math.cos(tangent),ty=Math.sin(tangent),dot=dx*tx+dy*ty;
         const rx=2*dot*tx-dx,ry=2*dot*ty-dy;
         dx=rx;dy=ry;
-        x+=dx*.09;y+=dy*.09;remaining-=.09;
+        x=end.x+dx*.09;y=end.y+dy*.09;remaining-=.09;
       }
     }
     monster.lightSegments=segments;
