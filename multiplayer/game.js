@@ -1801,6 +1801,18 @@
     // Symbiote at the impact position before that happens, including final death.
     releaseSymbiotesFor(player);
     player.hp--;
+    // If any Hollow kills this player, also end every remaining shadow chase
+    // against them. Non-fatal ordinary Hollow hits keep existing behaviour.
+    if(player.hp<=0&&source==='hollow'){
+      for(const shadow of streetlightShadows){
+        if(shadow.targetSlot!==player.slot)continue;
+        shadow.dissolving=true;
+        shadow.dissolveRemaining=1.5;
+        shadow.path=[];
+        shadow.pathIndex=0;
+        shadow.repath=0;
+      }
+    }
     player.invincible=1.8;hitFlash=.45;beep(100,.3,'sawtooth',.048);notify('A Hollow touched you! Keep moving.',1.5);
     // On the final hit, keep the soul at the exact place the player fell.
     // Surviving players are still teleported to start as in the original game.
