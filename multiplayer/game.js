@@ -1974,8 +1974,10 @@
     }
     // Diagonal mirror reflection in tile coordinates (y increases downward).
     // Each directly illuminated mirror starts a path with its first reflection.
-    const reflect=(dx,dy,orientation)=>orientation==='/'?{x:-dy,y:-dx}:
-      orientation===String.fromCharCode(92)?{x:dy,y:dx}:null;
+    // Match the actual rendered mirror faces: '/' is the positive-slope
+    // diagonal (y=x), while '\\' is the negative-slope diagonal (y=-x).
+    const reflect=(dx,dy,orientation)=>orientation==='/'?{x:dy,y:dx}:
+      orientation===String.fromCharCode(92)?{x:-dy,y:-dx}:null;
     const trace=(origin,dx,dy,visited,reflectionCount)=>{
       let x=origin.x+dx*.12,y=origin.y+dy*.12;
       if(!floorAt(Math.floor(x),Math.floor(y)))return;
