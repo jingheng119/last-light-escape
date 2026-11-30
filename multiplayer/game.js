@@ -1942,7 +1942,10 @@
     };
     const maxDistance=Math.hypot(COLS,ROWS)+2;
     for(const mirror of mirrors){
-      if(Math.hypot(mirror.x-monster.x,mirror.y-monster.y)>radius)continue;
+      // A mirror only reflects the Streetlight when its surface is actually
+      // reached by the 7-tile lamp pool; walls block activation.
+      const lampDistance=Math.hypot(mirror.x-monster.x,mirror.y-monster.y);
+      if(lampDistance>radius||!streetlightLineClear(monster,mirror))continue;
       const facing=directions[mirror.orientation];
       if(!facing)continue;
       for(const sign of [-1,1]){
