@@ -1918,9 +1918,12 @@
   }
   function streetlightRays(monster){
     const segments=[],radius=monster.lightRadius||8;
+    // Restrict mirror collision checks to mirrors near this light field.
+    // Searching all 120 mirrors at every ray step stalls the game thread.
+    const nearbyMirrors=mirrors.filter(m=>Math.hypot(m.x-monster.x,m.y-monster.y)<radius+1);
     // Cast a radial field. Walls stop each ray; mirrors redirect it and
     // allow the light to continue around multiple corners.
-    for(let i=0;i<24;i++){
+    for(let i=0;i<16;i++){
       let x=monster.x,y=monster.y,angle=i*Math.PI*2/48;
       let dx=Math.cos(angle),dy=Math.sin(angle),remaining=radius;
       for(let bounce=0;bounce<6&&remaining>.08;bounce++){
@@ -1929,7 +1932,7 @@
         while(travelled<remaining){
           const nx=x+dx*step,ny=y+dy*step;
           if(!floorAt(Math.floor(nx),Math.floor(ny)))break;
-          const mirror=mirrors.find(m=>Math.hypot(nx-m.x,ny-m.y)<.055);
+          const mirror=nearbyMirrors.find(m=>Math.hypot(nx-m.x,ny-m.y)<.055);
           x=nx;y=ny;travelled+=step;end={x,y};
           if(mirror){hitMirror=mirror;break;}
         }
