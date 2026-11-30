@@ -566,19 +566,26 @@
     mirrors=[];
     if(cfg.stage===4){
       // Keep mirrors tucked into maze corners, away from the walkable corridor center.
-      const cornerSpots=cells.filter(p=>{
-        const walls=[[0,-1],[1,0],[0,1],[-1,0]].filter(([dx,dy])=>grid[p.y+dy]?.[p.x+dx]!==0).length;
-        return walls>=2;
-      });
-      const mirrorPool=cornerSpots.slice();
+      const mirrorSpots=[];
+      for(const p of cells){
+        const up=grid[p.y-1]?.[p.x]!==0,right=grid[p.y]?.[p.x+1]!==0;
+        const down=grid[p.y+1]?.[p.x]!==0,left=grid[p.y]?.[p.x-1]!==0;
+        // Diagonal mirrors belong only at inside wall corners.
+        if(up&&left)mirrorSpots.push({x:p.x+.18,y:p.y+.18,orientation:'\\'});
+        if(up&&right)mirrorSpots.push({x:p.x+.82,y:p.y+.18,orientation:'/'});
+        if(down&&left)mirrorSpots.push({x:p.x+.18,y:p.y+.82,orientation:'/'});
+        if(down&&right)mirrorSpots.push({x:p.x+.82,y:p.y+.82,orientation:'\\'});
+        // Straight mirrors sit against the wall they run parallel to.
+        if((left||right)&&!(up&&down))mirrorSpots.push({x:p.x+(left?.12:.88),y:p.y+.5,orientation:'|'});
+        if((up||down)&&!(left&&right))mirrorSpots.push({x:p.x+.5,y:p.y+(up?.12:.88),orientation:'—'});
+      }
+      const mirrorPool=mirrorSpots.filter(p=>reserved.every(a=>Math.abs(a.x-(p.x%1<.5?Math.floor(p.x):Math.floor(p.x)))+Math.abs(a.y-(p.y%1<.5?Math.floor(p.y):Math.floor(p.y)))>=3));
       for(let i=0;i<12&&mirrorPool.length;i++){
-        const choices=mirrorPool.filter(p=>reserved.every(a=>Math.abs(a.x-p.x)+Math.abs(a.y-p.y)>=3));
-        if(!choices.length)break;
-        const p=choices[Math.floor(rand()*choices.length)];
-        reserved.push(p);
-        mirrors.push({x:p.x+.5,y:p.y+.5,orientation:['/','\\','|','—'][i%4]});
-        const at=mirrorPool.findIndex(q=>q.x===p.x&&q.y===p.y);
-        if(at>=0)mirrorPool.splice(at,1);
+        const p=mirrorPool.splice(Math.floor(rand()*mirrorPool.length),1)[0];
+        const tile={x:Math.floor(p.x),y:Math.floor(p.y)};
+        if(reserved.some(a=>Math.abs(a.x-tile.x)+Math.abs(a.y-tile.y)<3)){i--;continue;}
+        reserved.push(tile);
+        mirrors.push(p);
       }
     }
     exit=selectSpot(reserved,cfg.stage>=2?35:18,distances);reserved.push(exit);
