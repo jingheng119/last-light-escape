@@ -405,6 +405,7 @@
   const rewindHistory=new WeakMap();
   const REWIND_SECONDS=3,REWIND_RADIUS=5.5;
   const hollowRewindHistory=new WeakMap();
+  const shadowRewindHistory=new WeakMap();
   const camera = {x:0,y:0};
   let moveHeld = { up: false, down: false, left: false, right: false }, frameIndex = 0;
   const joystickMove={x:0,y:0};
@@ -1231,6 +1232,7 @@
       samples.shift();
   }
   function recordRewindPosition(p){recordPosition(rewindHistory,p);}
+  function recordShadowRewindPosition(shadow){recordPosition(shadowRewindHistory,shadow);}
   function rewindDestination(p,historyMap=rewindHistory){
     const history=historyMap.get(p)||[];
     const cutoff=clock-REWIND_SECONDS;
@@ -1246,10 +1248,12 @@
       .map(p=>({kind:'player',slot:p.slot,entity:p,label:'ALLY '+p.slot}));
     const enemies=hollows.map((h,index)=>({kind:'hollow',index,entity:h,label:'HOLLOW'}))
       .filter(t=>dist(t.entity,player)<=REWIND_RADIUS);
+    const shadows=streetlightShadows.map((shadow,index)=>({kind:'shadow',index,entity:shadow,label:'SHADOW'}))
+      .filter(t=>dist(t.entity,player)<=REWIND_RADIUS);
     // Desktop TAB order: self, nearest eligible entity, then outward.
     // Sort teammates and Hollows together so type does not affect priority.
     // Equal distances use a deterministic slot/index ordering.
-    const nearby=[...allies,...enemies].sort((a,b)=>{
+    const nearby=[...allies,...enemies,...shadows].sort((a,b)=>{
       const difference=dist(a.entity,player)-dist(b.entity,player);
       if(Math.abs(difference)>1e-7)return difference;
       if(a.kind!==b.kind)return a.kind==='player'?-1:1;
@@ -1307,7 +1311,7 @@
   function commitRewindTarget(choice){
     if(!choice)return;
     rewindTargeting=false;
-    activateAbility({kind:choice.kind,...(choice.kind==='hollow'?{index:choice.index}:{slot:choice.slot})});
+    activateAbility({kind:choice.kind,...(choice.kind==='hollow'||choice.kind==='shadow'?{index:choice.index}:{slot:choice.slot})});
   }
   function maxSkillCharges(role=classChoice){return SKILL_MAX_CHARGES[role]||1;}
   function skillCharges(p=player,role=classChoice){
@@ -1438,16 +1442,17 @@
     }else if(classChoice==='rewinder'){
       // A single explicitly chosen target. The authoritative simulation checks
       // distance again so clients cannot target out-of-range enemies or allies.
-      const chosen=rewindTarget&&rewindTarget.kind==='hollow'&&Number.isInteger(rewindTarget.index)
-        ?hollows[rewindTarget.index]
-        :rewindTarget&&rewindTarget.kind==='player'&&Number.isInteger(rewindTarget.slot)
-          ?allPlayers().find(p=>p.slot===rewindTarget.slot):null;
+      const isHollow=rewindTarget?.kind==='hollow';
+      const isShadow=rewindTarget?.kind==='shadow';
+      const chosen=isHollow&&Number.isInteger(rewindTarget.index)?hollows[rewindTarget.index]:
+        isShadow&&Number.isInteger(rewindTarget.index)?streetlightShadows[rewindTarget.index]:
+        rewindTarget?.kind==='player'&&Number.isInteger(rewindTarget.slot)?
+          allPlayers().find(p=>p.slot===rewindTarget.slot):null;
       if(!chosen||chosen.disconnected||chosen.hp===0||
          chosen.bondedOn||dist(chosen,player)>REWIND_RADIUS){
         notify('REWINDER — select a valid target within range.');return;
       }
-      const isHollow=rewindTarget.kind==='hollow';
-      const destination=rewindDestination(chosen,isHollow?hollowRewindHistory:rewindHistory);
+      const destination=rewindDestination(chosen,isHollow?hollowRewindHistory:isShadow?shadowRewindHistory:rewindHistory);
       const from={x:chosen.x,y:chosen.y};
       chosen.x=destination.x;chosen.y=destination.y;
       chosen.dashTime=0;
@@ -1456,6 +1461,9 @@
         chosen.target=null;chosen.chasedPlayer=null;chosen.chaseUntil=clock;
         chosen.mode='search';
         hollowRewindHistory.set(chosen,[{t:clock,x:chosen.x,y:chosen.y}]);
+      }else if(isShadow){
+        chosen.path=[];chosen.pathIndex=0;chosen.repath=0;
+        shadowRewindHistory.set(chosen,[{t:clock,x:chosen.x,y:chosen.y}]);
       }else{
         chosen.invincible=Math.max(chosen.invincible,2);
         rewindHistory.set(chosen,[{t:clock,x:chosen.x,y:chosen.y}]);
@@ -1463,7 +1471,7 @@
       consumeSkillCharge();
       skillWaves.push({x:from.x,y:from.y,radius:.8,age:0,duration:.5,color:'rewinder'});
       skillWaves.push({x:chosen.x,y:chosen.y,radius:1.3,age:0,duration:.55,color:'rewinder'});
-      notify('REWINDER — target returned 3 seconds!'+(isHollow?'':' 2s protection.'));
+      notify('REWINDER — target returned 3 seconds!'+(isHollow||isShadow?'':' 2s protection.'));
       beep(1080,.22,'triangle',.028);
     }else if(classChoice==='anchor'){
       if(!player.anchor){
@@ -1533,9 +1541,11 @@
     }else{
       const stunned=hollows.filter(h=>dist(h,player)<SCOUT_STUN_RADIUS);
       for(const h of stunned){h.stunned=2.5;h.mode='search';h.target=null;h.path=[];h.repath=0;h.chaseUntil=clock+3;}
+      const stunnedShadows=streetlightShadows.filter(shadow=>dist(shadow,player)<SCOUT_STUN_RADIUS);
+      for(const shadow of stunnedShadows)shadow.stunned=2.5;
       consumeSkillCharge();
       skillWaves.push({x:player.x,y:player.y,radius:SCOUT_STUN_RADIUS,age:0,duration:.62,color:'scout'});
-      notify('SCOUT — '+stunned.length+' Hollows stunned!');beep(1160,.23);
+      notify('SCOUT — '+(stunned.length+stunnedShadows.length)+' enemies stunned!');beep(1160,.23);
     }
     updateUI();
   }
@@ -2045,7 +2055,7 @@
         const spawn=beside.find(point=>canStand(point.x,point.y,.21))||{x:survivor.x,y:survivor.y};
         monster.streetTargetSlot=survivor.slot;
         streetlightShadows.push({x:spawn.x,y:spawn.y,targetSlot:survivor.slot,
-          life:10,path:[],pathIndex:0,repath:0,wobble:0,facing:{x:away.x,y:away.y}});
+          life:10,path:[],pathIndex:0,repath:0,wobble:0,stunned:0,facing:{x:away.x,y:away.y}});
         monster.streetShadowSpawnedSlots.push(survivor.slot);
       }
       if(monster.streetTimer<=0){
@@ -2059,19 +2069,25 @@
       shadow.life-=dt;
       const target=allPlayers().find(p=>p.slot===shadow.targetSlot&&p.hp>0&&!p.disconnected);
       if(shadow.life<=0||!target)return false;
-    shadow.wobble+=dt*5;
-    if(dist(shadow,target)<=.72)return true;
-    if(shadow.repath<=0||!shadow.path?.length||shadow.pathIndex>=shadow.path.length){
-      shadow.path=pathTo(shadow,target);shadow.pathIndex=0;shadow.repath=.35;
-    }else shadow.repath=Math.max(0,shadow.repath-dt);
+      recordShadowRewindPosition(shadow);
+      shadow.wobble+=dt*5;
+      shadow.stunned=Math.max(0,(shadow.stunned||0)-dt);
+      if(shadow.stunned>0)return true;
+      const phantom=illusions.filter(illusion=>dist(shadow,illusion)<=8)
+        .sort((a,b)=>dist(shadow,a)-dist(shadow,b))[0]||null;
+      const destinationTarget=phantom||target;
+      if(dist(shadow,destinationTarget)<=.72)return true;
+      if(shadow.repath<=0||!shadow.path?.length||shadow.pathIndex>=shadow.path.length){
+        shadow.path=pathTo(shadow,destinationTarget);shadow.pathIndex=0;shadow.repath=.35;
+      }else shadow.repath=Math.max(0,shadow.repath-dt);
     let waypoint=shadow.path?.[shadow.pathIndex];
     if(waypoint&&dist(shadow,waypoint)<.12){
       shadow.pathIndex++;
       waypoint=shadow.path[shadow.pathIndex];
     }
-    const shadowTile=tileAt(shadow),targetTile=tileAt(target);
+    const shadowTile=tileAt(shadow),targetTile=tileAt(destinationTarget);
     const sameTile=shadowTile.x===targetTile.x&&shadowTile.y===targetTile.y;
-    const destination=waypoint||(sameTile?target:null);
+    const destination=waypoint||(sameTile?destinationTarget:null);
     if(!destination)return true;
     const distance=dist(shadow,destination);
     if(distance<=.001)return true;
