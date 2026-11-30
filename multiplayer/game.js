@@ -2078,7 +2078,8 @@
       shadow.wobble+=dt*5;
       shadow.spawnAge=Math.min(1.2,(shadow.spawnAge||0)+dt);
       shadow.stunned=Math.max(0,(shadow.stunned||0)-dt);
-      if(shadow.stunned>0)return true;
+      // Let the shadow finish materializing in place before it begins pursuit.
+      if(shadow.spawnAge<1.2||shadow.stunned>0)return true;
       const phantom=illusions.filter(illusion=>dist(shadow,illusion)<=8)
         .sort((a,b)=>dist(shadow,a)-dist(shadow,b))[0]||null;
       const destinationTarget=phantom||target;
