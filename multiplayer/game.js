@@ -626,7 +626,7 @@
     const stageThreeInvisibleCounts=[6,6,6,6,7,7,7,7,7];
     const invisibleCount=cfg.stage===3?stageThreeInvisibleCounts[cfg.sourceFloor-1]:baseInvisibleCount;
     const ghostCount=cfg.stage===3?baseGhostCount*2:0;
-    const totalEnemies=cfg.stage===3?standardCount+invisibleCount+ghostCount:cfg.enemies;
+    const totalEnemies=cfg.stage===3?standardCount+invisibleCount+ghostCount:cfg.stage===4?10:cfg.enemies;
     for(let i=0;i<totalEnemies;i++) {
       const p=selectSpot(reserved,cfg.stage>=2?8:5,distances,false);reserved.push(p);
       const variant=cfg.stage===3?(i<standardCount?'standard':i<standardCount+invisibleCount?'invisible':'ghost'):
