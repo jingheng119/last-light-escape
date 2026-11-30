@@ -2305,9 +2305,9 @@
         ctx.lineCap='butt';ctx.beginPath();
         if(mirror.orientation==='|'){ctx.moveTo(0,-TILE*.46);ctx.lineTo(0,TILE*.46);}
         else{ctx.moveTo(-TILE*.46,0);ctx.lineTo(TILE*.46,0);}
-        ctx.strokeStyle='rgba(245,252,255,.42)';ctx.lineWidth=9;ctx.stroke();
-        ctx.strokeStyle='rgba(255,255,255,.86)';ctx.lineWidth=3;ctx.stroke();
-        ctx.strokeStyle='rgba(181,213,226,.72)';ctx.lineWidth=1;ctx.stroke();
+        ctx.strokeStyle='rgba(160,170,178,.48)';ctx.lineWidth=5;ctx.stroke();
+        ctx.strokeStyle='rgba(218,224,229,.82)';ctx.lineWidth=2;ctx.stroke();
+        ctx.strokeStyle='rgba(124,140,151,.72)';ctx.lineWidth=1;ctx.stroke();
       }else{
         ctx.fillStyle='#687780';ctx.strokeStyle='#dce8ed';ctx.lineWidth=2;
         roundedRect(-10,-10,20,20,3,'#687780');ctx.strokeRect(-9,-9,18,18);
