@@ -183,6 +183,22 @@ const bridge=`
       h.mode='patrol';h.target=null;h.path=[];h.repath=0;
       return true;
     },
+    // Test-only hook: place the host on an actual emitted light ray and
+    // verify that the authoritative Streetlight creates a visible shadow.
+    testStreetlightShadow(){
+      const lamp=hollows.find(h=>h.variant==='streetlight');
+      if(!lamp)return false;
+      lamp.streetPhase='shine';lamp.streetlightLightOn=true;
+      lamp.streetTimer=10;lamp.lightRadius=7;lamp.lightRecalc=0;
+      streetlightRays(lamp);
+      const segment=lamp.lightSegments.find(s=>Math.hypot(s.b.x-s.a.x,s.b.y-s.a.y)>.5);
+      if(!segment)return false;
+      player.x=(segment.a.x+segment.b.x)/2;
+      player.y=(segment.a.y+segment.b.y)/2;
+      streetlightShadow=null;
+      updateStreetlight(lamp,.016);
+      return !!streetlightShadow;
+    },
     // Local regression hook: place the host on a Ghost Hollow and process contact.
     // This is never exposed as a WebSocket command.
     testGhostContact(){
