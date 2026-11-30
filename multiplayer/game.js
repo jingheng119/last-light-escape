@@ -2475,16 +2475,33 @@
     const streetlight=hollows.find(h=>h.variant==='streetlight');
     if(streetlight){
       const x=streetlight.x*TILE,y=streetlight.y*TILE;
+      const pulse=.5+.5*Math.sin(clock*7);
       if(streetlight.streetPhase==='warning'){
-        const pulse=.5+.5*Math.sin(clock*15);
-        halo(x,y,34,'rgba(239,248,255,'+(0.16+pulse*.16)+')');
+        halo(x,y,42,'rgba(239,248,255,'+(0.13+pulse*.18)+')');
       }
-      ctx.save();ctx.translate(x,y);ctx.rotate(streetlight.angle||0);
-      halo(0,0,48,'#e9f5ff45');
-      ctx.fillStyle='#dce5eb';ctx.fillRect(-8,-13,16,27);
-      ctx.fillStyle='#f7fbff';ctx.fillRect(-5,-18,10,8);
-      ctx.fillStyle='#26333e';ctx.fillRect(-3,-15,6,2);
-      ctx.strokeStyle='#aab9c4';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-6,8);ctx.lineTo(-12,19);ctx.moveTo(6,8);ctx.lineTo(12,19);ctx.stroke();
+      // A tall, unmistakable streetlamp creature — deliberately not humanoid.
+      ctx.save();ctx.translate(x,y);
+      halo(0,-12,48,'rgba(224,241,255,'+(streetlight.streetPhase==='shine'?.34:.16)+')');
+      // Grounding shadow and heavy bolted base.
+      ctx.fillStyle='rgba(0,0,0,.38)';ctx.beginPath();ctx.ellipse(0,20,13,5,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#202d37';ctx.fillRect(-7,14,14,5);
+      ctx.strokeStyle='#8195a3';ctx.lineWidth=2.5;ctx.lineCap='round';
+      // Single tall iron pole with a slight bend near the top.
+      ctx.beginPath();ctx.moveTo(0,16);ctx.lineTo(0,4);ctx.lineTo(-1,-12);ctx.lineTo(4,-23);ctx.stroke();
+      ctx.strokeStyle='#354653';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(0,13);ctx.lineTo(0,3);ctx.lineTo(-1,-12);ctx.lineTo(4,-23);ctx.stroke();
+      ctx.strokeStyle='#9aabb6';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(-1,10);ctx.lineTo(-1,-11);ctx.lineTo(4,-22);ctx.stroke();
+      // Curved arm and broad industrial lamp hood.
+      ctx.strokeStyle='#526572';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(4,-23);ctx.quadraticCurveTo(8,-29,15,-28);ctx.stroke();
+      ctx.fillStyle='#263640';ctx.beginPath();ctx.moveTo(8,-31);ctx.lineTo(20,-31);ctx.lineTo(23,-25);ctx.lineTo(7,-25);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='#a8bac4';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(9,-31);ctx.lineTo(20,-31);ctx.lineTo(23,-25);ctx.stroke();
+      // Bright glass lens beneath the hood.
+      ctx.shadowColor='#e8f6ff';ctx.shadowBlur=streetlight.streetPhase==='shine'?25:12;
+      ctx.fillStyle=streetlight.streetPhase==='shine'?'#ffffff':'#dcecff';
+      ctx.beginPath();ctx.moveTo(9,-25);ctx.lineTo(22,-25);ctx.lineTo(19,-20);ctx.lineTo(11,-20);ctx.closePath();ctx.fill();
+      ctx.shadowBlur=0;
+      // Small metal braces make the pole read as a mechanical creature.
+      ctx.strokeStyle='#718491';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-5,14);ctx.lineTo(0,8);ctx.lineTo(5,14);ctx.stroke();
+      ctx.fillStyle='#b7c6ce';ctx.beginPath();ctx.arc(0,3,2,0,Math.PI*2);ctx.fill();
       ctx.restore();
     }
     for(const d of decoys){const x=d.x*TILE,y=d.y*TILE,rad=(d.age*50)%80;ctx.strokeStyle=`rgba(244,191,101,${Math.min(.7,d.life/5)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(x,y,Math.max(0,rad-24),0,Math.PI*2);ctx.stroke();diamond(x,y,7,'#ffd179');}
@@ -2515,6 +2532,8 @@
     return (6-cycle)/fade;
   }
   function drawHollows(){for(let i=0;i<hollows.length;i++){const h=hollows[i];
+    // Streetlight has its own dedicated lamp-post sprite; never draw a Hollow body over it.
+    if(h.variant==='streetlight')continue;
     if(h.variant==='ghost'){
       const x=h.x*TILE,y=h.y*TILE;
       ctx.save();
