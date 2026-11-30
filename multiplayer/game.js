@@ -571,10 +571,12 @@
       for(const p of cells){
         const up=grid[p.y-1]?.[p.x]!==0,right=grid[p.y]?.[p.x+1]!==0;
         const down=grid[p.y+1]?.[p.x]!==0,left=grid[p.y]?.[p.x-1]!==0;
-        if(up&&left)mirrorSpots.push({x:p.x+.18,y:p.y+.18,orientation:'\\'});
-        if(up&&right)mirrorSpots.push({x:p.x+.82,y:p.y+.18,orientation:'/'});
-        if(down&&left)mirrorSpots.push({x:p.x+.18,y:p.y+.82,orientation:'/'});
-        if(down&&right)mirrorSpots.push({x:p.x+.82,y:p.y+.82,orientation:'\\'});
+        // Orient each mirror so incoming corridor light reflects into
+        // the other open corridor, rather than back into the corner wall.
+        if(up&&left)mirrorSpots.push({x:p.x+.18,y:p.y+.18,orientation:'/'});
+        if(up&&right)mirrorSpots.push({x:p.x+.82,y:p.y+.18,orientation:'\\'});
+        if(down&&left)mirrorSpots.push({x:p.x+.18,y:p.y+.82,orientation:'\\'});
+        if(down&&right)mirrorSpots.push({x:p.x+.82,y:p.y+.82,orientation:'/'});
       }
       // Use every eligible diagonal corner, with at most one mirror per tile.
       const mirrorPool=mirrorSpots.filter(p=>reserved.every(a=>
