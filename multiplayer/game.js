@@ -3562,7 +3562,15 @@
     cores=d.cores;relay=d.relay;exit=d.exit;
     // Hollows must be drawn where the server checks their collisions.
     // No visual extrapolation that can put their sprites ahead of the hitbox.
-    if(Array.isArray(d.hollows))hollows=d.hollows;
+    if(Array.isArray(d.hollows)){
+      const previousHollows=hollows;
+      // Keep the last received ray geometry between the 5 Hz lighting updates.
+      // Position, phase, collision state and shadow still update every snapshot.
+      hollows=d.hollows.map((h,i)=>Array.isArray(h.lightSegments)?h:{
+        ...h,lightSegments:previousHollows[i]?.variant===h.variant
+          ?(previousHollows[i].lightSegments||[]):[]
+      });
+    }
     streetlightShadow=d.streetlightShadow||null;
     illusions=Array.isArray(d.illusions)?d.illusions:[];
     decoys=d.decoys;
