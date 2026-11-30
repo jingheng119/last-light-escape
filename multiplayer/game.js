@@ -49,7 +49,7 @@
     });
   }
   let state = 'menu', levelIndex = 0, grid, cells, player, cores, relay, exit, hollows, decoys, mirrors=[], particles = [];
-  let roomTiles = new Set(), noiseEvents = [], illusions = [], survivor = null, technician = null, echoAlly = null, streetlightShadow = null;
+  let roomTiles = new Set(), noiseEvents = [], illusions = [], survivor = null, technician = null, echoAlly = null, streetlightShadows = [];
   // Slots 3–5 are simulated on the server, with the same original rules.
   // Browser snapshots use remotePlayers to render every teammate.
   let extraPlayers=[null,null,null],remotePlayers=[],roomPlayerId=0;
@@ -641,7 +641,7 @@
         streetPhase:'move',streetTimer:variant==='streetlight'?5+rand()*3:0,
         streetlightLightOn:false,lightRadius:0,lightSegments:[],lightRecalc:0,streetTargetSlot:null});
     }
-    decoys=[];illusions=[];noiseEvents=[];skillWaves=[];streetlightShadow=null;elapsed=0;alertLevel=0;hitFlash=0;particles=[];
+    decoys=[];illusions=[];noiseEvents=[];skillWaves=[];streetlightShadows=[];elapsed=0;alertLevel=0;hitFlash=0;particles=[];
     nextAmbientAt=clock+2;nextWarningAt=clock;previousThreat=0;
     updateCamera(0,true);
     // Keep the current stage and floor visible on desktop and mobile.
@@ -1852,8 +1852,8 @@
     if(state!=='playing'||player.hp<=0||player.disconnected||player.bondedOn||player.ghostTrapped>0||player.phaseEchoTime>0)return;
     // A phasing Ghost can freeze even an invincible or dashing survivor.
     // There is no Ghost retrapping grace after teammate rescue.
-    const shadow=streetlightShadow&&streetlightShadow.targetSlot===player.slot&&
-      dist(player,streetlightShadow)<.80&&clearLine(player,streetlightShadow);
+    const shadow=streetlightShadows.find(s=>s.targetSlot===player.slot&&
+      dist(player,s)<.80&&clearLine(player,s));
     if(shadow){damage();return;}
     const ghost=hollows.find(h=>h.variant==='ghost'&&dist(player,h)<.80);
     if(ghost){
@@ -2009,7 +2009,7 @@
       if(monster.streetTimer<=0||!waypoint){
         monster.streetPhase='shine';monster.streetlightLightOn=true;monster.streetTimer=10;
         monster.lightRadius=7;monster.lightRecalc=0;
-        monster.streetTargetSlot=null;monster.lightSegments=[];
+        monster.streetTargetSlot=null;monster.lightSegments=[];monster.streetShadowSpawned=false;
       }
       return;
     }
@@ -2022,14 +2022,15 @@
       monster.streetTimer-=dt;
       monster.lightRecalc=(monster.lightRecalc||0)-dt;
       if(monster.lightRecalc<=0)streetlightRays(monster);
-      if(!streetlightShadow){
+      if(!monster.streetShadowSpawned){
         let illuminated=null;
         for(const p of allPlayers())if(playerInStreetlight(p,monster)&&
           (!illuminated||dist(monster,p)<dist(monster,illuminated)))illuminated=p;
         if(illuminated){
           monster.streetTargetSlot=illuminated.slot;
-          streetlightShadow={x:monster.x,y:monster.y,targetSlot:illuminated.slot,
-            path:[],pathIndex:0,repath:0,wobble:0};
+          streetlightShadows.push({x:monster.x,y:monster.y,targetSlot:illuminated.slot,
+            life:10,path:[],pathIndex:0,repath:0,wobble:0,facing:{x:0,y:-1}});
+          monster.streetShadowSpawned=true;
         }
       }
       if(monster.streetTimer<=0){
@@ -2039,10 +2040,10 @@
     }
   }
   function updateStreetlightShadow(dt){
-    if(!streetlightShadow)return;
-    const target=allPlayers().find(p=>p.slot===streetlightShadow.targetSlot&&p.hp>0&&!p.disconnected);
-    if(!target){streetlightShadow=null;return;}
-    const shadow=streetlightShadow;
+    streetlightShadows=streetlightShadows.filter(shadow=>{
+      shadow.life-=dt;
+      const target=allPlayers().find(p=>p.slot===shadow.targetSlot&&p.hp>0&&!p.disconnected);
+      if(shadow.life<=0||!target)return false;
     shadow.wobble+=dt*5;
     if(dist(shadow,target)<=.72)return;
     if(shadow.repath<=0||!shadow.path?.length||shadow.pathIndex>=shadow.path.length){
@@ -2068,6 +2069,8 @@
     const step=Math.min(3.5*dt,distance);
     moveEntity(shadow,(destination.x-shadow.x)/distance*step,
       (destination.y-shadow.y)/distance*step,.21,0);
+      return true;
+    });
   }
   function updateHollows(dt){
     let danger=0;
@@ -2844,7 +2847,7 @@
       }
       ctx.restore();
     }
-    if(streetlightShadow){
+    for(const streetlightShadow of streetlightShadows){
       const x=streetlightShadow.x*TILE,y=streetlightShadow.y*TILE;
       const facing=streetlightShadow.facing||{x:0,y:-1};
       ctx.save();
@@ -3470,7 +3473,7 @@
         mode:h.mode,stunned:h.stunned,wobble:h.wobble,dashTime:h.dashTime,
         streetPhase:h.streetPhase,streetTimer:h.streetTimer,streetlightLightOn:h.streetlightLightOn,lightRadius:h.lightRadius,
         lightSegments:h.lightSegments,lightRecalc:h.lightRecalc,streetTargetSlot:h.streetTargetSlot})),
-      streetlightShadow,
+      streetlightShadows,
       decoys,skillWaves,survivor,technician,
       overlay:{title:ui.title.textContent,text:ui.text.textContent}
     };
@@ -3562,7 +3565,7 @@
           ?(previousHollows[i].lightSegments||[]):[]
       });
     }
-    streetlightShadow=d.streetlightShadow||null;
+    streetlightShadows=Array.isArray(d.streetlightShadows)?d.streetlightShadows:[];
     illusions=Array.isArray(d.illusions)?d.illusions:[];
     decoys=d.decoys;
     noiseEvents=Array.isArray(d.noiseEvents)?d.noiseEvents:[];
