@@ -1981,17 +1981,17 @@
         }
       }
       if(monster.streetTimer<=0){
-        // The lamp turns on immediately when the Streetlight stops.
-        monster.streetPhase='shine';monster.streetTimer=3.5;
-        monster.lightRadius=10;monster.lightRecalc=0;
+        // Stop and keep the 7-tile light active for at least 10 seconds.
+        monster.streetPhase='shine';monster.streetTimer=10;
+        monster.lightRadius=7;monster.lightRecalc=0;
         monster.streetTargetSlot=null;monster.lightSegments=[];
       }
       return;
     }
     if(monster.streetPhase==='warning'){
       // Keep older snapshots compatible: warning transitions directly to shine.
-      monster.streetPhase='shine';monster.streetTimer=3.5;
-      monster.lightRadius=10;monster.lightRecalc=0;
+      monster.streetPhase='shine';monster.streetTimer=10;
+      monster.lightRadius=7;monster.lightRecalc=0;
     }
     if(monster.streetPhase==='shine'){
       monster.streetTimer-=dt;
@@ -2009,7 +2009,7 @@
       }
       if(monster.streetTimer<=0){
         monster.streetPhase='move';monster.streetTimer=5+rand()*3;
-        monster.lightSegments=[];monster.streetTargetSlot=null;
+        monster.lightRadius=0;monster.lightSegments=[];monster.streetTargetSlot=null;
       }
     }
     if(streetlightShadow){
@@ -2755,10 +2755,9 @@
       {x:exit.x*TILE,y:exit.y*TILE,r:52,alpha:.30},
       ...(technician?[{x:technician.x*TILE,y:technician.y*TILE,r:68,alpha:.42}]:[]),
       ...decoys.map(d=>({x:d.x*TILE,y:d.y*TILE,r:145,alpha:.70})),
-      // The black-dot Streetlight Monster continuously reveals a 10-tile radius,
-      // whether it is moving or stationary.
-      ...(hollows.filter(h=>h.variant==='streetlight').map(h=>({
-        x:h.x*TILE,y:h.y*TILE,r:TILE*10,alpha:1
+      // The black dot reveals a 7-tile radius only during its 10-second stop.
+      ...(hollows.filter(h=>h.variant==='streetlight'&&h.streetPhase==='shine').map(h=>({
+        x:h.x*TILE,y:h.y*TILE,r:TILE*7,alpha:1
       })))
     ];
     for(const l of lights){
@@ -2790,10 +2789,9 @@
       ctx.globalAlpha=1;
       ctx.globalCompositeOperation='source-over';
       ctx.filter='none';
-      // Brighten the actual world around the stopped lamp, not just the lamp
-      // sprite or its rays. The pool has an exact 10-tile radius.
-      const lampX=monster.x*TILE+22,lampY=monster.y*TILE-50;
-      const lightRadius=TILE*10;
+      // Brighten the world around the stopped black dot with a 7-tile radius.
+      const lampX=monster.x*TILE,lampY=monster.y*TILE;
+      const lightRadius=TILE*7;
       const glow=ctx.createRadialGradient(lampX,lampY,0,lampX,lampY,lightRadius);
       glow.addColorStop(0,'rgba(238,249,255,.88)');
       glow.addColorStop(.18,'rgba(226,243,255,.72)');
