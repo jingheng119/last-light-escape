@@ -1760,7 +1760,7 @@
       dist(b,origin)-dist(a,origin));
     return candidates[0]||{x:origin.x,y:origin.y};
   }
-  function damage(){if(player.hp<=0||player.disconnected||player.bondedOn||player.invincible>0||player.phaseEchoTime>0||player.dashTime>0||state!=='playing')return;
+  function damage(source='hollow'){if(player.hp<=0||player.disconnected||player.bondedOn||player.invincible>0||player.phaseEchoTime>0||player.dashTime>0||state!=='playing')return;
     if(player.phaseGuardTime>0){
       player.phaseGuardTime=0;
       const from={x:player.x,y:player.y};
@@ -1801,6 +1801,18 @@
     if(player.hp<=0){
       player.hp=0;
       player.reviveProgress=0;
+      // When a Streetlight shadow delivers the final hit, every shadow
+      // pursuing this survivor stops immediately and begins dissolving.
+      if(source==='streetlight-shadow'){
+        for(const shadow of streetlightShadows){
+          if(shadow.targetSlot!==player.slot)continue;
+          shadow.dissolving=true;
+          shadow.dissolveRemaining=1.5;
+          shadow.path=[];
+          shadow.pathIndex=0;
+          shadow.repath=0;
+        }
+      }
       const others=allPlayers().filter(p=>p!==player&&p.hp>0);
       if(!others.length){
         state='dead';
@@ -1913,7 +1925,7 @@
     // There is no Ghost retrapping grace after teammate rescue.
     const shadow=streetlightShadows.find(s=>s.targetSlot===player.slot&&
       dist(player,s)<.80&&clearLine(player,s));
-    if(shadow){damage();return;}
+    if(shadow){damage('streetlight-shadow');return;}
     const ghost=hollows.find(h=>h.variant==='ghost'&&dist(player,h)<.80);
     if(ghost){
       // Ghost Hollow's 30-second curse takes priority over an unused Phase Echo.
@@ -2190,12 +2202,15 @@
       const target=allPlayers().find(p=>p.slot===shadow.targetSlot&&p.hp>0&&!p.disconnected);
       // A killed target triggers a 1.5-second dissolve, including after the
       // match enters the dead state and normal enemy simulation has stopped.
+      if(shadow.dissolving){
+        shadow.dissolveRemaining=Math.max(0,(shadow.dissolveRemaining??1.5)-dt);
+        return shadow.dissolveRemaining>0;
+      }
       if(!target){
         shadow.dissolving=true;
         shadow.dissolveRemaining=Math.max(0,(shadow.dissolveRemaining??1.5)-dt);
         return shadow.dissolveRemaining>0;
       }
-      if(shadow.dissolving)return false;
       // Preserve normal shadow lifetime and movement while gameplay is active.
       if(state!=='playing')return true;
       shadow.life-=dt;
