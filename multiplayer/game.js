@@ -3408,57 +3408,42 @@ undefined
     ctx.restore();
   }
   function drawPrismEnemy(){
-    // Prism is now a restrained floating orb: a dark spherical shell,
-    // one fine orbital band, and a small concentrated energy eye.
+    // A light floating orb with a soft energy centre; no contour strokes or teal ring.
     hollows.filter(h=>h.variant==='prism').forEach((prism,index)=>{
       const x=prism.x*TILE,y=prism.y*TILE;
       const phase=clock*1.8+(prism.prismWobble||index);
       const bob=Math.sin(phase)*2;
-      const ringRotation=clock*.42+(prism.prismWobble||index)*.08;
       const corePulse=.5+.5*Math.sin(clock*2.4+(prism.prismWobble||index));
       ctx.save();
       ctx.translate(x,y+bob);
 
-      // A single narrow orbit gives the orb a distinct floating silhouette.
-      ctx.save();
-      ctx.rotate(ringRotation);
-      ctx.shadowBlur=0;
-      ctx.strokeStyle='rgba(113,163,174,.34)';
-      ctx.lineWidth=1.35;
-      ctx.beginPath();
-      ctx.ellipse(0,0,20,7.8,0,0,Math.PI*2);
-      ctx.stroke();
-      ctx.restore();
-
-      // Smooth, nearly black shell with a restrained cool edge.
+      // Pale silver body, shaped only by gentle internal shading.
       ctx.shadowBlur=0;
       const shell=ctx.createRadialGradient(-4.5,-5.5,1.2,0,0,15);
-      shell.addColorStop(0,'#40515a');
-      shell.addColorStop(.38,'#202e36');
-      shell.addColorStop(.78,'#101a21');
-      shell.addColorStop(1,'#080f15');
+      shell.addColorStop(0,'#ffffff');
+      shell.addColorStop(.38,'#edf3f4');
+      shell.addColorStop(.78,'#cbd8dc');
+      shell.addColorStop(1,'#aebfc5');
       ctx.fillStyle=shell;
       ctx.beginPath();
       ctx.arc(0,0,13.2,0,Math.PI*2);
       ctx.fill();
-      ctx.strokeStyle='rgba(137,174,183,.48)';
-      ctx.lineWidth=1;
-      ctx.stroke();
 
-      // Recessed aperture and small cyan-white energy core.
-      ctx.fillStyle='#071117';
+      // Soft recessed centre without a border.
+      const recess=ctx.createRadialGradient(-1,-1,0,0,0,6.2);
+      recess.addColorStop(0,'#9bb8c0');
+      recess.addColorStop(.72,'#c1d3d7');
+      recess.addColorStop(1,'rgba(193,211,215,0)');
+      ctx.fillStyle=recess;
       ctx.beginPath();
-      ctx.arc(0,0,5.7,0,Math.PI*2);
+      ctx.arc(0,0,6.2,0,Math.PI*2);
       ctx.fill();
-      ctx.strokeStyle='rgba(119,177,188,.48)';
-      ctx.lineWidth=.8;
-      ctx.stroke();
 
       const core=ctx.createRadialGradient(-.8,-1,0,0,0,3.7);
-      core.addColorStop(0,'#f0ffff');
-      core.addColorStop(.38,'#a8dce1');
-      core.addColorStop(.78,'#5795a2');
-      core.addColorStop(1,'rgba(49,103,117,.75)');
+      core.addColorStop(0,'#ffffff');
+      core.addColorStop(.42,'#e4fbff');
+      core.addColorStop(.82,'#a9dce5');
+      core.addColorStop(1,'rgba(133,194,207,.72)');
       ctx.globalAlpha=.82+corePulse*.12;
       ctx.fillStyle=core;
       ctx.beginPath();
@@ -3466,8 +3451,8 @@ undefined
       ctx.fill();
       ctx.globalAlpha=1;
 
-      // Small shell highlight; no broad bloom or environmental light.
-      ctx.fillStyle='rgba(204,226,230,.22)';
+      // Subtle surface highlight; no outline and no broad glow.
+      ctx.fillStyle='rgba(255,255,255,.62)';
       ctx.beginPath();
       ctx.ellipse(-4.4,-6.1,2.8,1.15,-.62,0,Math.PI*2);
       ctx.fill();
