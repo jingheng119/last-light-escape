@@ -1243,7 +1243,6 @@
       .sort((a,b)=>dist(a,player)-dist(b,player))[0];
     if(trapped){
       trapped.ghostTrapped=0;
-      notify('GHOST CURSE LIFTED — TEAMMATE RESCUED!',3);
       beep(1040,.25);updateUI();return;
     }
     if(!survivor.rescued&&dist(player,survivor)<1.5){survivor.rescued=true;survivor.repath=0;notify('SURVIVOR RESCUED — guide them to the elevator!');beep(730,.22);updateUI();return;}
@@ -1951,7 +1950,6 @@
         h.chasedPlayer=null;h.mode='patrol';h.target=null;
         h.path=[];h.pathIndex=0;h.repath=0;h.chaseUntil=0;
       }
-      notify('GHOST CURSE — FROZEN FOR 30 SECONDS! TEAMMATE MUST USE (E)!',4);
       updateUI();return;
     }
     // Ordinary Hollows still respect invincibility and active dashes.
@@ -2595,7 +2593,7 @@
     $('.side-objectives').classList.toggle('all-objectives-complete',objectivesComplete);
     const available=skillCharges();
     const maximum=maxSkillCharges();
-    ui.abilityStatus.textContent=player.phaseEchoTime>0?'PHASE ECHO · '+Math.ceil(player.phaseEchoTime)+'s LEFT':player.phaseEchoCharge>0?'PHASE ECHO READY · ONE AUTO-SAVE':player.ghostTrapped>0?'GHOST CURSE · TEAMMATE USE (E)':player.bondedOn?'BONDED TO TEAMMATE '+player.bondedOn+' · F TO EMERGE':
+    ui.abilityStatus.textContent=player.phaseEchoTime>0?'PHASE ECHO · '+Math.ceil(player.phaseEchoTime)+'s LEFT':player.phaseEchoCharge>0?'PHASE ECHO READY · ONE AUTO-SAVE':player.bondedOn?'BONDED TO TEAMMATE '+player.bondedOn+' · F TO EMERGE':
       bondTargeting&&classChoice==='symbiote'?'SELECT TEAMMATE · TAB / F':
       rewindTargeting&&classChoice==='rewinder'?'SELECT TARGET · TAB / F':
       anchorTargeting&&classChoice==='anchor'?'MARK ANCHOR · TAB / F':
@@ -3623,7 +3621,6 @@
       message='REVIVING TEAMMATE · '+Math.max(0,REVIVE_SECONDS-(fallen.reviveProgress||0)).toFixed(1)+'s';
     if(player.hp<=0&&remotePlayers.some(p=>p.hp>0))
       message='SOUL DOWN · WAIT FOR TEAMMATE';
-    if(!message&&player.ghostTrapped>0)message='GHOST CURSE · TEAMMATE USE (E)';
     if(!message){if(!survivor.rescued&&dist(player,survivor)<1.5)message='[ E ] RESCUE SURVIVOR';else if(technician&&!technician.rescued&&dist(player,technician)<1.5)message='[ E ] RESCUE TECHNICIAN';else if(dist(player,relay)<1.55&&!relay.active)message='[ E ] ACTIVATE RELAY';else if(dist(player,exit)<1.5)message=relay.active&&cores.every(c=>c.collected)&&alliesReady()?(playersAtExit()?'[ E ] ESCAPE':'WAIT FOR TEAMMATE'):'ELEVATOR / ALLIES NOT READY';
     }
     if(message){roundedRect(W/2-111,H-54,222,30,7,'#071c23e8');ctx.strokeStyle='#43786e';ctx.strokeRect(W/2-111,H-54,222,30);ctx.fillStyle='#d4fff2';ctx.fillText(message,W/2,H-35);}
