@@ -626,7 +626,7 @@
     const stageThreeInvisibleCounts=[6,6,6,6,7,7,7,7,7];
     const invisibleCount=cfg.stage===3?stageThreeInvisibleCounts[cfg.sourceFloor-1]:baseInvisibleCount;
     const ghostCount=cfg.stage===3?baseGhostCount*2:0;
-    const totalEnemies=cfg.stage===3?standardCount+invisibleCount+ghostCount:cfg.stage===4?10:cfg.enemies;
+    const totalEnemies=cfg.stage===3?standardCount+invisibleCount+ghostCount:cfg.stage===4?18:cfg.enemies;
     // Stage 4 streetlights use farthest-point placement so they cover the
     // maze instead of clustering around the same central region.
     const streetlightSpots=[];
@@ -634,7 +634,7 @@
       // Keep Streetlights outside the initial survivor spawn's 7-tile light radius.
       const available=cells.filter(p=>!reserved.some(a=>a.x===p.x&&a.y===p.y)
         &&Math.hypot(p.x-start.x,p.y-start.y)>7);
-      while(streetlightSpots.length<10&&available.length){
+      while(streetlightSpots.length<15&&available.length){
         let bestIndex=0,bestScore=-Infinity;
         for(let k=0;k<available.length;k++){
           const p=available[k];
@@ -674,12 +674,12 @@
       }
     }
     for(let i=0;i<totalEnemies;i++) {
-      const p=cfg.stage===4&&i<10&&streetlightSpots[i]
+      const p=cfg.stage===4&&i<15&&streetlightSpots[i]
         ?streetlightSpots[i]:selectSpot(reserved,cfg.stage>=2?8:5,distances,false);
       reserved.push(p);
       const variant=cfg.stage===3?(i<standardCount?'standard':i<standardCount+invisibleCount?'invisible':'ghost'):
         cfg.stage===2?(i===0?'hunter':i<=3?'dasher':'standard'):
-        cfg.stage===4?(i<5?'streetlight':i<10?'prism':'standard'):(cfg.enemyVariant||'standard');
+        cfg.stage===4?(i<15?'streetlight':'prism'):(cfg.enemyVariant||'standard');
       hollows.push({x:p.x+.5,y:p.y+.5,variant,home:{x:p.x,y:p.y},speed:cfg.speed*(.9+rand()*.18)*(variant==='hunter' ? 1.15 : variant==='streetlight' ? 0.4 : 1),
         path:[],pathIndex:0,repath:0,mode:'patrol',chaseUntil:0,target:null,angle:rand()*6.28,
         wobble:rand()*10,patrolWait:rand()*1.6,searchPoints:0,heardAt:-100,stunned:0,
