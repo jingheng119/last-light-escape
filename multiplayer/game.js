@@ -2511,7 +2511,7 @@
     if(h.prismBurstRemaining>0){
       h.prismBurstTimer=.5;
     }else{
-      h.prismCooldown=20;
+      h.prismCooldown=30;
     }
   }
   function updateHollows(dt){
