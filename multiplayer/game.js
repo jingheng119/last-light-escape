@@ -3408,50 +3408,67 @@ undefined
     ctx.restore();
   }
   function drawPrismEnemy(){
-    // A restrained floating pearl orb, defined by soft tonal shading rather than glow or outlines.
+    // Prism: a sculpted, matte floating pod with a recessed glass sensor.
     hollows.filter(h=>h.variant==='prism').forEach((prism,index)=>{
       const x=prism.x*TILE,y=prism.y*TILE;
-      const phase=clock*1.8+(prism.prismWobble||index);
-      const bob=Math.sin(phase)*2;
-      const corePulse=.5+.5*Math.sin(clock*1.7+(prism.prismWobble||index));
+      const phase=clock*1.45+(prism.prismWobble||index);
+      const bob=Math.sin(phase)*1.7;
+      const tilt=Math.sin(phase*.55)*.045;
+      const sensorPulse=.5+.5*Math.sin(clock*1.35+(prism.prismWobble||index));
+
       ctx.save();
       ctx.translate(x,y+bob);
+      ctx.rotate(tilt);
 
-      // Muted pearl-grey surface with enough tonal contrast to read as a solid sphere.
+      // Flattened pearl-metal body; no strokes, contour lines, or emitted light.
       ctx.shadowBlur=0;
-      const shell=ctx.createRadialGradient(-4.8,-5.2,1.5,1,1,15);
-      shell.addColorStop(0,'#d9dedc');
-      shell.addColorStop(.42,'#bdc7c5');
-      shell.addColorStop(.78,'#9eadaa');
-      shell.addColorStop(1,'#899895');
-      ctx.fillStyle=shell;
+      const body=ctx.createRadialGradient(-5.5,-5.5,1.2,1.5,1.5,18);
+      body.addColorStop(0,'#d8ddda');
+      body.addColorStop(.34,'#c1cac6');
+      body.addColorStop(.72,'#9ba9a4');
+      body.addColorStop(1,'#75847f');
+      ctx.fillStyle=body;
       ctx.beginPath();
-      ctx.arc(0,0,13.2,0,Math.PI*2);
+      ctx.ellipse(0,0,15.2,11.8,0,0,Math.PI*2);
       ctx.fill();
 
-      // Small inset lens: subdued blue-grey, with no stroke or emitted halo.
-      const lens=ctx.createRadialGradient(-.8,-1,0,0,0,3.25);
-      lens.addColorStop(0,'#78999b');
-      lens.addColorStop(.68,'#587c80');
-      lens.addColorStop(1,'#49696e');
-      ctx.fillStyle=lens;
+      // A soft lower-face tonal plane gives the pod thickness without an outline.
+      const lower=ctx.createLinearGradient(0,-1,0,12);
+      lower.addColorStop(0,'rgba(76,91,86,0)');
+      lower.addColorStop(.55,'rgba(76,91,86,.08)');
+      lower.addColorStop(1,'rgba(55,69,64,.30)');
+      ctx.fillStyle=lower;
       ctx.beginPath();
-      ctx.arc(0,0,3.25,0,Math.PI*2);
+      ctx.ellipse(0,0,15.15,11.75,0,0,Math.PI*2);
       ctx.fill();
 
-      // A restrained reflection gives the lens a glass-like surface, not a glow.
-      ctx.globalAlpha=.16+corePulse*.05;
-      ctx.fillStyle='#e4f0ed';
+      // Recessed oval sensor, deliberately small and non-luminous.
+      const socket=ctx.createRadialGradient(-1.2,-2,0,0,0,5.1);
+      socket.addColorStop(0,'#788b87');
+      socket.addColorStop(.72,'#657975');
+      socket.addColorStop(1,'#586b67');
+      ctx.fillStyle=socket;
       ctx.beginPath();
-      ctx.ellipse(-1.05,-1.45,.95,.55,-.55,0,Math.PI*2);
+      ctx.ellipse(1.1,.2,4.45,3.55,-.12,0,Math.PI*2);
+      ctx.fill();
+
+      const glass=ctx.createRadialGradient(-.1,-1.1,0,.8,.3,2.8);
+      glass.addColorStop(0,'#b7d0cd');
+      glass.addColorStop(.58,'#83aaa8');
+      glass.addColorStop(1,'#587b7a');
+      ctx.globalAlpha=.78+sensorPulse*.08;
+      ctx.fillStyle=glass;
+      ctx.beginPath();
+      ctx.ellipse(1.1,.15,2.65,2.05,-.12,0,Math.PI*2);
       ctx.fill();
       ctx.globalAlpha=1;
 
-      // One faint surface reflection; the orb has no outline or outer ring.
-      ctx.fillStyle='rgba(245,249,247,.22)';
+      // Matte surface reflection, kept broad and dim rather than glowing.
+      ctx.fillStyle='rgba(248,251,248,.19)';
       ctx.beginPath();
-      ctx.ellipse(-4.6,-6.2,2.5,1.05,-.62,0,Math.PI*2);
+      ctx.ellipse(-5.2,-6.1,4.1,1.35,-.38,0,Math.PI*2);
       ctx.fill();
+
       ctx.restore();
     });
   }
