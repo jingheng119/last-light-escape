@@ -199,6 +199,26 @@ const bridge=`
       updateStreetlight(lamp,2.05);
       return streetlightShadows.length>0;
     },
+    // Test-only hook: a normal Hollow in a Streetlight beam must create
+    // a shadow in the same collection used by survivor-generated shadows.
+    testStreetlightHollowShadow(){
+      const lamp=hollows.find(h=>h.variant==='streetlight');
+      const source=hollows.find(h=>h.variant==='standard');
+      if(!lamp||!source)return false;
+      lamp.streetPhase='shine';lamp.streetlightLightOn=true;
+      lamp.streetTimer=10;lamp.lightRadius=7;lamp.lightRecalc=0;
+      streetlightRays(lamp);
+      const segment=lamp.lightSegments.find(s=>Math.hypot(s.b.x-s.a.x,s.b.y-s.a.y)>.5);
+      if(!segment)return false;
+      source.x=(segment.a.x+segment.b.x)/2;
+      source.y=(segment.a.y+segment.b.y)/2;
+      source.stunned=100;
+      player.x=1.5;player.y=1.5;
+      streetlightShadows=[];
+      updateStreetlight(lamp,.05);
+      return streetlightShadows.some(shadow=>shadow.source==='hollow'&&
+        shadow.targetSlot===player.slot&&shadow.life===10);
+    },
     // Local regression hook: verify each shadow expires after ten seconds.
     testStreetlightShadowExpiry(){
       if(!streetlightShadows.length)return false;
