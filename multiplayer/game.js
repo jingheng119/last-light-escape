@@ -3136,6 +3136,24 @@
       ctx.fillStyle=colorForPlayer(person.slot);
       ctx.globalAlpha=Math.min(person.invisibleTime>0?.40:1,ghostFadeOpacity(person));
       ctx.fillText(name,x,y);
+      const slowRemaining=Math.max(0,Number(person.prismSlowTimer)||0);
+      const slowStacks=Math.min(5,Number(person.prismSlowStacks)||0);
+      if(slowRemaining>.05&&slowStacks>0){
+        const status='SLOWED '+slowRemaining.toFixed(1)+'s';
+        ctx.font='bold 9px monospace';
+        const statusWidth=ctx.measureText(status).width;
+        const boxWidth=statusWidth+12,boxHeight=15;
+        const boxX=x-boxWidth/2,boxY=y+9;
+        ctx.globalAlpha=Math.min(person.invisibleTime>0?.62:1,ghostFadeOpacity(person));
+        ctx.fillStyle='rgba(5,17,27,.88)';
+        ctx.fillRect(boxX,boxY,boxWidth,boxHeight);
+        ctx.strokeStyle='rgba(151,222,255,.82)';
+        ctx.lineWidth=1;
+        ctx.strokeRect(boxX+.5,boxY+.5,boxWidth-1,boxHeight-1);
+        ctx.fillStyle='#bceaff';
+        ctx.textBaseline='middle';
+        ctx.fillText(status,x,boxY+boxHeight/2);
+      }
       ctx.restore();
     }
   }
