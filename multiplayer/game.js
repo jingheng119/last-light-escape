@@ -3142,17 +3142,18 @@
         // Circular countdown ring: the bright arc drains clockwise as the
         // five-second Prism slow debuff approaches expiration.
         const progress=Math.max(0,Math.min(1,slowRemaining/5));
-        const ringY=person.y*TILE;
+        // Keep the compact ring between the survivor name and the character.
+        const ringY=person.y*TILE-15;
         ctx.globalAlpha=Math.min(person.invisibleTime>0?.72:1,ghostFadeOpacity(person));
-        ctx.lineWidth=2.5;
+        ctx.lineWidth=1.8;
         ctx.lineCap='round';
         ctx.strokeStyle='rgba(8,20,31,.72)';
         ctx.beginPath();
-        ctx.arc(x,ringY,16,0,Math.PI*2);
+        ctx.arc(x,ringY,6,0,Math.PI*2);
         ctx.stroke();
         ctx.strokeStyle='#bceaff';
         ctx.beginPath();
-        ctx.arc(x,ringY,16,-Math.PI/2,-Math.PI/2+Math.PI*2*progress);
+        ctx.arc(x,ringY,6,-Math.PI/2,-Math.PI/2+Math.PI*2*progress);
         ctx.stroke();
       }
       ctx.restore();
