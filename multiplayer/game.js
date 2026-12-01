@@ -2280,7 +2280,7 @@
     });
   }
   function updatePrismHazards(dt){
-    for(const field of prismFields)field.life-=dt;
+    for(const field of prismFields){field.life-=dt;field.age=(field.age||0)+dt;}
     prismFields=prismFields.filter(field=>field.life>0);
     prismShots=prismShots.filter(shot=>{
       shot.life-=dt;
@@ -2289,7 +2289,7 @@
       const step=Math.min(shot.speed*dt,length);
       const nx=shot.x+dx/length*step,ny=shot.y+dy/length*step;
       if(!canStand(nx,ny,.07)){
-        prismFields.push({x:shot.x,y:shot.y,life:2.8,maxLife:2.8});return false;
+        prismFields.push({x:shot.x,y:shot.y,life:2.8,maxLife:2.8,age:0});return false;
       }
       shot.x=nx;shot.y=ny;
       if(Math.hypot(shot.tx-shot.x,shot.ty-shot.y)<.16){
@@ -2756,6 +2756,21 @@
       ctx.fillStyle=echoAlly.rescued?'#93dfff':'#c4afff';ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fill();
       ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.fillText(echoAlly.rescued?'ECHO':'HELP',x,y-20);
     }
+    // The Prism: a suspended angular emitter, distinct from the flowing Wisp.
+    hollows.filter(h=>h.variant==='prism').forEach((prism,index)=>{
+      const x=prism.x*TILE,y=prism.y*TILE,bob=Math.sin(clock*2.2+(prism.prismWobble||index))*2.4;
+      ctx.save();ctx.translate(x,y+bob);ctx.rotate((prism.angle||0)+Math.PI/4);
+      halo(0,0,31,'rgba(109,218,236,.22)');
+      ctx.strokeStyle='rgba(132,222,235,.68)';ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.arc(0,0,17,clock*.55,clock*.55+Math.PI*1.55);ctx.stroke();
+      ctx.rotate(-clock*.38);
+      ctx.fillStyle='#244c5a';ctx.strokeStyle='#9be9f0';ctx.lineWidth=1.8;
+      ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(11,-5);ctx.lineTo(9,9);ctx.lineTo(0,15);ctx.lineTo(-9,9);ctx.lineTo(-11,-5);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.shadowColor='#b9faff';ctx.shadowBlur=13;
+      ctx.fillStyle='#d9ffff';ctx.beginPath();ctx.arc(0,0,4.2,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+      ctx.fillStyle='#8feaf0';ctx.beginPath();ctx.moveTo(0,-21);ctx.lineTo(3,-15);ctx.lineTo(0,-11);ctx.lineTo(-3,-15);ctx.closePath();ctx.fill();
+      ctx.restore();
+    });
     // The Wisp: an abstract, face-free current of pale light with
     // flowing ribbons and a suspended crystal. No humanoid features.
     hollows.filter(h=>h.variant==='streetlight').forEach((wisp,index)=>{
@@ -2846,7 +2861,7 @@
   }
   function drawHollows(){for(let i=0;i<hollows.length;i++){const h=hollows[i];
     // Streetlight has its own dedicated lamp-post sprite; never draw a Hollow body over it.
-    if(h.variant==='streetlight')continue;
+    if(h.variant==='streetlight'||h.variant==='prism')continue;
     if(h.variant==='ghost'){
       const x=h.x*TILE,y=h.y*TILE;
       ctx.save();
@@ -3172,6 +3187,34 @@
     ctx.fillRect(x-r,y-r,r*2,r*2);
     ctx.restore();
   }
+  function drawPrismEffects(){
+    for(const field of prismFields){
+      const x=field.x*TILE,y=field.y*TILE;
+      const expansion=Math.min(1,(field.age||0)/.38);
+      const radius=(.18+2.32*(1-Math.pow(1-expansion,2)))*TILE;
+      const fade=Math.min(1,field.life/.55);
+      ctx.save();ctx.globalAlpha=.72*fade;
+      const glow=ctx.createRadialGradient(x,y,0,x,y,radius);
+      glow.addColorStop(0,'rgba(127,239,247,.24)');
+      glow.addColorStop(.58,'rgba(105,218,235,.17)');
+      glow.addColorStop(.88,'rgba(107,224,244,.10)');
+      glow.addColorStop(1,'rgba(107,224,244,0)');
+      ctx.fillStyle=glow;ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='rgba(173,249,255,.62)';ctx.lineWidth=1.7;
+      ctx.beginPath();ctx.arc(x,y,radius*.96,0,Math.PI*2);ctx.stroke();
+      ctx.strokeStyle='rgba(160,239,247,.22)';ctx.lineWidth=5;
+      ctx.beginPath();ctx.arc(x,y,radius*.78,0,Math.PI*2);ctx.stroke();
+      ctx.restore();
+    }
+    for(const shot of prismShots){
+      const x=shot.x*TILE,y=shot.y*TILE;
+      ctx.save();ctx.translate(x,y);ctx.rotate(shot.angle||0);
+      ctx.shadowColor='#a8faff';ctx.shadowBlur=17;
+      ctx.fillStyle='rgba(183,250,255,.34)';ctx.beginPath();ctx.ellipse(0,0,13,5,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#e8ffff';ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(-5,-4);ctx.lineTo(-2,0);ctx.lineTo(-5,4);ctx.closePath();ctx.fill();
+      ctx.restore();
+    }
+  }
   function drawStreetlightEffects(){
     for(const monster of hollows.filter(h=>h.variant==='streetlight')){
       if(monster.streetlightLightOn!==true)continue;
@@ -3481,7 +3524,7 @@
     const y1=Math.min(ROWS,Math.ceil((camera.y+H/CAMERA_ZOOM)/TILE)+1);
     for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)
       (grid[y][x]===1?drawWall:drawFloor)(x,y);
-    drawItems();drawAnchors();drawHollows();drawIllusions();drawPlayer();drawOtherPlayer();drawDarkness();drawStreetlightEffects();drawPhaseEchoPlayers();drawSkillWaves();drawAtmosphere();drawNameplates();drawChatBubbles();
+    drawItems();drawAnchors();drawHollows();drawIllusions();drawPlayer();drawOtherPlayer();drawDarkness();drawPrismEffects();drawStreetlightEffects();drawPhaseEchoPlayers();drawSkillWaves();drawAtmosphere();drawNameplates();drawChatBubbles();
     if(bondTargeting&&classChoice==='symbiote'){
       const selected=chosenBondTarget(),cx=player.x*TILE,cy=player.y*TILE;
       ctx.save();ctx.strokeStyle='rgba(152,245,183,.83)';ctx.lineWidth=2;
