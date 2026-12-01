@@ -2719,9 +2719,8 @@
       ctx.fillStyle=echoAlly.rescued?'#93dfff':'#c4afff';ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fill();
       ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.fillText(echoAlly.rescued?'ECHO':'HELP',x,y-20);
     }
-    // The Wisp: a drifting porcelain spirit with a split mask, a cold
-    // inner light and long, weightless streamers. It is deliberately not
-    // shaped like a lamp or a conventional horror creature.
+    // The Wisp: an abstract, face-free current of pale light with
+    // flowing ribbons and a suspended crystal. No humanoid features.
     hollows.filter(h=>h.variant==='streetlight').forEach((wisp,index)=>{
       const x=wisp.x*TILE,y=wisp.y*TILE;
       const bob=Math.sin(clock*2.8+index*.73)*2.1;
@@ -2744,30 +2743,32 @@
       ctx.strokeStyle='rgba(207,238,246,.54)';ctx.lineWidth=.8;
       ctx.beginPath();ctx.moveTo(-4,7);ctx.quadraticCurveTo(-8,15,-9+Math.sin(clock*3)*2,22);ctx.stroke();
       ctx.beginPath();ctx.moveTo(4,7);ctx.quadraticCurveTo(8,15,9+Math.sin(clock*3+1)*2,21);ctx.stroke();
-      // Asymmetric porcelain mantle, tapered toward a small floating core.
-      ctx.fillStyle='#526b78';
-      ctx.beginPath();ctx.moveTo(-10,-10);ctx.quadraticCurveTo(-15,-1,-8,8);
-      ctx.quadraticCurveTo(0,13,8,8);ctx.quadraticCurveTo(15,-1,10,-10);
-      ctx.quadraticCurveTo(2,-18,-6,-14);ctx.closePath();ctx.fill();
-      ctx.strokeStyle='#b8d3dc';ctx.lineWidth=1.25;ctx.stroke();
-      ctx.fillStyle='#dce9e9';
-      ctx.beginPath();ctx.moveTo(-8,-10);ctx.quadraticCurveTo(-5,-17,1,-16);
-      ctx.quadraticCurveTo(11,-14,9,-4);ctx.quadraticCurveTo(7,5,0,8);
-      ctx.quadraticCurveTo(-9,3,-8,-10);ctx.closePath();ctx.fill();
-      // Fine fracture down the mask gives it character without gore or teeth.
-      ctx.strokeStyle='rgba(93,127,141,.72)';ctx.lineWidth=.9;
-      ctx.beginPath();ctx.moveTo(1,-14);ctx.lineTo(-1,-7);ctx.lineTo(2,-2);ctx.lineTo(0,5);ctx.stroke();
-      // Two small, differently sized eyes sit deep inside the mask.
-      ctx.fillStyle='rgba(28,65,82,.92)';
-      ctx.beginPath();ctx.ellipse(-3.8,-5,1.8,2.6,-.18,0,Math.PI*2);
-      ctx.ellipse(4,-4,1.25,2.1,.16,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle='rgba(204,246,255,'+(pulse*.95)+')';
-      ctx.beginPath();ctx.arc(-3.8,-5,1,0,Math.PI*2);
-      ctx.arc(4,-4,0.8,0,Math.PI*2);ctx.fill();
-      // A suspended, pale-blue heart of light beneath the mask.
-      ctx.shadowColor='#b8efff';ctx.shadowBlur=10*pulse;
-      ctx.fillStyle='rgba(197,239,249,'+(.72*pulse)+')';
-      ctx.beginPath();ctx.moveTo(0,8);ctx.lineTo(3,12);ctx.lineTo(0,16);ctx.lineTo(-3,12);ctx.closePath();ctx.fill();
+      // An abstract, face-free current of light: overlapping translucent
+      // ribbons spiral around a suspended crystal, with no head or features.
+      ctx.fillStyle='rgba(78,119,137,.78)';
+      ctx.beginPath();
+      ctx.moveTo(-9,8);
+      ctx.bezierCurveTo(-19,1,-12,-11,-3,-16);
+      ctx.bezierCurveTo(3,-20,13,-12,10,-4);
+      ctx.bezierCurveTo(8,2,3,7,9,11);
+      ctx.bezierCurveTo(1,15,-7,14,-9,8);
+      ctx.closePath();ctx.fill();
+      ctx.strokeStyle='rgba(190,222,231,.78)';ctx.lineWidth=1.1;ctx.stroke();
+      // A second flowing strand crosses the body, suggesting motion rather
+      // than a face, mask, or humanoid torso.
+      ctx.strokeStyle='rgba(224,244,247,.72)';ctx.lineWidth=2.1;
+      ctx.beginPath();
+      ctx.moveTo(-10,2);
+      ctx.bezierCurveTo(-4,-5,8,-15,11,-8);
+      ctx.bezierCurveTo(14,-1,1,5,-5,11);
+      ctx.stroke();
+      // The only bright focal point is a small floating crystal at its centre.
+      ctx.shadowColor='#b8efff';ctx.shadowBlur=12*pulse;
+      ctx.fillStyle='rgba(207,244,251,'+(.86*pulse)+')';
+      ctx.beginPath();
+      ctx.moveTo(0,-7);ctx.lineTo(4,0);ctx.lineTo(0,9);
+      ctx.lineTo(-4,0);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='rgba(245,254,255,.9)';ctx.lineWidth=.8;ctx.stroke();
       ctx.shadowBlur=0;
       // Small floating porcelain fragments orbit the shoulders.
       ctx.fillStyle='rgba(205,231,238,.82)';
