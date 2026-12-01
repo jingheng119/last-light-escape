@@ -2288,9 +2288,7 @@
       const dx=shot.tx-shot.x,dy=shot.ty-shot.y,length=Math.hypot(dx,dy)||1;
       const step=Math.min(shot.speed*dt,length);
       const nx=shot.x+dx/length*step,ny=shot.y+dy/length*step;
-      if(!canStand(nx,ny,.07)){
-        prismFields.push({x:shot.x,y:shot.y,life:2.8,maxLife:2.8,age:0});return false;
-      }
+      // Prism projectiles phase through walls and other solid map geometry.
       shot.x=nx;shot.y=ny;
       if(Math.hypot(shot.tx-shot.x,shot.ty-shot.y)<.16){
         prismFields.push({x:shot.x,y:shot.y,life:2.8,maxLife:2.8,age:0});return false;
@@ -2303,19 +2301,48 @@
     h.prismCooldown=Math.max(0,(h.prismCooldown||0)-dt);
     const target=allPlayers().filter(p=>p.hp>0&&!p.disconnected&&!p.bondedOn&&!(p.invisibleTime>0)&&!(p.phaseEchoTime>0))
       .sort((a,b)=>dist(h,a)-dist(h,b))[0];
+
+    // The Prism phases through walls while roaming and pursuing survivors.
+    if(target){
+      const dx=target.x-h.x,dy=target.y-h.y,distance=Math.hypot(dx,dy)||1;
+      h.angle=Math.atan2(dy,dx);
+      h.mode='chase';h.target={x:target.x,y:target.y};
+      const step=Math.min(h.speed*dt,distance-.45);
+      if(step>0){
+        h.x=Math.max(.35,Math.min(COLS-.35,h.x+dx/distance*step));
+        h.y=Math.max(.35,Math.min(ROWS-.35,h.y+dy/distance*step));
+      }
+    }else{
+      // Continue a slow, independent patrol when no eligible survivor is active.
+      h.prismPatrolTimer=(h.prismPatrolTimer||0)-dt;
+      if(!h.prismPatrolTarget||h.prismPatrolTimer<=0||dist(h,h.prismPatrolTarget)<.35){
+        const destination=cells[Math.floor(rand()*cells.length)];
+        if(destination)h.prismPatrolTarget=TILE_CENTER(destination.x,destination.y);
+        h.prismPatrolTimer=2.5+rand()*2.5;
+      }
+      if(h.prismPatrolTarget){
+        const dx=h.prismPatrolTarget.x-h.x,dy=h.prismPatrolTarget.y-h.y,distance=Math.hypot(dx,dy)||1;
+        h.angle=Math.atan2(dy,dx);
+        const step=Math.min(h.speed*.65*dt,distance);
+        h.x=Math.max(.35,Math.min(COLS-.35,h.x+dx/distance*step));
+        h.y=Math.max(.35,Math.min(ROWS-.35,h.y+dy/distance*step));
+      }
+      h.mode='patrol';h.target=null;
+    }
+
     if(h.prismBurstRemaining>0){
-      if(!target||!clearLine(h,target))return;
+      if(!target)return;
       h.prismBurstTimer-=dt;
       if(h.prismBurstTimer>0)return;
     }else{
-      if(!target||!clearLine(h,target)||h.prismCooldown>0)return;
+      if(!target||h.prismCooldown>0)return;
       h.prismBurstRemaining=5;
       h.prismBurstTimer=0;
     }
     const angle=Math.atan2(target.y-h.y,target.x-h.x);
     h.angle=angle;
     prismShots.push({x:h.x+Math.cos(angle)*.25,y:h.y+Math.sin(angle)*.25,
-      tx:target.x,ty:target.y,speed:9.5,life:1.8,angle});
+      tx:target.x,ty:target.y,speed:9.5,life:Math.max(1.8,dist(h,target)/9.5+.5),angle});
     h.prismBurstRemaining--;
     if(h.prismBurstRemaining>0){
       h.prismBurstTimer=.5;
