@@ -2015,7 +2015,8 @@
     const reflect=(dx,dy,orientation)=>orientation==='/'?{x:dy,y:dx}:
       orientation===String.fromCharCode(92)?{x:-dy,y:-dx}:null;
     const trace=(origin,dx,dy,visited,reflectionCount)=>{
-      let x=origin.x+dx*.12,y=origin.y+dy*.12;
+      // Begin every reflected segment at the exact tile centre.
+      let x=origin.x,y=origin.y;
       if(!floorAt(Math.floor(x),Math.floor(y)))return;
       let segmentStart={x,y},distance=0;
       while(distance<maxDistance){
@@ -2037,7 +2038,7 @@
         // The fourth mirror still reflects; after its outgoing beam, stop at
         // the next wall rather than allowing a fifth mirror reflection.
         if(nextCount>=4){
-          let ox=tx+.5+nextDirection.x*.12,oy=ty+.5+nextDirection.y*.12;
+          let ox=tx+.5,oy=ty+.5;
           if(!floorAt(Math.floor(ox),Math.floor(oy)))return;
           let outDistance=0;
           while(outDistance<maxDistance){
@@ -2048,7 +2049,7 @@
             ox=qx;oy=qy;outDistance+=outStep;
           }
           if(outDistance>.08)segments.push({
-            a:{x:tx+.5+nextDirection.x*.12,y:ty+.5+nextDirection.y*.12},
+            a:{x:tx+.5,y:ty+.5},
             b:{x:ox,y:oy},reflected:true,halfWidth:0.5
           });
           return;
@@ -3109,21 +3110,22 @@
         const ax=segment.a.x*TILE,ay=segment.a.y*TILE;
         const bx=segment.b.x*TILE,by=segment.b.y*TILE;
         const dx=bx-ax,dy=by-ay,length=Math.hypot(dx,dy)||1;
-        const halfWidth=TILE*(segment.halfWidth??1.15),px=-dy/length*halfWidth,py=dx/length*halfWidth;
+        const beamWidth=TILE*(segment.halfWidth??1.15)*2;
         const glow=ctx.createLinearGradient(ax,ay,bx,by);
         glow.addColorStop(0,'rgba(241,249,255,.025)');
         glow.addColorStop(.18,'rgba(241,249,255,.13)');
         glow.addColorStop(.82,'rgba(241,249,255,.13)');
         glow.addColorStop(1,'rgba(241,249,255,.025)');
-        // Four fixed corners create a rectangular beam with sharp ends.
-        ctx.fillStyle=glow;
+        // Round caps and joins overlap at tile-centre reflection points,
+        // keeping the beam continuously filled instead of tile-shaped patches.
+        ctx.strokeStyle=glow;
+        ctx.lineWidth=beamWidth;
+        ctx.lineCap='round';
+        ctx.lineJoin='round';
         ctx.beginPath();
-        ctx.moveTo(ax+px,ay+py);
-        ctx.lineTo(bx+px,by+py);
-        ctx.lineTo(bx-px,by-py);
-        ctx.lineTo(ax-px,ay-py);
-        ctx.closePath();
-        ctx.fill();
+        ctx.moveTo(ax,ay);
+        ctx.lineTo(bx,by);
+        ctx.stroke();
       }
       ctx.restore();
     }
