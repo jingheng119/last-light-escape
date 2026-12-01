@@ -2240,9 +2240,11 @@
         ];
         const spawn=beside.find(point=>canStand(point.x,point.y,.21));
         if(!spawn)continue;
-        streetlightShadows.push({x:spawn.x,y:spawn.y,targetSlot:target.slot,
-          life:10,spawnAge:0,moveAge:0,path:[],pathIndex:0,repath:0,wobble:0,
-          stunned:0,facing:{x:away.x,y:away.y},source:'hollow'});
+        streetlightShadows.push({x:spawn.x,y:spawn.y,targetSlot:null,
+          life:10,spawnAge:0,moveAge:0,path:[],pathIndex:0,repath:0,wobble:rand()*6,
+          stunned:0,facing:{x:Math.cos(source.angle),y:Math.sin(source.angle)},
+          angle:source.angle,speed:source.speed,home:{x:spawn.x,y:spawn.y},
+          mode:'patrol',target:null,chaseUntil:0,searchPoints:0,source:'hollow'});
         source.streetShadowCooldowns[lampKey]=1;
       }
       if(monster.streetTimer<=0){
@@ -2257,37 +2259,119 @@
   }
   function updateStreetlightShadow(dt){
     streetlightShadows=streetlightShadows.filter(shadow=>{
-      const target=allPlayers().find(p=>p.slot===shadow.targetSlot&&p.hp>0&&!p.disconnected);
-      // A killed target triggers a 1.5-second dissolve, including after the
-      // match enters the dead state and normal enemy simulation has stopped.
+      // A killed target triggers a short dissolve, including after the match ends.
       if(shadow.dissolving){
         shadow.dissolveRemaining=Math.max(0,(shadow.dissolveRemaining??1.5)-dt);
         return shadow.dissolveRemaining>0;
       }
+      if(state!=='playing')return true;
+      shadow.life-=dt;
+      if(shadow.life<=0)return false;
+      shadow.wobble=(shadow.wobble||0)+dt*5;
+      shadow.spawnAge=Math.min(2,(shadow.spawnAge||0)+dt);
+      shadow.moveAge=Math.min(2,(shadow.moveAge||0)+dt);
+      shadow.stunned=Math.max(0,(shadow.stunned||0)-dt);
+      if(shadow.stunned>0)return true;
+
+      // Hollow-born shadows use normal Hollow awareness: they start without
+      // a target and only acquire a survivor in their forward field of view.
+      if(shadow.source==='hollow'){
+        let target=allPlayers().find(p=>p.slot===shadow.targetSlot&&p.hp>0&&
+          !p.disconnected&&!p.bondedOn&&!(p.invisibleTime>0)&&
+          !(p.ghostTrapped>0)&&!(p.phaseEchoTime>0))||null;
+        if(!target){
+          shadow.targetSlot=null;
+          if(shadow.mode==='chase'){
+            shadow.mode='search';shadow.chaseUntil=clock+4.5;
+            shadow.path=[];shadow.pathIndex=0;shadow.repath=0;
+          }
+        }
+        const visibleTargets=allPlayers().filter(p=>p&&p.hp>0&&!p.disconnected&&
+          !p.bondedOn&&!(p.invisibleTime>0)&&!(p.ghostTrapped>0)&&
+          !(p.phaseEchoTime>0)).map(p=>{
+            const distance=dist(shadow,p);
+            const dx=p.x-shadow.x,dy=p.y-shadow.y;
+            const dot=distance>0?(dx*Math.cos(shadow.angle)+dy*Math.sin(shadow.angle))/distance:0;
+            return {player:p,distance,dot};
+          }).filter(item=>item.distance<6.6&&item.dot>.12&&clearLine(shadow,item.player))
+          .sort((a,b)=>a.distance-b.distance);
+        const seen=visibleTargets[0]?.player||null;
+        if(seen){
+          const changed=shadow.targetSlot!==seen.slot;
+          shadow.targetSlot=seen.slot;
+          shadow.mode='chase';
+          shadow.target={x:seen.x,y:seen.y};
+          shadow.chaseUntil=clock+2.8;
+          shadow.searchPoints=0;
+          if(changed)shadow.repath=0;
+        }else if(shadow.mode==='chase'&&clock>shadow.chaseUntil){
+          shadow.mode='search';shadow.target=shadow.target||null;
+          shadow.targetSlot=null;shadow.chaseUntil=clock+4.5;
+          shadow.searchPoints=0;shadow.repath=0;
+        }
+        if(shadow.mode==='search'&&clock>shadow.chaseUntil){
+          shadow.mode='patrol';shadow.target=null;shadow.targetSlot=null;
+          shadow.repath=0;shadow.searchPoints=0;
+        }
+        if(shadow.mode==='search'&&shadow.target&&dist(shadow,shadow.target)<.6){
+          shadow.mode='patrol';shadow.target=null;shadow.targetSlot=null;
+          shadow.repath=0;
+        }
+        const destination=shadow.mode==='chase'||shadow.mode==='search'?shadow.target:null;
+        if(shadow.mode==='patrol'&&(!shadow.path?.length||shadow.pathIndex>=shadow.path.length)){
+          const pos=tileAt(shadow);
+          const options=cells.filter(cell=>
+            Math.abs(cell.x-pos.x)+Math.abs(cell.y-pos.y)>4&&
+            Math.abs(cell.x-shadow.home.x)+Math.abs(cell.y-shadow.home.y)<12);
+          const chosen=options[Math.floor(rand()*options.length)]||shadow.home;
+          shadow.target=TILE_CENTER(chosen.x,chosen.y);
+          shadow.path=pathTo(shadow,shadow.target);shadow.pathIndex=0;
+          shadow.repath=1.25;
+        }else if(destination){
+          const targetTile=tileAt(destination),prior=shadow.targetTile;
+          const changed=!prior||prior.x!==targetTile.x||prior.y!==targetTile.y;
+          if(changed)shadow.repath=0;
+          shadow.targetTile=targetTile;
+        }
+        if(shadow.mode==='chase'&&target&&dist(shadow,target)<1.5&&clearLine(shadow,target)){
+          const distance=dist(shadow,target);
+          if(distance>.13){
+            shadow.angle=Math.atan2(target.y-shadow.y,target.x-shadow.x);
+            moveEntity(shadow,Math.cos(shadow.angle)*Math.min(shadow.speed*1.55*dt,distance-.13),0,.13);
+          }
+          return true;
+        }
+        if(shadow.repath<=0){
+          if(shadow.target)shadow.path=pathTo(shadow,shadow.target);
+          shadow.pathIndex=0;
+          shadow.repath=shadow.mode==='chase'?.23:shadow.mode==='search'?.65:1.25;
+        }else shadow.repath=Math.max(0,shadow.repath-dt);
+        let waypoint=shadow.path?.[shadow.pathIndex];
+        if(waypoint&&dist(shadow,waypoint)<.07){shadow.pathIndex++;waypoint=shadow.path[shadow.pathIndex];}
+        if(waypoint){
+          const distance=dist(shadow,waypoint);
+          if(distance>.001){
+            shadow.angle=Math.atan2(waypoint.y-shadow.y,waypoint.x-shadow.x);
+            const chasing=shadow.mode==='chase';
+            const step=Math.min(shadow.speed*(chasing?1.55:1)*dt,distance);
+            moveEntity(shadow,Math.cos(shadow.angle)*step,Math.sin(shadow.angle)*step,.13);
+          }
+        }
+        return true;
+      }
+
+      // Survivor-born shadows retain their existing direct pursuit behaviour.
+      const target=allPlayers().find(p=>p.slot===shadow.targetSlot&&p.hp>0&&!p.disconnected);
       if(!target){
         shadow.dissolving=true;
         shadow.dissolveRemaining=Math.max(0,(shadow.dissolveRemaining??1.5)-dt);
         return shadow.dissolveRemaining>0;
       }
-      // Shadows assigned to an invisible survivor stop moving until
-      // that survivor becomes visible again. Their normal lifetime continues.
-      if(state!=='playing')return true;
-      shadow.life-=dt;
-      if(shadow.life<=0)return false;
       if(target.invisibleTime>0){
-        shadow.path=[];
-        shadow.pathIndex=0;
-        shadow.repath=0;
+        shadow.path=[];shadow.pathIndex=0;shadow.repath=0;
         return true;
       }
-      if(shadow.life<=0)return false;
       recordShadowRewindPosition(shadow);
-      shadow.wobble+=dt*5;
-      shadow.spawnAge=Math.min(2,(shadow.spawnAge||0)+dt);
-      shadow.moveAge=Math.min(2,(shadow.moveAge||0)+dt);
-      shadow.stunned=Math.max(0,(shadow.stunned||0)-dt);
-      // Shadows pursue immediately while their appearance animation is still playing.
-      if(shadow.stunned>0)return true;
       const phantom=illusions.filter(illusion=>dist(shadow,illusion)<=8)
         .sort((a,b)=>dist(shadow,a)-dist(shadow,b))[0]||null;
       const destinationTarget=phantom||target;
@@ -2295,30 +2379,20 @@
       if(shadow.repath<=0||!shadow.path?.length||shadow.pathIndex>=shadow.path.length){
         shadow.path=pathTo(shadow,destinationTarget);shadow.pathIndex=0;shadow.repath=.35;
       }else shadow.repath=Math.max(0,shadow.repath-dt);
-    let waypoint=shadow.path?.[shadow.pathIndex];
-    if(waypoint&&dist(shadow,waypoint)<.12){
-      shadow.pathIndex++;
-      waypoint=shadow.path[shadow.pathIndex];
-    }
-    const shadowTile=tileAt(shadow),targetTile=tileAt(destinationTarget);
-    const sameTile=shadowTile.x===targetTile.x&&shadowTile.y===targetTile.y;
-    const destination=waypoint||(sameTile?destinationTarget:null);
-    if(!destination)return true;
-    const distance=dist(shadow,destination);
-    if(distance<=.001)return true;
-    // Keep the shadow's facing aligned with its movement, like a survivor.
-    shadow.facing={x:(destination.x-shadow.x)/distance,
-      y:(destination.y-shadow.y)/distance};
-    // Start with a slow walk, then smoothly ramp up to the normal 3.5 tile/s.
-    // The movement acceleration matches the 1.2-second appearance animation.
-    const materializeProgress=Math.max(0,Math.min(1,(shadow.moveAge||0)/2));
-    const acceleration=materializeProgress*materializeProgress*(3-2*materializeProgress);
-    const speed=3.5*acceleration;
-    // Disable doorway assist so the shadow cannot be nudged through a wall
-    // or around a blocked corner.
-    const step=Math.min(speed*dt,distance);
-    moveEntity(shadow,(destination.x-shadow.x)/distance*step,
-      (destination.y-shadow.y)/distance*step,.21,0);
+      let waypoint=shadow.path?.[shadow.pathIndex];
+      if(waypoint&&dist(shadow,waypoint)<.12){shadow.pathIndex++;waypoint=shadow.path[shadow.pathIndex];}
+      const shadowTile=tileAt(shadow),targetTile=tileAt(destinationTarget);
+      const sameTile=shadowTile.x===targetTile.x&&shadowTile.y===targetTile.y;
+      const destination=waypoint||(sameTile?destinationTarget:null);
+      if(!destination)return true;
+      const distance=dist(shadow,destination);
+      if(distance<=.001)return true;
+      shadow.facing={x:(destination.x-shadow.x)/distance,y:(destination.y-shadow.y)/distance};
+      const progress=Math.max(0,Math.min(1,(shadow.moveAge||0)/2));
+      const acceleration=progress*progress*(3-2*progress);
+      const step=Math.min(3.5*acceleration*dt,distance);
+      moveEntity(shadow,(destination.x-shadow.x)/distance*step,
+        (destination.y-shadow.y)/distance*step,.21,0);
       return true;
     });
   }
@@ -3474,26 +3548,39 @@ undefined
       const dissolveEase=dissolveProgress*dissolveProgress*(3-2*dissolveProgress);
       const dissolveOpacity=dissolveProgress;
       ctx.scale(.18+.82*appearEase,.18+.82*appearEase);
-      // Match the survivor avatar's exact shape, but render it in muted
-      // black-to-grey tones with reduced opacity so it reads as their shadow.
-      // Fade opacity independently from the shrinking scale so the shadow visibly dissolves.
-      ctx.globalAlpha=.52*appearEase*fadeOut*dissolveOpacity;
+      // Hollow-born shadows keep the standard Hollow silhouette, but every
+      // body feature is rendered in black/charcoal rather than survivor tones.
+      ctx.globalAlpha=(streetlightShadow.source==='hollow'?.88:.52)*appearEase*fadeOut*dissolveOpacity;
       ctx.globalCompositeOperation='source-over';
       ctx.filter='none';
-      halo(0,0,42,'#aeb8c522');
-      ctx.fillStyle='#11151b';
-      ctx.beginPath();ctx.ellipse(0,6,12,6,0,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle='#252a31';
-      ctx.beginPath();ctx.arc(0,0,10,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle='#737b85';
-      ctx.beginPath();ctx.arc(0,-2,5,0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle='#aeb5bf';ctx.lineWidth=2.7;
-      ctx.beginPath();
-      ctx.moveTo(facing.x*6,facing.y*6);
-      ctx.lineTo(facing.x*14,facing.y*14);
-      ctx.stroke();
-      ctx.strokeStyle='#555d67';ctx.lineWidth=1.7;
-      ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);ctx.stroke();
+      if(streetlightShadow.source==='hollow'){
+        halo(0,0,35,'#05060824');
+        ctx.fillStyle='#050607';
+        ctx.beginPath();ctx.ellipse(0,1+Math.sin(streetlightShadow.wobble||0)*1.5,10,12,0,0,Math.PI*2);ctx.fill();
+        ctx.beginPath();ctx.arc(0,-2,7,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle='#101317';ctx.lineWidth=3;ctx.lineCap='round';
+        ctx.beginPath();
+        ctx.moveTo(-8,6);ctx.lineTo(-12,11+Math.sin(streetlightShadow.wobble||0)*3);
+        ctx.moveTo(8,6);ctx.lineTo(12,11-Math.sin(streetlightShadow.wobble||0)*3);
+        ctx.stroke();
+        ctx.fillStyle='#252a30';ctx.fillRect(-5,-4,3,2);ctx.fillRect(3,-4,3,2);
+        if(streetlightShadow.mode==='chase'&&!(streetlightShadow.stunned>0)){
+          ctx.strokeStyle='#171b20';ctx.lineWidth=1.8;
+          ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.stroke();
+        }
+      }else{
+        halo(0,0,42,'#aeb8c522');
+        ctx.fillStyle='#11151b';
+        ctx.beginPath();ctx.ellipse(0,6,12,6,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#252a31';
+        ctx.beginPath();ctx.arc(0,0,10,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#737b85';
+        ctx.beginPath();ctx.arc(0,-2,5,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle='#aeb5bf';ctx.lineWidth=2.7;
+        ctx.beginPath();ctx.moveTo(facing.x*6,facing.y*6);ctx.lineTo(facing.x*14,facing.y*14);ctx.stroke();
+        ctx.strokeStyle='#555d67';ctx.lineWidth=1.7;
+        ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);ctx.stroke();
+      }
       ctx.restore();
     }
   }
