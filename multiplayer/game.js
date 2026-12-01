@@ -3376,11 +3376,11 @@ undefined
     ctx.closePath();
     ctx.clip();
     const glow=ctx.createRadialGradient(x,y,0,x,y,r);
-    glow.addColorStop(0,`rgba(250,253,255,${.68*brightness})`);
-    glow.addColorStop(.18,`rgba(244,250,255,${.52*brightness})`);
-    glow.addColorStop(.42,`rgba(232,244,252,${.32*brightness})`);
-    glow.addColorStop(.68,`rgba(218,235,248,${.15*brightness})`);
-    glow.addColorStop(.88,`rgba(205,226,244,${.04*brightness})`);
+    glow.addColorStop(0,`rgba(250,253,255,${.90*brightness})`);
+    glow.addColorStop(.18,`rgba(244,250,255,${.68*brightness})`);
+    glow.addColorStop(.42,`rgba(232,244,252,${.44*brightness})`);
+    glow.addColorStop(.68,`rgba(218,235,248,${.22*brightness})`);
+    glow.addColorStop(.88,`rgba(205,226,244,${.07*brightness})`);
     glow.addColorStop(1,'rgba(195,220,242,0)');
     ctx.fillStyle=glow;
     ctx.fillRect(x-r,y-r,r*2,r*2);
