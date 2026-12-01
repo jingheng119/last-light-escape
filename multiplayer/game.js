@@ -2146,7 +2146,7 @@
         monster.streetPhase='warning';monster.streetlightLightOn=true;
         monster.streetTimer=.35;monster.streetFlashCount=0;monster.streetFlashOn=true;
         monster.lightRadius=7;monster.lightRecalc=0;
-        monster.streetTargetSlot=null;monster.lightSegments=[];monster.streetExposure={};monster.streetShadowSpawnedSlots=[];monster.streetShadowCooldowns={};monster.streetHollowShadowSpawnedIndices=[];
+        monster.streetTargetSlot=null;monster.lightSegments=[];monster.streetExposure={};monster.streetShadowSpawnedSlots=[];monster.streetShadowCooldowns={};monster.streetHollowShadowCooldowns={};
       }
       return;
     }
@@ -2169,7 +2169,7 @@
         }else{
           monster.streetPhase='shine';monster.streetlightLightOn=true;monster.streetTimer=10;
           monster.lightRadius=7;monster.lightRecalc=0;
-          monster.streetExposure={};monster.streetShadowSpawnedSlots=[];monster.streetShadowCooldowns={};monster.streetHollowShadowSpawnedIndices=[];
+          monster.streetExposure={};monster.streetShadowSpawnedSlots=[];monster.streetShadowCooldowns={};monster.streetHollowShadowCooldowns={};
         }
       }
     }
@@ -2211,15 +2211,21 @@
           life:10,spawnAge:0,moveAge:0,path:[],pathIndex:0,repath:0,wobble:0,stunned:0,facing:{x:away.x,y:away.y}});
         monster.streetShadowCooldowns[slotKey]=1;
       }
-      // Each standard Hollow illuminated by this lamp creates one independent
-      // black Hollow per shine cycle. It starts in patrol mode and uses the
-      // same vision, hearing, pathfinding and attack rules as a normal Hollow.
-      monster.streetHollowShadowSpawnedIndices ||= [];
-      for(let hollowIndex=0;hollowIndex<hollows.length;hollowIndex++){
+      // Every illuminated standard Hollow spawns a fresh black Hollow
+      // shadow once per second, matching the survivor-shadow spawn interval.
+      // Each copy starts in patrol mode and uses normal Hollow detection,
+      // hearing, pathfinding and attack behaviour.
+      monster.streetHollowShadowCooldowns ||= {};
+      const sourceHollowCount=hollows.length;
+      for(let hollowIndex=0;hollowIndex<sourceHollowCount;hollowIndex++){
         const source=hollows[hollowIndex];
-        if(source.variant!=='standard'||
-           monster.streetHollowShadowSpawnedIndices.includes(hollowIndex)||
-           !hollowInStreetlight(source,monster))continue;
+        if(source.variant!=='standard')continue;
+        const cooldown=monster.streetHollowShadowCooldowns[hollowIndex]||0;
+        if(cooldown>0){
+          monster.streetHollowShadowCooldowns[hollowIndex]=Math.max(0,cooldown-dt);
+          continue;
+        }
+        if(!hollowInStreetlight(source,monster))continue;
         const facing=source.angle||0;
         const offsets=[
           {x:-Math.cos(facing)*.65,y:-Math.sin(facing)*.65},
@@ -2236,7 +2242,7 @@
           searchPoints:0,heardAt:-100,stunned:0,dashCooldown:0,dashTime:0,
           dashDir:{x:0,y:0},invisibilityCycle:0,ghostAngle:0,streetShadowLife:10
         });
-        monster.streetHollowShadowSpawnedIndices.push(hollowIndex);
+        monster.streetHollowShadowCooldowns[hollowIndex]=1;
       }
       if(monster.streetTimer<=0){
         const exposureKey=`${monster.x.toFixed(2)},${monster.y.toFixed(2)}`;
