@@ -2156,6 +2156,15 @@
       }
       return;
     }
+    if(monster.streetPhase==='pause'){
+      // Remain stationary for two seconds after the light shuts off.
+      monster.streetTimer-=dt;
+      if(monster.streetTimer<=0){
+        monster.streetPhase='move';
+        monster.streetTimer=20+rand()*12;
+      }
+      return;
+    }
     if(monster.streetPhase==='warning'){
       // Two visible 0.35-second flashes, separated by 0.35-second dark gaps.
       monster.streetTimer-=dt;
@@ -2253,7 +2262,7 @@
         for(const survivor of allPlayers()){
           if(survivor.streetlightExposureByLamp)survivor.streetlightExposureByLamp[exposureKey]=0;
         }
-        monster.streetPhase='move';monster.streetlightLightOn=false;monster.streetTimer=20+rand()*12;
+        monster.streetPhase='pause';monster.streetlightLightOn=false;monster.streetTimer=2;
         monster.lightRadius=0;monster.lightSegments=[];monster.streetTargetSlot=null;
       }
     }
