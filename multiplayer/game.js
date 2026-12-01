@@ -2293,7 +2293,7 @@
       if(!Array.isArray(field.hitSlots))field.hitSlots=[];
       for(const p of allPlayers()){
         if(p.hp<=0||p.disconnected||p.bondedOn)continue;
-        if(dist(p,field)<2.5&&clearLine(p,field)){
+        if(dist(p,field)<2.5){
           // Apply a stack only once per field, but refresh the slow timer
           // every update while the survivor remains inside the active field.
           if(!field.hitSlots.includes(p.slot)){
