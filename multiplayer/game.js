@@ -3313,47 +3313,45 @@ undefined
     for(const field of prismFields){
       const x=field.x*TILE,y=field.y*TILE;
       const age=field.age||0;
-      // One smooth wave expands from the impact point to the field boundary.
-      const spread=Math.min(1,age/.82);
-      const eased=1-Math.pow(1-spread,2);
-      const radius=(.08+2.42*eased)*TILE;
-      const fade=Math.min(1,field.life/.7);
-      const waveAlpha=(1-spread*.28)*fade;
+      const maxRadius=2.5*TILE;
+      const progress=Math.min(1,age/.9);
+      const eased=1-Math.pow(1-progress,2);
+      const front=maxRadius*eased;
+      const fade=Math.min(1,field.life/.8);
 
       ctx.save();
       ctx.translate(x,y);
-      ctx.globalAlpha=.72*fade;
 
-      // A faint luminous wash follows the advancing wave, with no surface geometry.
-      const fill=ctx.createRadialGradient(0,0,0,0,0,radius);
-      fill.addColorStop(0,'rgba(235,250,255,.025)');
-      fill.addColorStop(.62,'rgba(220,245,255,.055)');
-      fill.addColorStop(.88,'rgba(205,239,255,.10)');
-      fill.addColorStop(1,'rgba(190,232,255,.015)');
-      ctx.fillStyle=fill;
-      ctx.beginPath();
-      ctx.arc(0,0,radius,0,Math.PI*2);
-      ctx.fill();
+      // Light blooms from the impact point and travels outward as one continuous
+      // radial front. The wake is soft and translucent; there are no drawn rings,
+      // outlines, spokes, or geometric surface markings.
+      if(front>1){
+        const glow=ctx.createRadialGradient(0,0,0,0,0,Math.max(1,front));
+        const frontStart=Math.max(0,(front-14)/front);
+        const frontPeak=Math.max(frontStart,(front-5)/front);
+        const frontEnd=Math.min(1,(front+10)/front);
+        glow.addColorStop(0,'rgba(229,249,255,.025)');
+        glow.addColorStop(Math.max(0,frontStart-.12),'rgba(220,246,255,.045)');
+        glow.addColorStop(frontStart,'rgba(220,249,255,.10)');
+        glow.addColorStop(frontPeak,'rgba(245,253,255,.42)');
+        glow.addColorStop(frontEnd,'rgba(204,241,255,.12)');
+        glow.addColorStop(1,'rgba(190,232,255,0)');
+        ctx.globalAlpha=fade;
+        ctx.fillStyle=glow;
+        ctx.beginPath();
+        ctx.arc(0,0,front,0,Math.PI*2);
+        ctx.fill();
+      }
 
-      // The bright wavefront travels outward from the centre to the edge.
-      ctx.globalAlpha=waveAlpha;
-      ctx.beginPath();
-      ctx.arc(0,0,radius,0,Math.PI*2);
-      ctx.strokeStyle='rgba(220,250,255,.88)';
-      ctx.lineWidth=2.4;
-      ctx.shadowColor='#a8f4ff';
-      ctx.shadowBlur=13;
-      ctx.stroke();
-
-      // A soft glow at the origin anchors the spreading effect.
-      const centre=ctx.createRadialGradient(0,0,0,0,0,Math.max(5,radius*.13));
-      centre.addColorStop(0,'rgba(255,255,255,.72)');
-      centre.addColorStop(.35,'rgba(225,250,255,.28)');
-      centre.addColorStop(1,'rgba(205,240,255,0)');
+      // A small, bright origin flare softens as the wave moves away.
+      const centreRadius=Math.max(2,10*(1-progress));
+      const centre=ctx.createRadialGradient(0,0,0,0,0,centreRadius);
+      centre.addColorStop(0,`rgba(255,255,255,${.7*(1-progress*.65)})`);
+      centre.addColorStop(1,'rgba(218,247,255,0)');
       ctx.globalAlpha=fade;
       ctx.fillStyle=centre;
       ctx.beginPath();
-      ctx.arc(0,0,Math.max(5,radius*.13),0,Math.PI*2);
+      ctx.arc(0,0,centreRadius,0,Math.PI*2);
       ctx.fill();
       ctx.restore();
     }
