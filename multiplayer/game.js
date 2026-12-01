@@ -2321,18 +2321,25 @@
       !p.bondedOn&&!(p.invisibleTime>0)&&!(p.phaseEchoTime>0))
       .sort((a,b)=>dist(h,a)-dist(h,b))[0]||null;
 
-    // Keep roaming independently of player positions, like the Streetlight.
+    // Roam independently of survivors, choosing distant reachable areas
+    // so Prism steadily traverses the map instead of repeatedly changing
+    // to nearby random destinations.
     h.mode='patrol';
     h.target=null;
-    h.prismPatrolTimer=(h.prismPatrolTimer||0)-dt;
-    if(!h.path?.length||h.pathIndex>=h.path.length||h.prismPatrolTimer<=0){
-      const destination=cells[Math.floor(rand()*cells.length)];
-      if(destination){
-        h.prismPatrolTarget=TILE_CENTER(destination.x,destination.y);
+    if(!h.path?.length||h.pathIndex>=h.path.length){
+      const start=tileAt(h);
+      const distances=distanceMap(start);
+      const reachable=cells
+        .map(cell=>({cell,distance:distances[keyOf(cell.x,cell.y)]}))
+        .filter(item=>item.distance>0);
+      reachable.sort((a,b)=>b.distance-a.distance);
+      const pool=reachable.slice(0,Math.max(1,Math.ceil(reachable.length*.35)));
+      const choice=pool[Math.floor(rand()*pool.length)];
+      if(choice){
+        h.prismPatrolTarget=TILE_CENTER(choice.cell.x,choice.cell.y);
         h.path=pathTo(h,h.prismPatrolTarget);
         h.pathIndex=0;
       }
-      h.prismPatrolTimer=4+rand()*4;
     }
     let waypoint=h.path?.[h.pathIndex];
     if(waypoint&&dist(h,waypoint)<.10){
@@ -2343,8 +2350,7 @@
       const distance=dist(h,waypoint);
       h.angle=Math.atan2(waypoint.y-h.y,waypoint.x-h.x);
       const step=Math.min(h.speed*.65*dt,distance);
-      h.x+=Math.cos(h.angle)*step;
-      h.y+=Math.sin(h.angle)*step;
+      moveEntity(h,Math.cos(h.angle)*step,Math.sin(h.angle)*step,.16);
     }
 
     // Fire the existing five-shot burst at detected survivors without moving
