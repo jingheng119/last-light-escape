@@ -3242,6 +3242,27 @@
       const slowRemaining=Math.max(0,Number(person.prismSlowTimer)||0);
       const slowStacks=Math.min(5,Number(person.prismSlowStacks)||0);
       if(slowRemaining>.05&&slowStacks>0){
+        // Dizzy electrical sparks orbit the survivor while the Prism slow is active.
+        const sparkFade=Math.min(1,slowRemaining/.45);
+        ctx.save();
+        ctx.globalAlpha=(person.invisibleTime>0?.58:1)*sparkFade;
+        for(let spark=0;spark<5;spark++){
+          const angle=clock*5.2+spark*Math.PI*2/5;
+          const orbit=13+Math.sin(clock*8+spark*1.7)*2;
+          const sx=x+Math.cos(angle)*orbit;
+          const sy=person.y*TILE-5+Math.sin(angle)*orbit*.62;
+          const size=2.1+Math.sin(clock*13+spark)*.8;
+          ctx.strokeStyle=spark%2===0?'#8ffcff':'#e9ffff';
+          ctx.lineWidth=1.35;
+          ctx.lineCap='round';
+          ctx.beginPath();
+          ctx.moveTo(sx-size,sy);ctx.lineTo(sx+size,sy);
+          ctx.moveTo(sx,sy-size*1.4);ctx.lineTo(sx,sy+size*1.4);
+          ctx.stroke();
+          ctx.fillStyle='#ffffff';
+          ctx.beginPath();ctx.arc(sx,sy,.85,0,Math.PI*2);ctx.fill();
+        }
+        ctx.restore();
         // Circular countdown ring: the bright arc drains clockwise as the
         // five-second Prism slow debuff approaches expiration.
         const progress=Math.max(0,Math.min(1,slowRemaining/5));
