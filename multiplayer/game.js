@@ -2981,65 +2981,75 @@
       ctx.fillStyle='#8feaf0';ctx.beginPath();ctx.moveTo(0,-21);ctx.lineTo(3,-15);ctx.lineTo(0,-11);ctx.lineTo(-3,-15);ctx.closePath();ctx.fill();
       ctx.restore();
     });
-    // The Wisp: an abstract, face-free current of pale light with
-    // flowing ribbons and a suspended crystal. No humanoid features.
-    hollows.filter(h=>h.variant==='streetlight').forEach((wisp,index)=>{
-      const x=wisp.x*TILE,y=wisp.y*TILE;
-      const bob=Math.sin(clock*2.8+index*.73)*2.1;
-      const drift=Math.sin(clock*1.7+index*1.9);
-      const pulse=.82+.18*Math.sin(clock*5.5+index);
-      const tendril=(side,phase,length)=>{
-        const wave=Math.sin(clock*3.1+phase)*3.2;
-        ctx.beginPath();
-        ctx.moveTo(side*4,5);
-        ctx.bezierCurveTo(side*10+wave,10,side*7-wave, length*.65, side*13+wave,length);
-        ctx.stroke();
-      };
+    // Immortal jellyfish: a translucent bell with a luminous inner core
+    // and fine trailing tentacles. Gameplay and Streetlight AI are unchanged.
+    hollows.filter(h=>h.variant==='streetlight').forEach((jelly,index)=>{
+      const x=jelly.x*TILE,y=jelly.y*TILE;
+      const phase=clock*3.2+index*.81;
+      const pulse=.5+.5*Math.sin(phase);
+      const bob=Math.sin(clock*2.4+index*.73)*2;
+      const drift=Math.sin(clock*1.35+index*1.9)*1.2;
+      const bellWidth=12.5+pulse*1.1;
+      const bellHeight=10.5+pulse*.9;
+      const sway=Math.sin(clock*2.7+index)*2.4;
       ctx.save();
-      ctx.translate(x+drift*1.2,y+bob);
-      halo(0,-1,27,'rgba(166,221,239,.20)');
-      // Three trailing silk-like streamers move independently beneath it.
+      ctx.translate(x+drift,y+bob);
+      halo(0,-2,31,'rgba(111,222,235,.22)');
+      // Delicate tentacles trail below the bell and sway independently.
       ctx.lineCap='round';
-      ctx.strokeStyle='rgba(111,166,188,.82)';ctx.lineWidth=2.2;
-      tendril(-1,0,18);tendril(0,2,22);tendril(1,4,17);
-      ctx.strokeStyle='rgba(207,238,246,.54)';ctx.lineWidth=.8;
-      ctx.beginPath();ctx.moveTo(-4,7);ctx.quadraticCurveTo(-8,15,-9+Math.sin(clock*3)*2,22);ctx.stroke();
-      ctx.beginPath();ctx.moveTo(4,7);ctx.quadraticCurveTo(8,15,9+Math.sin(clock*3+1)*2,21);ctx.stroke();
-      // An abstract, face-free current of light: overlapping translucent
-      // ribbons spiral around a suspended crystal, with no head or features.
-      ctx.fillStyle='rgba(78,119,137,.78)';
+      for(let t=0;t<7;t++){
+        const side=(t-3)/3;
+        const length=18+(t%3)*4;
+        const wave=Math.sin(clock*3.1+t*1.17+index)*3.2;
+        ctx.beginPath();
+        ctx.moveTo(side*5,5);
+        ctx.bezierCurveTo(side*8+wave,12,side*5-wave,length*.72,side*8+sway+wave,length);
+        ctx.strokeStyle=t%2===0?'rgba(137,230,237,.76)':'rgba(194,244,246,.58)';
+        ctx.lineWidth=t===3?1.65:1.05;
+        ctx.stroke();
+      }
+      // Four short oral arms beneath the bell.
+      for(let arm=0;arm<4;arm++){
+        const side=arm-1.5;
+        ctx.beginPath();
+        ctx.moveTo(side*2.2,4);
+        ctx.quadraticCurveTo(side*3.5+Math.sin(phase+arm)*2,11,side*2.8+Math.sin(phase*.8+arm)*2,16);
+        ctx.strokeStyle='rgba(207,250,249,.8)';
+        ctx.lineWidth=1.45;
+        ctx.stroke();
+      }
+      // Glass-like bell dome with a softly glowing rim.
       ctx.beginPath();
-      ctx.moveTo(-9,8);
-      ctx.bezierCurveTo(-19,1,-12,-11,-3,-16);
-      ctx.bezierCurveTo(3,-20,13,-12,10,-4);
-      ctx.bezierCurveTo(8,2,3,7,9,11);
-      ctx.bezierCurveTo(1,15,-7,14,-9,8);
-      ctx.closePath();ctx.fill();
-      ctx.strokeStyle='rgba(190,222,231,.78)';ctx.lineWidth=1.1;ctx.stroke();
-      // A second flowing strand crosses the body, suggesting motion rather
-      // than a face, mask, or humanoid torso.
-      ctx.strokeStyle='rgba(224,244,247,.72)';ctx.lineWidth=2.1;
-      ctx.beginPath();
-      ctx.moveTo(-10,2);
-      ctx.bezierCurveTo(-4,-5,8,-15,11,-8);
-      ctx.bezierCurveTo(14,-1,1,5,-5,11);
-      ctx.stroke();
-      // The only bright focal point is a small floating crystal at its centre.
-      ctx.shadowColor='#b8efff';ctx.shadowBlur=12*pulse;
-      ctx.fillStyle='rgba(207,244,251,'+(.86*pulse)+')';
-      ctx.beginPath();
-      ctx.moveTo(0,-7);ctx.lineTo(4,0);ctx.lineTo(0,9);
-      ctx.lineTo(-4,0);ctx.closePath();ctx.fill();
-      ctx.strokeStyle='rgba(245,254,255,.9)';ctx.lineWidth=.8;ctx.stroke();
+      ctx.moveTo(-bellWidth,1);
+      ctx.bezierCurveTo(-bellWidth-1,-8,-bellWidth*.55,-bellHeight-5,0,-bellHeight-5);
+      ctx.bezierCurveTo(bellWidth*.55,-bellHeight-5,bellWidth+1,-8,bellWidth,1);
+      ctx.quadraticCurveTo(0,5,-bellWidth,1);
+      ctx.closePath();
+      const bell=ctx.createLinearGradient(0,-bellHeight-5,0,5);
+      bell.addColorStop(0,'rgba(211,255,255,.82)');
+      bell.addColorStop(.42,'rgba(89,190,207,.48)');
+      bell.addColorStop(1,'rgba(42,116,144,.34)');
+      ctx.fillStyle=bell;
+      ctx.shadowColor='#8cf5f2';ctx.shadowBlur=10+5*pulse;
+      ctx.fill();
       ctx.shadowBlur=0;
-      // Small floating porcelain fragments orbit the shoulders.
-      ctx.fillStyle='rgba(205,231,238,.82)';
-      ctx.save();ctx.rotate(clock*-.8);
-      ctx.beginPath();ctx.moveTo(-13,-8);ctx.lineTo(-10,-12);ctx.lineTo(-8,-7);ctx.closePath();ctx.fill();
-      ctx.restore();
-      ctx.save();ctx.rotate(clock*.65+1.5);
-      ctx.beginPath();ctx.moveTo(12,-5);ctx.lineTo(15,-9);ctx.lineTo(16,-3);ctx.closePath();ctx.fill();
-      ctx.restore();
+      ctx.strokeStyle='rgba(198,255,255,.9)';ctx.lineWidth=1.15;ctx.stroke();
+      // Radial canals and a warm central organ give the bell a living,
+      // recognisably jellyfish-like structure rather than a generic wisp.
+      ctx.strokeStyle='rgba(218,255,255,.62)';ctx.lineWidth=.8;
+      for(let ray=-2;ray<=2;ray++){
+        ctx.beginPath();
+        ctx.moveTo(0,-bellHeight+1);
+        ctx.quadraticCurveTo(ray*4,-5,ray*7,1);
+        ctx.stroke();
+      }
+      ctx.shadowColor='#f2a5a0';ctx.shadowBlur=7;
+      ctx.fillStyle='rgba(245,157,151,.82)';
+      ctx.beginPath();ctx.ellipse(0,-4,3.1,4.1,0,0,Math.PI*2);ctx.fill();
+      ctx.shadowBlur=0;
+      // Small bioluminescent point beneath the bell.
+      ctx.fillStyle='rgba(225,255,255,'+(.55+.35*pulse)+')';
+      ctx.beginPath();ctx.arc(0,2,1.35,0,Math.PI*2);ctx.fill();
       ctx.restore();
     });
     for(const d of decoys){const x=d.x*TILE,y=d.y*TILE,rad=(d.age*50)%80;ctx.strokeStyle=`rgba(244,191,101,${Math.min(.7,d.life/5)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(x,y,Math.max(0,rad-24),0,Math.PI*2);ctx.stroke();diamond(x,y,7,'#ffd179');}
