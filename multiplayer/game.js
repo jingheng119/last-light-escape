@@ -3244,16 +3244,17 @@
       if(slowRemaining>.05&&slowStacks>0){
         // Tiny four-point star twinkles flash in fixed positions; no plus signs or orbiting.
         const sparkFade=Math.min(1,slowRemaining/.45);
-        const sparkPoints=[[-12,-17],[11,-19],[-16,-3],[15,-5],[0,-25]];
+        const sparkPoints=[[-12,-16],[12,-15],[0,-25]];
         ctx.save();
         sparkPoints.forEach(([ox,oy],spark)=>{
-          const pulse=.5+.5*Math.sin(clock*11+spark*2.1);
-          const flash=Math.pow(pulse,3);
+          // Slow, gentle twinkle with long dim intervals.
+          const pulse=.5+.5*Math.sin(clock*2+spark*2.2);
+          const flash=Math.pow(pulse,5);
           const sx=x+ox,sy=person.y*TILE+oy;
-          const length=1.5+flash*2.1;
-          const width=.45+flash*.5;
-          ctx.globalAlpha=(person.invisibleTime>0?.58:1)*sparkFade*(.18+.82*flash);
-          ctx.fillStyle=spark%2===0?'#8ffcff':'#f2ffff';
+          const length=1+flash*.8;
+          const width=.35+flash*.2;
+          ctx.globalAlpha=(person.invisibleTime>0?.58:1)*sparkFade*(.12+.32*flash);
+          ctx.fillStyle=spark===1?'#f2ffff':'#a8faff';
           ctx.beginPath();
           ctx.moveTo(sx,sy-length);
           ctx.quadraticCurveTo(sx+width*.35,sy-width*.35,sx+length*.72,sy);
