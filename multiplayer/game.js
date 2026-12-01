@@ -1823,6 +1823,9 @@
     }
     if(player.hp<=0){
       player.hp=0;
+      // Clear Prism light-field slow immediately when the survivor is downed.
+      player.prismSlowTimer=0;
+      player.prismSlowStacks=0;
       player.reviveProgress=0;
       const others=allPlayers().filter(p=>p!==player&&p.hp>0);
       if(!others.length){
