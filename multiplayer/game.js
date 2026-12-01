@@ -2226,21 +2226,19 @@
           continue;
         }
         if(!hollowInStreetlight(source,monster))continue;
-        // Place the copy clearly beside its source. Never fall back to the
-        // source's exact coordinates, which makes the black silhouette overlap
-        // the original Hollow and look like nothing spawned.
-        const spawnOffsets=[];
-        for(const radius of [.85,1.05,1.25,1.45]){
-          for(let direction=0;direction<8;direction++){
-            const angle=direction*Math.PI/4+(source.angle||0);
-            spawnOffsets.push({x:Math.cos(angle)*radius,y:Math.sin(angle)*radius});
-          }
-        }
-        const offset=spawnOffsets.find(point=>
-          canStand(source.x+point.x,source.y+point.y,.18));
-        if(!offset)continue;
+        // Use the same four-position, two-tile placement as survivor shadows.
+        const dx=source.x-monster.x,dy=source.y-monster.y,length=Math.hypot(dx,dy)||1;
+        const away={x:dx/length,y:dy/length};
+        const beside=[
+          {x:source.x+away.x*2,y:source.y+away.y*2},
+          {x:source.x-away.y*2,y:source.y+away.x*2},
+          {x:source.x+away.y*2,y:source.y-away.x*2},
+          {x:source.x-away.x*2,y:source.y-away.y*2}
+        ];
+        const spawn=beside.find(point=>canStand(point.x,point.y,.18));
+        if(!spawn)continue;
         hollows.push({
-          x:source.x+offset.x,y:source.y+offset.y,variant:'streetshadow',
+          x:spawn.x,y:spawn.y,variant:'streetshadow',
           home:{x:source.home.x,y:source.home.y},speed:source.speed,
           path:[],pathIndex:0,repath:0,mode:'patrol',chaseUntil:0,target:null,
           angle:source.angle,wobble:rand()*10,patrolWait:rand()*1.6,
