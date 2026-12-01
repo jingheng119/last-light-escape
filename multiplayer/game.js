@@ -3136,14 +3136,16 @@
       ctx.shadowBlur=5;
       ctx.shadowOffsetY=1;
       ctx.fillStyle=colorForPlayer(person.slot);
-      ctx.globalAlpha=Math.min(person.invisibleTime>0?.40:1,ghostFadeOpacity(person));
+      // Keep the name readable while the survivor sprite fades under Ghost Curse.
+      ctx.globalAlpha=person.invisibleTime>0?.40:1;
       ctx.fillText(name,x,y);
       const curseRemaining=Math.max(0,Number(person.ghostTrapped)||0);
       if(curseRemaining>.05){
         // Ghost curse countdown: a violet circular arc drains over 30 seconds.
         const progress=Math.max(0,Math.min(1,curseRemaining/30));
         const ringY=person.y*TILE-15;
-        ctx.globalAlpha=Math.min(person.invisibleTime>0?.82:1,ghostFadeOpacity(person));
+        // Keep the countdown visible independently of the survivor's fade.
+        ctx.globalAlpha=person.invisibleTime>0?.82:1;
         ctx.lineWidth=2;
         ctx.lineCap='round';
         ctx.strokeStyle='rgba(8,20,31,.78)';
@@ -3163,7 +3165,8 @@
         const progress=Math.max(0,Math.min(1,slowRemaining/5));
         // Offset the Prism ring slightly when the Ghost curse ring is present.
         const ringY=person.y*TILE-(curseRemaining>.05?24:15);
-        ctx.globalAlpha=Math.min(person.invisibleTime>0?.72:1,ghostFadeOpacity(person));
+        ctx.globalAlpha=person.invisibleTime>0?.72:1;
+undefined
         ctx.lineWidth=1.8;
         ctx.lineCap='round';
         ctx.strokeStyle='rgba(8,20,31,.72)';
