@@ -2224,11 +2224,6 @@
           continue;
         }
         if(!hollowInStreetlight(source,monster))continue;
-        const target=allPlayers()
-          .filter(p=>p&&p.hp>0&&!p.disconnected&&!p.bondedOn&&
-            !(p.invisibleTime>0)&&!(p.ghostTrapped>0)&&!(p.phaseEchoTime>0))
-          .sort((a,b)=>dist(source,a)-dist(source,b))[0];
-        if(!target)continue;
         // Use the same four-position, two-tile placement as survivor shadows.
         const dx=source.x-monster.x,dy=source.y-monster.y,length=Math.hypot(dx,dy)||1;
         const away={x:dx/length,y:dy/length};
