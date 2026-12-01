@@ -2146,7 +2146,7 @@
         monster.streetPhase='warning';monster.streetlightLightOn=true;
         monster.streetTimer=.35;monster.streetFlashCount=0;monster.streetFlashOn=true;
         monster.lightRadius=7;monster.lightRecalc=0;
-        monster.streetTargetSlot=null;monster.lightSegments=[];monster.streetExposure={};monster.streetShadowSpawnedSlots=[];monster.streetShadowCooldowns={};;
+        monster.streetTargetSlot=null;monster.lightSegments=[];monster.streetExposure={};monster.streetShadowSpawnedSlots=[];monster.streetShadowCooldowns={};
       }
       return;
     }
@@ -2169,7 +2169,7 @@
         }else{
           monster.streetPhase='shine';monster.streetlightLightOn=true;monster.streetTimer=10;
           monster.lightRadius=7;monster.lightRecalc=0;
-          monster.streetExposure={};monster.streetShadowSpawnedSlots=[];monster.streetShadowCooldowns={};;
+          monster.streetExposure={};monster.streetShadowSpawnedSlots=[];monster.streetShadowCooldowns={};
         }
       }
     }
