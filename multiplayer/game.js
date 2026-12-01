@@ -1699,6 +1699,8 @@
       if(!nearby){soul.reviveProgress=0;continue;}
       soul.reviveProgress=Math.min(REVIVE_SECONDS,(soul.reviveProgress||0)+dt);
       if(soul.reviveProgress>=REVIVE_SECONDS){
+        // Reviving starts clean, without any Prism slow carried from before death.
+        soul.prismSlowTimer=0;soul.prismSlowStacks=0;
         soul.hp=1;soul.invincible=2.5;soul.dashTime=0;soul.dashCooldown=0;
         soul.reviveProgress=0;soul.trail=[];
         notify('SOUL REVIVED — ONE HEART RESTORED!',3);
@@ -2282,6 +2284,12 @@
   }
   function updatePrismHazards(dt){
     for(const p of allPlayers()){
+      // A downed survivor must never retain or display the Prism slow debuff.
+      if(p.hp<=0){
+        p.prismSlowTimer=0;
+        p.prismSlowStacks=0;
+        continue;
+      }
       p.prismSlowTimer=Math.max(0,(p.prismSlowTimer||0)-dt);
       if(p.prismSlowTimer<=0)p.prismSlowStacks=0;
     }
