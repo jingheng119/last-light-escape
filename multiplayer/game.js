@@ -2226,14 +2226,19 @@
           continue;
         }
         if(!hollowInStreetlight(source,monster))continue;
-        const facing=source.angle||0;
-        const offsets=[
-          {x:-Math.cos(facing)*.65,y:-Math.sin(facing)*.65},
-          {x:Math.cos(facing+Math.PI/2)*.65,y:Math.sin(facing+Math.PI/2)*.65},
-          {x:Math.cos(facing-Math.PI/2)*.65,y:Math.sin(facing-Math.PI/2)*.65},
-          {x:Math.cos(facing)*.65,y:Math.sin(facing)*.65}
-        ];
-        const offset=offsets.find(point=>canStand(source.x+point.x,source.y+point.y,.13))||{x:0,y:0};
+        // Place the copy clearly beside its source. Never fall back to the
+        // source's exact coordinates, which makes the black silhouette overlap
+        // the original Hollow and look like nothing spawned.
+        const spawnOffsets=[];
+        for(const radius of [.85,1.05,1.25,1.45]){
+          for(let direction=0;direction<8;direction++){
+            const angle=direction*Math.PI/4+(source.angle||0);
+            spawnOffsets.push({x:Math.cos(angle)*radius,y:Math.sin(angle)*radius});
+          }
+        }
+        const offset=spawnOffsets.find(point=>
+          canStand(source.x+point.x,source.y+point.y,.18));
+        if(!offset)continue;
         hollows.push({
           x:source.x+offset.x,y:source.y+offset.y,variant:'streetshadow',
           home:{x:source.home.x,y:source.home.y},speed:source.speed,
@@ -3023,10 +3028,15 @@
     halo(x,y,streetshadow?42:hunter?70:dasher?52:red?62:38,glow);
     ctx.translate(x,y);
     if(streetshadow){
+      // A dark, solid silhouette with a restrained edge so it remains
+      // distinguishable from its source even in very dark stages.
       ctx.fillStyle='#030405';
       ctx.beginPath();ctx.ellipse(0,1+Math.sin(h.wobble)*1.5,11,13,0,0,Math.PI*2);ctx.fill();
       ctx.beginPath();ctx.arc(0,-3,7.5,0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle='#090b0e';ctx.lineWidth=3;ctx.lineCap='round';
+      ctx.strokeStyle='#343b43';ctx.lineWidth=1.6;ctx.lineCap='round';
+      ctx.beginPath();ctx.ellipse(0,1+Math.sin(h.wobble)*1.5,11,13,0,0,Math.PI*2);ctx.stroke();
+      ctx.beginPath();ctx.arc(0,-3,7.5,0,Math.PI*2);ctx.stroke();
+      ctx.strokeStyle='#20262d';ctx.lineWidth=3;
       ctx.beginPath();ctx.moveTo(-8,6);ctx.lineTo(-12,11+Math.sin(h.wobble)*3);
       ctx.moveTo(8,6);ctx.lineTo(12,11-Math.sin(h.wobble)*3);ctx.stroke();
       if(red){ctx.strokeStyle='#11151a';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.stroke();}
