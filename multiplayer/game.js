@@ -3457,7 +3457,7 @@ undefined
         ctx.save();
         ctx.translate(x+drift,y+bob);
         // Keep a faint bioluminescent outline while idle; bloom strongly only when the lamp is on.
-        halo(0,-2,jellyfishLit?43:5,jellyfishLit?'rgba(104,245,255,.48)':'rgba(104,210,220,.025)');
+        halo(0,-2,jellyfishLit?43:5,jellyfishLit?'rgba(104,245,255,.48)':'rgba(104,210,220,.0025)');
         if(jellyfishLit)halo(0,-5,24,'rgba(178,255,255,.32)');
         // Delicate tentacles trail below the bell and sway independently.
         ctx.lineCap='round';
@@ -3512,7 +3512,7 @@ undefined
         ctx.beginPath();ctx.ellipse(0,-4,3.1,4.1,0,0,Math.PI*2);ctx.fill();
         ctx.shadowBlur=0;
         // Small bioluminescent point beneath the bell.
-        ctx.fillStyle='rgba(225,255,255,'+(jellyfishLit?(.55+.35*pulse):.08)+')';
+        ctx.fillStyle='rgba(225,255,255,'+(jellyfishLit?(.55+.35*pulse):.008)+')';
         ctx.beginPath();ctx.arc(0,2,1.35,0,Math.PI*2);ctx.fill();
         ctx.restore();
   
