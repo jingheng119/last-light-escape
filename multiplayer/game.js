@@ -49,7 +49,7 @@
     });
   }
   let state = 'menu', levelIndex = 0, grid, cells, player, cores, relay, exit, hollows, decoys, mirrors=[], particles = [];
-  let roomTiles = new Set(), noiseEvents = [], illusions = [], survivor = null, technician = null, echoAlly = null, streetlightShadows = [];
+  let roomTiles = new Set(), noiseEvents = [], illusions = [], survivor = null, technician = null, echoAlly = null, streetlightShadows = [], prismShots = [], prismFields = [];
   // Slots 3–5 are simulated on the server, with the same original rules.
   // Browser snapshots use remotePlayers to render every teammate.
   let extraPlayers=[null,null,null],remotePlayers=[],roomPlayerId=0;
@@ -679,7 +679,7 @@
       reserved.push(p);
       const variant=cfg.stage===3?(i<standardCount?'standard':i<standardCount+invisibleCount?'invisible':'ghost'):
         cfg.stage===2?(i===0?'hunter':i<=3?'dasher':'standard'):
-        cfg.stage===4?(i<10?'streetlight':'standard'):(cfg.enemyVariant||'standard');
+        cfg.stage===4?(i<5?'streetlight':i<10?'prism':'standard'):(cfg.enemyVariant||'standard');
       hollows.push({x:p.x+.5,y:p.y+.5,variant,home:{x:p.x,y:p.y},speed:cfg.speed*(.9+rand()*.18)*(variant==='hunter' ? 1.15 : variant==='streetlight' ? 0.4 : 1),
         path:[],pathIndex:0,repath:0,mode:'patrol',chaseUntil:0,target:null,angle:rand()*6.28,
         wobble:rand()*10,patrolWait:rand()*1.6,searchPoints:0,heardAt:-100,stunned:0,
@@ -689,9 +689,9 @@
         streetPhase:'move',streetTimer:variant==='streetlight'?5+rand()*3:0,
         streetPatrolPoints:variant==='streetlight'?(streetlightPatrolRoutes[i]||[]):[],streetPatrolIndex:0,
         streetlightLightOn:false,lightRadius:0,lightSegments:[],lightRecalc:0,streetTargetSlot:null,
-        streetExposure:{},streetShadowSpawnedSlots:[]});
+        streetExposure:{},streetShadowSpawnedSlots:[],prismCooldown:2+rand()*2,prismWobble:rand()*6.28});
     }
-    decoys=[];illusions=[];noiseEvents=[];skillWaves=[];streetlightShadows=[];elapsed=0;alertLevel=0;hitFlash=0;particles=[];
+    decoys=[];illusions=[];noiseEvents=[];skillWaves=[];streetlightShadows=[];prismShots=[];prismFields=[];elapsed=0;alertLevel=0;hitFlash=0;particles=[];
     nextAmbientAt=clock+2;nextWarningAt=clock;previousThreat=0;
     updateCamera(0,true);
     // Keep the current stage and floor visible on desktop and mobile.
@@ -1921,7 +1921,8 @@
       // A slightly smaller mobile hitbox eases narrow passages. The verified
       // v3.11 keyboard/desktop wall-slide parameters are preserved.
       const touchSteering=Math.hypot(joystickMove.x,joystickMove.y)>.08;
-      const moveSpeed=3.5*(allPlayers().some(p=>p.hp>0&&!p.disconnected&&p.bondedOn===player.slot)?BOND_WALK_MULTIPLIER:1)*dt;
+      const slowed=prismFields.some(field=>field.life>0&&dist(player,field)<2.5&&clearLine(player,field));
+      const moveSpeed=3.5*(slowed?.55:1)*(allPlayers().some(p=>p.hp>0&&!p.disconnected&&p.bondedOn===player.slot)?BOND_WALK_MULTIPLIER:1)*dt;
       if(player.phaseEchoTime>0)
         movePhaseEcho(player,vx*moveSpeed,vy*moveSpeed);
       else
@@ -2278,9 +2279,44 @@
       return true;
     });
   }
+  function updatePrismHazards(dt){
+    for(const field of prismFields)field.life-=dt;
+    prismFields=prismFields.filter(field=>field.life>0);
+    prismShots=prismShots.filter(shot=>{
+      shot.life-=dt;
+      if(shot.life<=0)return false;
+      const dx=shot.tx-shot.x,dy=shot.ty-shot.y,length=Math.hypot(dx,dy)||1;
+      const step=Math.min(shot.speed*dt,length);
+      const nx=shot.x+dx/length*step,ny=shot.y+dy/length*step;
+      if(!canStand(nx,ny,.07)){
+        prismFields.push({x:shot.x,y:shot.y,life:2.8,maxLife:2.8});return false;
+      }
+      shot.x=nx;shot.y=ny;
+      if(Math.hypot(shot.tx-shot.x,shot.ty-shot.y)<.16){
+        prismFields.push({x:shot.x,y:shot.y,life:2.8,maxLife:2.8});return false;
+      }
+      return true;
+    });
+  }
+  function updatePrismEnemy(h,dt){
+    h.prismWobble=(h.prismWobble||0)+dt*2.1;
+    h.prismCooldown=Math.max(0,(h.prismCooldown||0)-dt);
+    const target=allPlayers().filter(p=>p.hp>0&&!p.disconnected&&!p.bondedOn&&!(p.invisibleTime>0)&&!(p.phaseEchoTime>0))
+      .sort((a,b)=>dist(h,a)-dist(h,b))[0];
+    if(!target||dist(h,target)>10||!clearLine(h,target)||h.prismCooldown>0)return;
+    const angle=Math.atan2(target.y-h.y,target.x-h.x);
+    h.angle=angle;
+    prismShots.push({x:h.x+Math.cos(angle)*.25,y:h.y+Math.sin(angle)*.25,
+      tx:target.x,ty:target.y,speed:9.5,life:1.8,angle});
+    h.prismCooldown=3.8+rand()*.8;
+  }
   function updateHollows(dt){
     let danger=0;
     for(const h of hollows){
+      if(h.variant==='prism'){
+        updatePrismEnemy(h,dt);
+        continue;
+      }
       if(h.variant==='streetlight'){
         updateStreetlight(h,dt);
         continue;
@@ -2523,6 +2559,7 @@
   }
   function update(dt){
     clock+=dt;if(toastUntil<clock)ui.toast.classList.remove('show');
+    updatePrismHazards(dt);
     hitFlash=Math.max(0,hitFlash-dt);ui.flash.style.opacity=(hitFlash*.4).toFixed(2);
     // Keep killed-player shadows dissolving even after the match ends.
     updateStreetlightShadow(dt);
@@ -3825,8 +3862,8 @@
       hollows:hollows.map(h=>({x:h.x,y:h.y,angle:h.angle,variant:h.variant,
         mode:h.mode,stunned:h.stunned,wobble:h.wobble,dashTime:h.dashTime,
         streetPhase:h.streetPhase,streetTimer:h.streetTimer,streetlightLightOn:h.streetlightLightOn,lightRadius:h.lightRadius,
-        lightSegments:h.lightSegments,lightRecalc:h.lightRecalc,streetTargetSlot:h.streetTargetSlot})),
-      streetlightShadows,
+        lightSegments:h.lightSegments,lightRecalc:h.lightRecalc,streetTargetSlot:h.streetTargetSlot,prismWobble:h.prismWobble})),
+      streetlightShadows,prismShots,prismFields,
       decoys,skillWaves,survivor,technician,
       overlay:{title:ui.title.textContent,text:ui.text.textContent}
     };
@@ -3919,6 +3956,7 @@
       });
     }
     streetlightShadows=Array.isArray(d.streetlightShadows)?d.streetlightShadows:[];
+    prismShots=Array.isArray(d.prismShots)?d.prismShots:[];prismFields=Array.isArray(d.prismFields)?d.prismFields:[];
     illusions=Array.isArray(d.illusions)?d.illusions:[];
     decoys=d.decoys;
     noiseEvents=Array.isArray(d.noiseEvents)?d.noiseEvents:[];
