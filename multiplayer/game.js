@@ -3149,11 +3149,11 @@
         ctx.lineCap='round';
         ctx.strokeStyle='rgba(8,20,31,.72)';
         ctx.beginPath();
-        ctx.arc(x,ringY,6,0,Math.PI*2);
+        ctx.arc(x,ringY,3,0,Math.PI*2);
         ctx.stroke();
         ctx.strokeStyle='#bceaff';
         ctx.beginPath();
-        ctx.arc(x,ringY,6,-Math.PI/2,-Math.PI/2+Math.PI*2*progress);
+        ctx.arc(x,ringY,3,-Math.PI/2,-Math.PI/2+Math.PI*2*progress);
         ctx.stroke();
       }
       ctx.restore();
