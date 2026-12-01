@@ -2989,8 +2989,9 @@
     return (6-cycle)/fade;
   }
   function drawHollows(){for(let i=0;i<hollows.length;i++){const h=hollows[i];
-    // Streetlight has its own dedicated lamp-post sprite; never draw a Hollow body over it.
-    if(h.variant==='streetlight'||h.variant==='prism')continue;
+    // Streetlight and its spawned shadows are drawn by drawStreetlightEffects
+    // above the darkness overlay.
+    if(h.variant==='streetlight'||h.variant==='prism'||h.variant==='streetshadow')continue;
     if(h.variant==='ghost'){
       const x=h.x*TILE,y=h.y*TILE;
       ctx.save();
@@ -3482,6 +3483,31 @@ undefined
         ctx.stroke();
       }
       ctx.restore();
+      ctx.restore();
+    }
+    // Normal Hollow shadows must be drawn after darkness, like player shadows.
+    // Otherwise the darkness overlay completely hides them while they can still attack.
+    for(const shadow of hollows){
+      if(shadow.variant!=='streetshadow')continue;
+      const x=shadow.x*TILE,y=shadow.y*TILE;
+      const lifeFade=Math.min(1,(shadow.streetShadowLife||0)/1.5);
+      const red=shadow.mode==='chase'&&!(shadow.stunned>0);
+      ctx.save();
+      ctx.globalAlpha=lifeFade;
+      ctx.globalCompositeOperation='source-over';
+      ctx.filter='none';
+      halo(x,y,42,'#05060855');
+      ctx.translate(x,y);
+      ctx.fillStyle='#030405';
+      ctx.beginPath();ctx.ellipse(0,1+Math.sin(shadow.wobble)*1.5,11,13,0,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.arc(0,-3,7.5,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#343b43';ctx.lineWidth=1.6;ctx.lineCap='round';
+      ctx.beginPath();ctx.ellipse(0,1+Math.sin(shadow.wobble)*1.5,11,13,0,0,Math.PI*2);ctx.stroke();
+      ctx.beginPath();ctx.arc(0,-3,7.5,0,Math.PI*2);ctx.stroke();
+      ctx.strokeStyle='#20262d';ctx.lineWidth=3;
+      ctx.beginPath();ctx.moveTo(-8,6);ctx.lineTo(-12,11+Math.sin(shadow.wobble)*3);
+      ctx.moveTo(8,6);ctx.lineTo(12,11-Math.sin(shadow.wobble)*3);ctx.stroke();
+      if(red){ctx.strokeStyle='#11151a';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.stroke();}
       ctx.restore();
     }
     for(const streetlightShadow of streetlightShadows){
