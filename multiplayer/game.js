@@ -1922,7 +1922,7 @@
       // v3.11 keyboard/desktop wall-slide parameters are preserved.
       const touchSteering=Math.hypot(joystickMove.x,joystickMove.y)>.08;
       const slowed=prismFields.some(field=>field.life>0&&dist(player,field)<2.5&&clearLine(player,field));
-      const moveSpeed=3.5*(slowed?.55:1)*(allPlayers().some(p=>p.hp>0&&!p.disconnected&&p.bondedOn===player.slot)?BOND_WALK_MULTIPLIER:1)*dt;
+      const moveSpeed=3.5*(slowed ? .55 : 1)*(allPlayers().some(p=>p.hp>0&&!p.disconnected&&p.bondedOn===player.slot)?BOND_WALK_MULTIPLIER:1)*dt;
       if(player.phaseEchoTime>0)
         movePhaseEcho(player,vx*moveSpeed,vy*moveSpeed);
       else
@@ -2293,7 +2293,7 @@
       }
       shot.x=nx;shot.y=ny;
       if(Math.hypot(shot.tx-shot.x,shot.ty-shot.y)<.16){
-        prismFields.push({x:shot.x,y:shot.y,life:2.8,maxLife:2.8});return false;
+        prismFields.push({x:shot.x,y:shot.y,life:2.8,maxLife:2.8,age:0});return false;
       }
       return true;
     });
