@@ -2365,8 +2365,19 @@
       h.prismBurstTimer=0;
     }
     const angle=Math.atan2(target.y-h.y,target.x-h.x);
-    prismShots.push({x:h.x+Math.cos(angle)*.25,y:h.y+Math.sin(angle)*.25,
-      tx:target.x,ty:target.y,speed:9.5,life:Math.max(1.8,dist(h,target)/9.5+.5),angle});
+    // Spread the five-shot burst around the survivor instead of stacking
+    // every impact on their exact position. Each shot targets a point on a
+    // ring around the survivor, with the ring rotated toward the Prism.
+    const burstIndex=5-h.prismBurstRemaining;
+    const spreadAngle=angle+burstIndex*(Math.PI*2/5);
+    const spreadRadius=1.15;
+    const tx=Math.max(.5,Math.min(COLS-.5,target.x+Math.cos(spreadAngle)*spreadRadius));
+    const ty=Math.max(.5,Math.min(ROWS-.5,target.y+Math.sin(spreadAngle)*spreadRadius));
+    const shotAngle=Math.atan2(ty-h.y,tx-h.x);
+    const shotDistance=Math.hypot(tx-h.x,ty-h.y);
+    const projectileSpeed=14;
+    prismShots.push({x:h.x+Math.cos(shotAngle)*.25,y:h.y+Math.sin(shotAngle)*.25,
+      tx,ty,speed:projectileSpeed,life:Math.max(1.2,shotDistance/projectileSpeed+.35),angle:shotAngle});
     h.prismBurstRemaining--;
     if(h.prismBurstRemaining>0){
       h.prismBurstTimer=.5;
