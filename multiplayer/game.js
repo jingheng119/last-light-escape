@@ -2146,7 +2146,7 @@
         monster.streetPhase='warning';monster.streetlightLightOn=true;
         monster.streetTimer=.35;monster.streetFlashCount=0;monster.streetFlashOn=true;
         monster.lightRadius=7;monster.lightRecalc=0;
-        monster.streetTargetSlot=null;monster.lightSegments=[];monster.streetExposure={};monster.streetShadowSpawnedSlots=[];monster.streetShadowCooldowns={};monster.streetHollowShadowCooldowns={};
+        monster.streetTargetSlot=null;monster.lightSegments=[];monster.streetExposure={};monster.streetShadowSpawnedSlots=[];monster.streetShadowCooldowns={};;
       }
       return;
     }
@@ -2169,7 +2169,7 @@
         }else{
           monster.streetPhase='shine';monster.streetlightLightOn=true;monster.streetTimer=10;
           monster.lightRadius=7;monster.lightRecalc=0;
-          monster.streetExposure={};monster.streetShadowSpawnedSlots=[];monster.streetShadowCooldowns={};monster.streetHollowShadowCooldowns={};
+          monster.streetExposure={};monster.streetShadowSpawnedSlots=[];monster.streetShadowCooldowns={};;
         }
       }
     }
@@ -2211,21 +2211,24 @@
           life:10,spawnAge:0,moveAge:0,path:[],pathIndex:0,repath:0,wobble:0,stunned:0,facing:{x:away.x,y:away.y}});
         monster.streetShadowCooldowns[slotKey]=1;
       }
-      // Every illuminated standard Hollow spawns a fresh black Hollow
-      // shadow once per second, matching the survivor-shadow spawn interval.
-      // Each copy starts in patrol mode and uses normal Hollow detection,
-      // hearing, pathfinding and attack behaviour.
-      monster.streetHollowShadowCooldowns ||= {};
-      const sourceHollowCount=hollows.length;
-      for(let hollowIndex=0;hollowIndex<sourceHollowCount;hollowIndex++){
-        const source=hollows[hollowIndex];
+      // An illuminated normal Hollow creates the same shadow object used
+      // by the survivor shadow system. It therefore shares the same updater,
+      // movement, appearance, lifetime, collision and damage handling.
+      const lampKey=`${monster.x.toFixed(2)},${monster.y.toFixed(2)}`;
+      for(const source of hollows){
         if(source.variant!=='standard')continue;
-        const cooldown=monster.streetHollowShadowCooldowns[hollowIndex]||0;
+        source.streetShadowCooldowns ||= {};
+        const cooldown=source.streetShadowCooldowns[lampKey]||0;
         if(cooldown>0){
-          monster.streetHollowShadowCooldowns[hollowIndex]=Math.max(0,cooldown-dt);
+          source.streetShadowCooldowns[lampKey]=Math.max(0,cooldown-dt);
           continue;
         }
         if(!hollowInStreetlight(source,monster))continue;
+        const target=allPlayers()
+          .filter(p=>p&&p.hp>0&&!p.disconnected&&!p.bondedOn&&
+            !(p.invisibleTime>0)&&!(p.ghostTrapped>0)&&!(p.phaseEchoTime>0))
+          .sort((a,b)=>dist(source,a)-dist(source,b))[0];
+        if(!target)continue;
         // Use the same four-position, two-tile placement as survivor shadows.
         const dx=source.x-monster.x,dy=source.y-monster.y,length=Math.hypot(dx,dy)||1;
         const away={x:dx/length,y:dy/length};
@@ -2235,17 +2238,12 @@
           {x:source.x+away.y*2,y:source.y-away.x*2},
           {x:source.x-away.x*2,y:source.y-away.y*2}
         ];
-        const spawn=beside.find(point=>canStand(point.x,point.y,.18));
+        const spawn=beside.find(point=>canStand(point.x,point.y,.21));
         if(!spawn)continue;
-        hollows.push({
-          x:spawn.x,y:spawn.y,variant:'streetshadow',
-          home:{x:source.home.x,y:source.home.y},speed:source.speed,
-          path:[],pathIndex:0,repath:0,mode:'patrol',chaseUntil:0,target:null,
-          angle:source.angle,wobble:rand()*10,patrolWait:rand()*1.6,
-          searchPoints:0,heardAt:-100,stunned:0,dashCooldown:0,dashTime:0,
-          dashDir:{x:0,y:0},invisibilityCycle:0,ghostAngle:0,streetShadowLife:10
-        });
-        monster.streetHollowShadowCooldowns[hollowIndex]=1;
+        streetlightShadows.push({x:spawn.x,y:spawn.y,targetSlot:target.slot,
+          life:10,spawnAge:0,moveAge:0,path:[],pathIndex:0,repath:0,wobble:0,
+          stunned:0,facing:{x:away.x,y:away.y},source:'hollow'});
+        source.streetShadowCooldowns[lampKey]=1;
       }
       if(monster.streetTimer<=0){
         const exposureKey=`${monster.x.toFixed(2)},${monster.y.toFixed(2)}`;
@@ -2437,10 +2435,6 @@
   function updateHollows(dt){
     let danger=0;
     for(const h of hollows){
-      if(h.variant==='streetshadow'){
-        h.streetShadowLife=Math.max(0,(h.streetShadowLife??10)-dt);
-        if(h.streetShadowLife<=0)continue;
-      }
       if(h.variant==='prism'){
         updatePrismEnemy(h,dt);
         continue;
@@ -2618,7 +2612,6 @@
       } else if(h.repath>.2&&h.mode==='patrol')h.repath=.2;
       h.wobble+=dt*5;
     }
-    hollows=hollows.filter(h=>h.variant!=='streetshadow'||h.streetShadowLife>0);
     alertLevel=danger;
   }
   function formatTime(seconds){const n=Math.floor(seconds);return `${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;}
@@ -2991,7 +2984,7 @@
   function drawHollows(){for(let i=0;i<hollows.length;i++){const h=hollows[i];
     // Streetlight and its spawned shadows are drawn by drawStreetlightEffects
     // above the darkness overlay.
-    if(h.variant==='streetlight'||h.variant==='prism'||h.variant==='streetshadow')continue;
+    if(h.variant==='streetlight'||h.variant==='prism')continue;
     if(h.variant==='ghost'){
       const x=h.x*TILE,y=h.y*TILE;
       ctx.save();
@@ -3019,28 +3012,11 @@
     if(alpha<=0)continue;
     let x=h.x*TILE,y=h.y*TILE,red=h.mode==='chase'&&!(h.stunned>0);
     const hunter=h.variant==='hunter',dasher=h.variant==='dasher',invisible=h.variant==='invisible';
-    const streetshadow=h.variant==='streetshadow';
-    const lifeFade=streetshadow?Math.min(1,(h.streetShadowLife||0)/1.5):1;
-    const glow=streetshadow?'#05060855':h.stunned>0?'#6dbeff3f':invisible?'#163c8b60':hunter?'#fa4c8c48':dasher?'#edaa3540':red?'#ff465b35':'#fa8f6a16';
+    const glow=h.stunned>0?'#6dbeff3f':invisible?'#163c8b60':hunter?'#fa4c8c48':dasher?'#edaa3540':red?'#ff465b35':'#fa8f6a16';
     ctx.save();
-    ctx.globalAlpha*=alpha*lifeFade;
-    halo(x,y,streetshadow?42:hunter?70:dasher?52:red?62:38,glow);
+    ctx.globalAlpha*=alpha;
+    halo(x,y,hunter?70:dasher?52:red?62:38,glow);
     ctx.translate(x,y);
-    if(streetshadow){
-      // A dark, solid silhouette with a restrained edge so it remains
-      // distinguishable from its source even in very dark stages.
-      ctx.fillStyle='#030405';
-      ctx.beginPath();ctx.ellipse(0,1+Math.sin(h.wobble)*1.5,11,13,0,0,Math.PI*2);ctx.fill();
-      ctx.beginPath();ctx.arc(0,-3,7.5,0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle='#343b43';ctx.lineWidth=1.6;ctx.lineCap='round';
-      ctx.beginPath();ctx.ellipse(0,1+Math.sin(h.wobble)*1.5,11,13,0,0,Math.PI*2);ctx.stroke();
-      ctx.beginPath();ctx.arc(0,-3,7.5,0,Math.PI*2);ctx.stroke();
-      ctx.strokeStyle='#20262d';ctx.lineWidth=3;
-      ctx.beginPath();ctx.moveTo(-8,6);ctx.lineTo(-12,11+Math.sin(h.wobble)*3);
-      ctx.moveTo(8,6);ctx.lineTo(12,11-Math.sin(h.wobble)*3);ctx.stroke();
-      if(red){ctx.strokeStyle='#11151a';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.stroke();}
-      ctx.restore();continue;
-    }
     ctx.fillStyle=h.stunned>0?'#79c2e7':invisible?'#173b88':hunter?'#ee5e9d':dasher?'#ffc064':red?'#ff5767':'#b87c83';
     ctx.beginPath();ctx.ellipse(0,1+Math.sin(h.wobble)*1.5,hunter?12:10,hunter?14:12,0,0,Math.PI*2);ctx.fill();
     ctx.fillStyle=invisible?'#0a1b47':hunter?'#602245':dasher?'#633b1b':'#4c202d';
@@ -3483,35 +3459,6 @@ undefined
         ctx.stroke();
       }
       ctx.restore();
-      ctx.restore();
-    }
-    // Normal Hollow shadows must be drawn after darkness, like player shadows.
-    // Otherwise the darkness overlay completely hides them while they can still attack.
-    for(const shadow of hollows){
-      if(shadow.variant!=='streetshadow')continue;
-      const x=shadow.x*TILE,y=shadow.y*TILE;
-      const lifeFade=Math.min(1,(shadow.streetShadowLife||0)/1.5);
-      const red=shadow.mode==='chase'&&!(shadow.stunned>0);
-      ctx.save();
-      ctx.globalAlpha=lifeFade;
-      ctx.globalCompositeOperation='source-over';
-      ctx.filter='none';
-      // Keep the body dark, but give it a strong pale edge so it is
-      // unmistakable against the near-black late-floor environment.
-      halo(x,y,48,'#b9c9d855');
-      ctx.translate(x,y);
-      ctx.fillStyle='#101820';
-      ctx.beginPath();ctx.ellipse(0,1+Math.sin(shadow.wobble)*1.5,11,13,0,0,Math.PI*2);ctx.fill();
-      ctx.beginPath();ctx.arc(0,-3,7.5,0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle='#c2ced8';ctx.lineWidth=2.4;ctx.lineCap='round';
-      ctx.beginPath();ctx.ellipse(0,1+Math.sin(shadow.wobble)*1.5,11,13,0,0,Math.PI*2);ctx.stroke();
-      ctx.beginPath();ctx.arc(0,-3,7.5,0,Math.PI*2);ctx.stroke();
-      ctx.fillStyle='#e8f0f6';
-      ctx.beginPath();ctx.arc(-3,-4,1.5,0,Math.PI*2);ctx.arc(3,-4,1.5,0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle='#8e9eac';ctx.lineWidth=2.5;
-      ctx.beginPath();ctx.moveTo(-8,6);ctx.lineTo(-12,11+Math.sin(shadow.wobble)*3);
-      ctx.moveTo(8,6);ctx.lineTo(12,11-Math.sin(shadow.wobble)*3);ctx.stroke();
-      if(red){ctx.strokeStyle='#11151a';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.stroke();}
       ctx.restore();
     }
     for(const streetlightShadow of streetlightShadows){
@@ -4147,7 +4094,7 @@ undefined
       hollows:hollows.map(h=>({x:h.x,y:h.y,angle:h.angle,variant:h.variant,
         mode:h.mode,stunned:h.stunned,wobble:h.wobble,dashTime:h.dashTime,
         streetPhase:h.streetPhase,streetTimer:h.streetTimer,streetlightLightOn:h.streetlightLightOn,lightRadius:h.lightRadius,
-        lightSegments:h.lightSegments,lightRecalc:h.lightRecalc,streetTargetSlot:h.streetTargetSlot,streetShadowLife:h.streetShadowLife,prismWobble:h.prismWobble})),
+        lightSegments:h.lightSegments,lightRecalc:h.lightRecalc,streetTargetSlot:h.streetTargetSlot,prismWobble:h.prismWobble})),
       streetlightShadows,prismShots,prismFields,
       decoys,skillWaves,survivor,technician,
       overlay:{title:ui.title.textContent,text:ui.text.textContent}
