@@ -689,7 +689,7 @@
         streetPhase:'move',streetTimer:variant==='streetlight'?5+rand()*3:0,
         streetPatrolPoints:variant==='streetlight'?(streetlightPatrolRoutes[i]||[]):[],streetPatrolIndex:0,
         streetlightLightOn:false,lightRadius:0,lightSegments:[],lightRecalc:0,streetTargetSlot:null,
-        streetExposure:{},streetShadowSpawnedSlots:[],prismCooldown:2+rand()*2,prismWobble:rand()*6.28});
+        streetExposure:{},streetShadowSpawnedSlots:[],prismCooldown:2+rand()*2,prismBurstRemaining:0,prismBurstTimer:0,prismWobble:rand()*6.28});
     }
     decoys=[];illusions=[];noiseEvents=[];skillWaves=[];streetlightShadows=[];prismShots=[];prismFields=[];elapsed=0;alertLevel=0;hitFlash=0;particles=[];
     nextAmbientAt=clock+2;nextWarningAt=clock;previousThreat=0;
@@ -2303,12 +2303,25 @@
     h.prismCooldown=Math.max(0,(h.prismCooldown||0)-dt);
     const target=allPlayers().filter(p=>p.hp>0&&!p.disconnected&&!p.bondedOn&&!(p.invisibleTime>0)&&!(p.phaseEchoTime>0))
       .sort((a,b)=>dist(h,a)-dist(h,b))[0];
-    if(!target||dist(h,target)>10||!clearLine(h,target)||h.prismCooldown>0)return;
+    if(h.prismBurstRemaining>0){
+      if(!target||!clearLine(h,target))return;
+      h.prismBurstTimer-=dt;
+      if(h.prismBurstTimer>0)return;
+    }else{
+      if(!target||!clearLine(h,target)||h.prismCooldown>0)return;
+      h.prismBurstRemaining=5;
+      h.prismBurstTimer=0;
+    }
     const angle=Math.atan2(target.y-h.y,target.x-h.x);
     h.angle=angle;
     prismShots.push({x:h.x+Math.cos(angle)*.25,y:h.y+Math.sin(angle)*.25,
       tx:target.x,ty:target.y,speed:9.5,life:1.8,angle});
-    h.prismCooldown=3.8+rand()*.8;
+    h.prismBurstRemaining--;
+    if(h.prismBurstRemaining>0){
+      h.prismBurstTimer=.5;
+    }else{
+      h.prismCooldown=20;
+    }
   }
   function updateHollows(dt){
     let danger=0;
