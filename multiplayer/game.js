@@ -3116,12 +3116,12 @@
         glow.addColorStop(.18,'rgba(241,249,255,.13)');
         glow.addColorStop(.82,'rgba(241,249,255,.13)');
         glow.addColorStop(1,'rgba(241,249,255,.025)');
-        // Round caps and joins overlap at tile-centre reflection points,
-        // keeping the beam continuously filled instead of tile-shaped patches.
+        // Square caps keep beam ends straight; their overlap fills the
+        // corners where reflected segments meet at tile centres.
         ctx.strokeStyle=glow;
         ctx.lineWidth=beamWidth;
-        ctx.lineCap='round';
-        ctx.lineJoin='round';
+        ctx.lineCap='square';
+        ctx.lineJoin='miter';
         ctx.beginPath();
         ctx.moveTo(ax,ay);
         ctx.lineTo(bx,by);
