@@ -3496,15 +3496,19 @@ undefined
       ctx.globalAlpha=lifeFade;
       ctx.globalCompositeOperation='source-over';
       ctx.filter='none';
-      halo(x,y,42,'#05060855');
+      // Keep the body dark, but give it a strong pale edge so it is
+      // unmistakable against the near-black late-floor environment.
+      halo(x,y,48,'#b9c9d855');
       ctx.translate(x,y);
-      ctx.fillStyle='#030405';
+      ctx.fillStyle='#101820';
       ctx.beginPath();ctx.ellipse(0,1+Math.sin(shadow.wobble)*1.5,11,13,0,0,Math.PI*2);ctx.fill();
       ctx.beginPath();ctx.arc(0,-3,7.5,0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle='#343b43';ctx.lineWidth=1.6;ctx.lineCap='round';
+      ctx.strokeStyle='#c2ced8';ctx.lineWidth=2.4;ctx.lineCap='round';
       ctx.beginPath();ctx.ellipse(0,1+Math.sin(shadow.wobble)*1.5,11,13,0,0,Math.PI*2);ctx.stroke();
       ctx.beginPath();ctx.arc(0,-3,7.5,0,Math.PI*2);ctx.stroke();
-      ctx.strokeStyle='#20262d';ctx.lineWidth=3;
+      ctx.fillStyle='#e8f0f6';
+      ctx.beginPath();ctx.arc(-3,-4,1.5,0,Math.PI*2);ctx.arc(3,-4,1.5,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#8e9eac';ctx.lineWidth=2.5;
       ctx.beginPath();ctx.moveTo(-8,6);ctx.lineTo(-12,11+Math.sin(shadow.wobble)*3);
       ctx.moveTo(8,6);ctx.lineTo(12,11-Math.sin(shadow.wobble)*3);ctx.stroke();
       if(red){ctx.strokeStyle='#11151a';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.stroke();}
