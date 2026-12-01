@@ -1699,8 +1699,6 @@
       if(!nearby){soul.reviveProgress=0;continue;}
       soul.reviveProgress=Math.min(REVIVE_SECONDS,(soul.reviveProgress||0)+dt);
       if(soul.reviveProgress>=REVIVE_SECONDS){
-        // Reviving starts clean, without any Prism slow carried from before death.
-        soul.prismSlowTimer=0;soul.prismSlowStacks=0;
         soul.hp=1;soul.invincible=2.5;soul.dashTime=0;soul.dashCooldown=0;
         soul.reviveProgress=0;soul.trail=[];
         notify('SOUL REVIVED — ONE HEART RESTORED!',3);
@@ -1825,7 +1823,8 @@
     }
     if(player.hp<=0){
       player.hp=0;
-      // Clear Prism light-field slow immediately when the survivor is downed.
+      // Clear all debuffs immediately when the survivor dies.
+      player.ghostTrapped=0;
       player.prismSlowTimer=0;
       player.prismSlowStacks=0;
       player.reviveProgress=0;
@@ -2284,12 +2283,6 @@
   }
   function updatePrismHazards(dt){
     for(const p of allPlayers()){
-      // A downed survivor must never retain or display the Prism slow debuff.
-      if(p.hp<=0){
-        p.prismSlowTimer=0;
-        p.prismSlowStacks=0;
-        continue;
-      }
       p.prismSlowTimer=Math.max(0,(p.prismSlowTimer||0)-dt);
       if(p.prismSlowTimer<=0)p.prismSlowStacks=0;
     }
@@ -3170,9 +3163,7 @@
       }
       const slowRemaining=Math.max(0,Number(person.prismSlowTimer)||0);
       const slowStacks=Math.min(5,Number(person.prismSlowStacks)||0);
-      // A downed survivor must not display the Prism slow ring, even if
-      // an older multiplayer snapshot still contains stale debuff values.
-      if(person.hp>0&&slowRemaining>.05&&slowStacks>0){
+      if(slowRemaining>.05&&slowStacks>0){
         // Circular countdown ring: the bright arc drains clockwise as the
         // five-second Prism slow debuff approaches expiration.
         const progress=Math.max(0,Math.min(1,slowRemaining/5));
