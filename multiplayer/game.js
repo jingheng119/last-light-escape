@@ -3457,7 +3457,7 @@ undefined
         ctx.save();
         ctx.translate(x+drift,y+bob);
         // Keep a faint bioluminescent outline while idle; bloom strongly only when the lamp is on.
-        halo(0,-2,jellyfishLit?43:22,jellyfishLit?'rgba(104,245,255,.48)':'rgba(104,210,220,.10)');
+        halo(0,-2,jellyfishLit?43:5,jellyfishLit?'rgba(104,245,255,.48)':'rgba(104,210,220,.025)');
         if(jellyfishLit)halo(0,-5,24,'rgba(178,255,255,.32)');
         // Delicate tentacles trail below the bell and sway independently.
         ctx.lineCap='round';
@@ -3494,7 +3494,7 @@ undefined
         bell.addColorStop(.42,'rgba(89,190,207,.48)');
         bell.addColorStop(1,'rgba(42,116,144,.34)');
         ctx.fillStyle=bell;
-        ctx.shadowColor='#70faff';ctx.shadowBlur=jellyfishLit?22+12*pulse:2;
+        ctx.shadowColor='#70faff';ctx.shadowBlur=jellyfishLit?22+12*pulse:0;
         ctx.fill();
         ctx.shadowBlur=0;
         ctx.strokeStyle=jellyfishLit?'rgba(232,255,255,1)':'rgba(160,202,207,.58)';ctx.lineWidth=1.15;ctx.stroke();
@@ -3507,12 +3507,12 @@ undefined
           ctx.quadraticCurveTo(ray*4,-5,ray*7,1);
           ctx.stroke();
         }
-        ctx.shadowColor='#ffaaa8';ctx.shadowBlur=jellyfishLit?12:1;
+        ctx.shadowColor='#ffaaa8';ctx.shadowBlur=jellyfishLit?12:0;
         ctx.fillStyle=jellyfishLit?'rgba(245,157,151,.82)':'rgba(190,130,128,.5)';
         ctx.beginPath();ctx.ellipse(0,-4,3.1,4.1,0,0,Math.PI*2);ctx.fill();
         ctx.shadowBlur=0;
         // Small bioluminescent point beneath the bell.
-        ctx.fillStyle='rgba(225,255,255,'+(jellyfishLit?(.55+.35*pulse):.2)+')';
+        ctx.fillStyle='rgba(225,255,255,'+(jellyfishLit?(.55+.35*pulse):.08)+')';
         ctx.beginPath();ctx.arc(0,2,1.35,0,Math.PI*2);ctx.fill();
         ctx.restore();
   
