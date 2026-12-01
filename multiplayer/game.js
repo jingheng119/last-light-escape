@@ -2719,12 +2719,39 @@
       ctx.fillStyle=echoAlly.rescued?'#93dfff':'#c4afff';ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fill();
       ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.fillText(echoAlly.rescued?'ECHO':'HELP',x,y-20);
     }
-    // Streetlight Monster is represented by a simple solid black dot.
+    // Streetlight Monster: a slender, animated lamp-creature with a
+    // bent arm, luminous head, and narrow feet, readable at maze scale.
     hollows.filter(h=>h.variant==='streetlight').forEach(streetlight=>{
       const x=streetlight.x*TILE,y=streetlight.y*TILE;
+      const sway=Math.sin(clock*2.2+(streetlight.x*3))*0.7;
+      const flicker=.88+Math.sin(clock*8+streetlight.y)*.12;
       ctx.save();
-      ctx.fillStyle='#000000';
-      ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fill();
+      ctx.translate(x,y);
+      ctx.rotate(sway*.025);
+      halo(-5,-12,22,'#bdeeff24');
+      // Three fine feet give the post a slightly creature-like stance.
+      ctx.strokeStyle='#263642';ctx.lineWidth=2.2;ctx.lineCap='round';
+      ctx.beginPath();
+      ctx.moveTo(-1,7);ctx.lineTo(-6,12);
+      ctx.moveTo(1,7);ctx.lineTo(6,12);
+      ctx.moveTo(0,8);ctx.lineTo(0,13);
+      ctx.stroke();
+      // Narrow steel stem and the hooked arm supporting the lamp.
+      ctx.strokeStyle='#526674';ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(0,9);ctx.lineTo(0,0);ctx.lineTo(1,-7);ctx.lineTo(-4,-11);ctx.stroke();
+      ctx.strokeStyle='#a4b8c4';ctx.lineWidth=1.1;
+      ctx.beginPath();ctx.moveTo(-1,8);ctx.lineTo(-1,0);ctx.lineTo(0,-7);ctx.lineTo(-5,-11);ctx.stroke();
+      // Hood and glass lens: a recognizable streetlamp silhouette.
+      ctx.fillStyle='#273744';
+      ctx.beginPath();ctx.moveTo(-11,-13);ctx.lineTo(-8,-17);ctx.lineTo(0,-17);ctx.lineTo(2,-14);ctx.lineTo(-2,-10);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='#8ba2b1';ctx.lineWidth=1.2;ctx.stroke();
+      ctx.fillStyle='rgba(191,239,255,'+(0.72*flicker)+')';
+      ctx.beginPath();ctx.moveTo(-9,-13);ctx.lineTo(-6,-16);ctx.lineTo(-1,-16);ctx.lineTo(-3,-12);ctx.closePath();ctx.fill();
+      ctx.fillStyle='rgba(235,251,255,'+(0.9*flicker)+')';
+      ctx.beginPath();ctx.ellipse(-5,-13.5,2.2,1.3,-.25,0,Math.PI*2);ctx.fill();
+      // Small dark collar and weighted foot anchor the silhouette.
+      ctx.fillStyle='#1d2a33';ctx.fillRect(-2.5,5,5,3);
+      ctx.fillStyle='#718896';ctx.fillRect(-4,11,8,2);
       ctx.restore();
     });
     for(const d of decoys){const x=d.x*TILE,y=d.y*TILE,rad=(d.age*50)%80;ctx.strokeStyle=`rgba(244,191,101,${Math.min(.7,d.life/5)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(x,y,Math.max(0,rad-24),0,Math.PI*2);ctx.stroke();diamond(x,y,7,'#ffd179');}
