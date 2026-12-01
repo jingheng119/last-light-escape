@@ -2280,8 +2280,24 @@
     });
   }
   function updatePrismHazards(dt){
+    for(const p of allPlayers()){
+      p.prismSlowTimer=Math.max(0,(p.prismSlowTimer||0)-dt);
+      if(p.prismSlowTimer<=0)p.prismSlowStacks=0;
+    }
     for(const field of prismFields){field.life-=dt;field.age=(field.age||0)+dt;}
     prismFields=prismFields.filter(field=>field.life>0);
+    // Each expanding field applies at most one stack to each survivor.
+    for(const field of prismFields){
+      if(!Array.isArray(field.hitSlots))field.hitSlots=[];
+      for(const p of allPlayers()){
+        if(p.hp<=0||p.disconnected||p.bondedOn||field.hitSlots.includes(p.slot))continue;
+        if(dist(p,field)<2.5&&clearLine(p,field)){
+          p.prismSlowStacks=Math.min(5,(p.prismSlowStacks||0)+1);
+          p.prismSlowTimer=5;
+          field.hitSlots.push(p.slot);
+        }
+      }
+    }
     prismShots=prismShots.filter(shot=>{
       shot.life-=dt;
       if(shot.life<=0)return false;
