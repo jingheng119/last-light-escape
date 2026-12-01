@@ -4143,7 +4143,7 @@ undefined
       hollows:hollows.map(h=>({x:h.x,y:h.y,angle:h.angle,variant:h.variant,
         mode:h.mode,stunned:h.stunned,wobble:h.wobble,dashTime:h.dashTime,
         streetPhase:h.streetPhase,streetTimer:h.streetTimer,streetlightLightOn:h.streetlightLightOn,lightRadius:h.lightRadius,
-        lightSegments:h.lightSegments,lightRecalc:h.lightRecalc,streetTargetSlot:h.streetTargetSlot,prismWobble:h.prismWobble})),
+        lightSegments:h.lightSegments,lightRecalc:h.lightRecalc,streetTargetSlot:h.streetTargetSlot,streetShadowLife:h.streetShadowLife,prismWobble:h.prismWobble})),
       streetlightShadows,prismShots,prismFields,
       decoys,skillWaves,survivor,technician,
       overlay:{title:ui.title.textContent,text:ui.text.textContent}
