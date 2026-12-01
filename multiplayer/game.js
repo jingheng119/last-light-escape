@@ -478,6 +478,14 @@
       const open=dirs.filter(([dx,dy])=>grid[y+dy][x+dx]===0).length;
       if(open>=2&&rand()<.45)carve(x,y);
     }
+    // Even-height maps leave an extra inner row below the final odd-row
+    // maze passages. Extend each existing passage into that row so it is
+    // playable instead of appearing as an unnecessary solid wall strip.
+    if(ROWS%2===0){
+      for(let x=1;x<COLS-1;x++){
+        if(grid[ROWS-3][x]===0)carve(x,ROWS-2);
+      }
+    }
     // Remove only one-tile isolated pillars inside walkable rooms. Long wall
     // structures and maze branches remain intact.
     for(let pass=0;pass<2;pass++){
