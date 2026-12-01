@@ -2435,10 +2435,14 @@
     h.prismWobble=(h.prismWobble||0)+dt*2.1;
     h.prismCooldown=Math.max(0,(h.prismCooldown||0)-dt);
 
-    // Prism detects eligible survivors globally, but never pursues them.
-    const target=allPlayers().filter(p=>p&&p.hp>0&&!p.disconnected&&
-      !p.bondedOn&&!(p.invisibleTime>0)&&!(p.phaseEchoTime>0))
-      .sort((a,b)=>dist(h,a)-dist(h,b))[0]||null;
+    // Prism selects a random eligible survivor for each burst, with no
+    // preference for the host or the nearest player. Keep that target fixed
+    // for all five shots so a burst does not jump between survivors.
+    const eligibleTargets=allPlayers().filter(p=>p&&p.hp>0&&!p.disconnected&&
+      !p.bondedOn&&!(p.invisibleTime>0)&&!(p.phaseEchoTime>0));
+    let target=h.prismBurstRemaining>0
+      ?eligibleTargets.find(p=>p.slot===h.prismTargetSlot)||null
+      :null;
 
     // Roam independently of survivors, choosing distant reachable areas
     // so Prism steadily traverses the map instead of repeatedly changing
@@ -2475,11 +2479,17 @@
     // Fire the existing five-shot burst at detected survivors without moving
     // toward them. Projectiles retain their wall-phasing behaviour.
     if(h.prismBurstRemaining>0){
-      if(!target)return;
+      if(!target){
+        h.prismBurstRemaining=0;
+        h.prismTargetSlot=null;
+        return;
+      }
       h.prismBurstTimer-=dt;
       if(h.prismBurstTimer>0)return;
     }else{
-      if(!target||h.prismCooldown>0)return;
+      if(!eligibleTargets.length||h.prismCooldown>0)return;
+      target=eligibleTargets[Math.floor(rand()*eligibleTargets.length)];
+      h.prismTargetSlot=target.slot;
       h.prismBurstRemaining=5;
       h.prismBurstTimer=0;
     }
