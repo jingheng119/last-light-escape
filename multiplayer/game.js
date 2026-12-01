@@ -3333,7 +3333,7 @@
       // Crisp perimeter separates the filled field from the floor.
       ctx.beginPath();
       ctx.arc(0,0,radius*.985,0,Math.PI*2);
-      ctx.strokeStyle='rgba(255,255,255,.72)';
+      ctx.strokeStyle='rgba(20,27,36,.68)';
       ctx.lineWidth=2;
       ctx.shadowColor='#a5f2ff';
       ctx.shadowBlur=7;
