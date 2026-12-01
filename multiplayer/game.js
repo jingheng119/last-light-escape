@@ -3447,6 +3447,7 @@ undefined
     activeStreetlights.forEach((monster,index)=>{
         const x=monster.x*TILE,y=monster.y*TILE;
         const phase=clock*3.2+index*.81;
+        const jellyfishLit=monster.streetlightLightOn===true;
         const pulse=.5+.5*Math.sin(phase);
         const bob=Math.sin(clock*2.4+index*.73)*2;
         const drift=Math.sin(clock*1.35+index*1.9)*1.2;
@@ -3455,8 +3456,9 @@ undefined
         const sway=Math.sin(clock*2.7+index)*2.4;
         ctx.save();
         ctx.translate(x+drift,y+bob);
-        halo(0,-2,43,'rgba(104,245,255,.48)');
-      halo(0,-5,24,'rgba(178,255,255,.32)');
+        // Keep a faint bioluminescent outline while idle; bloom strongly only when the lamp is on.
+        halo(0,-2,jellyfishLit?43:22,jellyfishLit?'rgba(104,245,255,.48)':'rgba(104,210,220,.10)');
+        if(jellyfishLit)halo(0,-5,24,'rgba(178,255,255,.32)');
         // Delicate tentacles trail below the bell and sway independently.
         ctx.lineCap='round';
         for(let t=0;t<7;t++){
@@ -3466,7 +3468,7 @@ undefined
           ctx.beginPath();
           ctx.moveTo(side*5,5);
           ctx.bezierCurveTo(side*8+wave,12,side*5-wave,length*.72,side*8+sway+wave,length);
-          ctx.strokeStyle=t%2===0?'rgba(137,230,237,.76)':'rgba(194,244,246,.58)';
+          ctx.strokeStyle=jellyfishLit?(t%2===0?'rgba(137,230,237,.76)':'rgba(194,244,246,.58)'):(t%2===0?'rgba(137,190,196,.42)':'rgba(164,207,210,.34)');
           ctx.lineWidth=t===3?1.65:1.05;
           ctx.stroke();
         }
@@ -3476,7 +3478,7 @@ undefined
           ctx.beginPath();
           ctx.moveTo(side*2.2,4);
           ctx.quadraticCurveTo(side*3.5+Math.sin(phase+arm)*2,11,side*2.8+Math.sin(phase*.8+arm)*2,16);
-          ctx.strokeStyle='rgba(207,250,249,.8)';
+          ctx.strokeStyle=jellyfishLit?'rgba(207,250,249,.8)':'rgba(164,204,207,.4)';
           ctx.lineWidth=1.45;
           ctx.stroke();
         }
@@ -3492,25 +3494,25 @@ undefined
         bell.addColorStop(.42,'rgba(89,190,207,.48)');
         bell.addColorStop(1,'rgba(42,116,144,.34)');
         ctx.fillStyle=bell;
-        ctx.shadowColor='#70faff';ctx.shadowBlur=22+12*pulse;
+        ctx.shadowColor='#70faff';ctx.shadowBlur=jellyfishLit?22+12*pulse:2;
         ctx.fill();
         ctx.shadowBlur=0;
-        ctx.strokeStyle='rgba(232,255,255,1)';ctx.lineWidth=1.15;ctx.stroke();
+        ctx.strokeStyle=jellyfishLit?'rgba(232,255,255,1)':'rgba(160,202,207,.58)';ctx.lineWidth=1.15;ctx.stroke();
         // Radial canals and a warm central organ give the bell a living,
         // recognisably jellyfish-like structure rather than a generic wisp.
-        ctx.strokeStyle='rgba(218,255,255,.62)';ctx.lineWidth=.8;
+        ctx.strokeStyle=jellyfishLit?'rgba(218,255,255,.62)':'rgba(147,190,195,.32)';ctx.lineWidth=.8;
         for(let ray=-2;ray<=2;ray++){
           ctx.beginPath();
           ctx.moveTo(0,-bellHeight+1);
           ctx.quadraticCurveTo(ray*4,-5,ray*7,1);
           ctx.stroke();
         }
-        ctx.shadowColor='#ffaaa8';ctx.shadowBlur=12;
-        ctx.fillStyle='rgba(245,157,151,.82)';
+        ctx.shadowColor='#ffaaa8';ctx.shadowBlur=jellyfishLit?12:1;
+        ctx.fillStyle=jellyfishLit?'rgba(245,157,151,.82)':'rgba(190,130,128,.5)';
         ctx.beginPath();ctx.ellipse(0,-4,3.1,4.1,0,0,Math.PI*2);ctx.fill();
         ctx.shadowBlur=0;
         // Small bioluminescent point beneath the bell.
-        ctx.fillStyle='rgba(225,255,255,'+(.55+.35*pulse)+')';
+        ctx.fillStyle='rgba(225,255,255,'+(jellyfishLit?(.55+.35*pulse):.2)+')';
         ctx.beginPath();ctx.arc(0,2,1.35,0,Math.PI*2);ctx.fill();
         ctx.restore();
   
