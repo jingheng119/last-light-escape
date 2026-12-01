@@ -2315,8 +2315,10 @@
   function updatePrismEnemy(h,dt){
     h.prismWobble=(h.prismWobble||0)+dt*2.1;
     h.prismCooldown=Math.max(0,(h.prismCooldown||0)-dt);
-    const target=allPlayers().filter(p=>p.hp>0&&!p.disconnected&&!p.bondedOn&&!(p.invisibleTime>0)&&!(p.phaseEchoTime>0))
-      .sort((a,b)=>dist(h,a)-dist(h,b))[0];
+    // Prism detects every active survivor globally, including invisible,
+    // phase-echo and bonded players; walls never interrupt its pursuit.
+    const target=allPlayers().filter(p=>p&&p.hp>0&&!p.disconnected)
+      .sort((a,b)=>dist(h,a)-dist(h,b))[0]||null;
 
     // The Prism phases through walls while roaming and pursuing survivors.
     if(target){
