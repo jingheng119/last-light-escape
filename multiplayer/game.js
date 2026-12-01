@@ -3342,7 +3342,7 @@ undefined
   }
   function streetlightVisibilityPolygon(originX,originY,radius){
     const points=[];
-    const rays=72,step=.16;
+    const rays=36,step=.32;
     for(let i=0;i<rays;i++){
       const angle=i*Math.PI*2/rays,dx=Math.cos(angle),dy=Math.sin(angle);
       let distance=0;
@@ -3433,7 +3433,18 @@ undefined
     }
   }
   function drawStreetlightEffects(){
-    for(const monster of hollows.filter(h=>h.variant==='streetlight')){
+    const activeStreetlights=hollows.filter(h=>h.variant==='streetlight');
+    // Build the walkable-floor clip once per frame, not once per lamp.
+    // Stage 4 has 15 Streetlights, so repeating this full-grid path for each
+    // illuminated monster was needlessly expensive.
+    let floorClipPath=null;
+    if(activeStreetlights.some(monster=>monster.streetlightLightOn===true&&monster.streetPhase!=='warning')){
+      floorClipPath=new Path2D();
+      for(let gy=0;gy<ROWS;gy++)for(let gx=0;gx<COLS;gx++){
+        if(grid[gy][gx]===0)floorClipPath.rect(gx*TILE,gy*TILE,TILE,TILE);
+      }
+    }
+    activeStreetlights.forEach((monster,index)=>{
         const x=monster.x*TILE,y=monster.y*TILE;
         const phase=clock*3.2+index*.81;
         const pulse=.5+.5*Math.sin(phase);
@@ -3528,11 +3539,7 @@ undefined
       // Clip the full beam width (including its glow and square caps) to the
       // floor-tile union so no light can spill through or beyond a wall.
       ctx.save();
-      ctx.beginPath();
-      for(let gy=0;gy<ROWS;gy++)for(let gx=0;gx<COLS;gx++){
-        if(grid[gy][gx]===0)ctx.rect(gx*TILE,gy*TILE,TILE,TILE);
-      }
-      ctx.clip();
+      if(floorClipPath)ctx.clip(floorClipPath);
       // Activated mirrors emit beams only during the sustained shine.
       for(const segment of (monster.streetPhase==='shine'?(monster.lightSegments||[]):[])){
         const ax=segment.a.x*TILE,ay=segment.a.y*TILE;
@@ -3556,7 +3563,7 @@ undefined
       }
       ctx.restore();
       ctx.restore();
-    }
+    });
     for(const streetlightShadow of streetlightShadows){
       const x=streetlightShadow.x*TILE,y=streetlightShadow.y*TILE;
       const facing=streetlightShadow.facing||{x:0,y:-1};
