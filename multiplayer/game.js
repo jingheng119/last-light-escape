@@ -2314,11 +2314,14 @@
   }
   function updatePrismEnemy(h,dt){
     h.prismWobble=(h.prismWobble||0)+dt*2.1;
-    // Prism is a roaming environmental enemy like the Streetlight.
-    // It does not detect, chase, target, or attack survivors.
-    h.prismCooldown=0;
-    h.prismBurstRemaining=0;
-    h.prismBurstTimer=0;
+    h.prismCooldown=Math.max(0,(h.prismCooldown||0)-dt);
+
+    // Prism detects eligible survivors globally, but never pursues them.
+    const target=allPlayers().filter(p=>p&&p.hp>0&&!p.disconnected&&
+      !p.bondedOn&&!(p.invisibleTime>0)&&!(p.phaseEchoTime>0))
+      .sort((a,b)=>dist(h,a)-dist(h,b))[0]||null;
+
+    // Keep roaming independently of player positions, like the Streetlight.
     h.mode='patrol';
     h.target=null;
     h.prismPatrolTimer=(h.prismPatrolTimer||0)-dt;
@@ -2342,6 +2345,27 @@
       const step=Math.min(h.speed*.65*dt,distance);
       h.x+=Math.cos(h.angle)*step;
       h.y+=Math.sin(h.angle)*step;
+    }
+
+    // Fire the existing five-shot burst at detected survivors without moving
+    // toward them. Projectiles retain their wall-phasing behaviour.
+    if(h.prismBurstRemaining>0){
+      if(!target)return;
+      h.prismBurstTimer-=dt;
+      if(h.prismBurstTimer>0)return;
+    }else{
+      if(!target||h.prismCooldown>0)return;
+      h.prismBurstRemaining=5;
+      h.prismBurstTimer=0;
+    }
+    const angle=Math.atan2(target.y-h.y,target.x-h.x);
+    prismShots.push({x:h.x+Math.cos(angle)*.25,y:h.y+Math.sin(angle)*.25,
+      tx:target.x,ty:target.y,speed:9.5,life:Math.max(1.8,dist(h,target)/9.5+.5),angle});
+    h.prismBurstRemaining--;
+    if(h.prismBurstRemaining>0){
+      h.prismBurstTimer=.5;
+    }else{
+      h.prismCooldown=20;
     }
   }
   function updateHollows(dt){
