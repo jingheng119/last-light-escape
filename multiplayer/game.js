@@ -2983,19 +2983,68 @@
       ctx.fillStyle=echoAlly.rescued?'#93dfff':'#c4afff';ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fill();
       ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.fillText(echoAlly.rescued?'ECHO':'HELP',x,y-20);
     }
-    // The Prism: a suspended angular emitter, distinct from the flowing Wisp.
+    // The Prism: a symmetrical orbital crystal with a luminous spherical core.
     hollows.filter(h=>h.variant==='prism').forEach((prism,index)=>{
-      const x=prism.x*TILE,y=prism.y*TILE,bob=Math.sin(clock*2.2+(prism.prismWobble||index))*2.4;
-      ctx.save();ctx.translate(x,y+bob);ctx.rotate((prism.angle||0)+Math.PI/4);
-      halo(0,0,31,'rgba(109,218,236,.22)');
-      ctx.strokeStyle='rgba(132,222,235,.68)';ctx.lineWidth=1.5;
-      ctx.beginPath();ctx.arc(0,0,17,clock*.55,clock*.55+Math.PI*1.55);ctx.stroke();
-      ctx.rotate(-clock*.38);
-      ctx.fillStyle='#244c5a';ctx.strokeStyle='#9be9f0';ctx.lineWidth=1.8;
-      ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(11,-5);ctx.lineTo(9,9);ctx.lineTo(0,15);ctx.lineTo(-9,9);ctx.lineTo(-11,-5);ctx.closePath();ctx.fill();ctx.stroke();
-      ctx.shadowColor='#b9faff';ctx.shadowBlur=13;
-      ctx.fillStyle='#d9ffff';ctx.beginPath();ctx.arc(0,0,4.2,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
-      ctx.fillStyle='#8feaf0';ctx.beginPath();ctx.moveTo(0,-21);ctx.lineTo(3,-15);ctx.lineTo(0,-11);ctx.lineTo(-3,-15);ctx.closePath();ctx.fill();
+      const x=prism.x*TILE,y=prism.y*TILE;
+      const bob=Math.sin(clock*2.2+(prism.prismWobble||index))*2.2;
+      const rotation=clock*.48+(prism.prismWobble||index)*.12;
+      ctx.save();
+      ctx.translate(x,y+bob);
+      halo(0,0,34,'rgba(91,218,255,.20)');
+
+      // Two fine orbital bands establish a complete, balanced spherical silhouette.
+      ctx.save();
+      ctx.rotate(rotation);
+      ctx.strokeStyle='rgba(115,224,255,.52)';
+      ctx.lineWidth=1.25;
+      ctx.beginPath();ctx.ellipse(0,0,19,10,0,0,Math.PI*2);ctx.stroke();
+      ctx.rotate(Math.PI/2.7);
+      ctx.strokeStyle='rgba(151,239,255,.38)';
+      ctx.beginPath();ctx.ellipse(0,0,19,10,0,0,Math.PI*2);ctx.stroke();
+      ctx.restore();
+
+      // Eight identical crystal segments orbit in two balanced, offset rings.
+      for(let ring=0;ring<2;ring++){
+        for(let i=0;i<4;i++){
+          const angle=rotation+i*Math.PI/2+ring*Math.PI/4;
+          const px=Math.cos(angle)*(ring?15:17);
+          const py=Math.sin(angle)*(ring?8:10);
+          const size=ring?5.1:5.8;
+          ctx.save();
+          ctx.translate(px,py);
+          ctx.rotate(angle);
+          ctx.shadowColor='#8cefff';ctx.shadowBlur=ring?7:9;
+          ctx.fillStyle=ring?'rgba(83,183,220,.92)':'rgba(113,219,246,.96)';
+          ctx.strokeStyle='rgba(218,251,255,.92)';ctx.lineWidth=1;
+          ctx.beginPath();
+          ctx.moveTo(0,-size*1.45);
+          ctx.lineTo(size*.66,-size*.25);
+          ctx.lineTo(size*.48,size*.9);
+          ctx.lineTo(0,size*1.35);
+          ctx.lineTo(-size*.48,size*.9);
+          ctx.lineTo(-size*.66,-size*.25);
+          ctx.closePath();ctx.fill();ctx.stroke();
+          ctx.shadowBlur=0;
+          ctx.fillStyle='rgba(231,255,255,.58)';
+          ctx.beginPath();ctx.moveTo(0,-size*1.2);ctx.lineTo(size*.18,0);ctx.lineTo(0,size*.65);ctx.closePath();ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // The central orb stays round and glassy, with a bright inner core.
+      ctx.shadowColor='#8cefff';ctx.shadowBlur=19;
+      const core=ctx.createRadialGradient(-3,-4,1,0,0,11);
+      core.addColorStop(0,'#ffffff');
+      core.addColorStop(.28,'#d8ffff');
+      core.addColorStop(.68,'#62dff8');
+      core.addColorStop(1,'#176b9a');
+      ctx.fillStyle=core;
+      ctx.beginPath();ctx.arc(0,0,10.5,0,Math.PI*2);ctx.fill();
+      ctx.shadowBlur=0;
+      ctx.strokeStyle='rgba(225,252,255,.9)';ctx.lineWidth=1;
+      ctx.beginPath();ctx.arc(0,0,10.5,0,Math.PI*2);ctx.stroke();
+      ctx.fillStyle='rgba(255,255,255,.82)';
+      ctx.beginPath();ctx.ellipse(-3.2,-4.1,2.5,1.35,-.55,0,Math.PI*2);ctx.fill();
       ctx.restore();
     });
     for(const d of decoys){const x=d.x*TILE,y=d.y*TILE,rad=(d.age*50)%80;ctx.strokeStyle=`rgba(244,191,101,${Math.min(.7,d.life/5)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(x,y,Math.max(0,rad-24),0,Math.PI*2);ctx.stroke();diamond(x,y,7,'#ffd179');}
@@ -3471,9 +3520,21 @@ undefined
     for(const shot of prismShots){
       const x=shot.x*TILE,y=shot.y*TILE;
       ctx.save();ctx.translate(x,y);ctx.rotate(shot.angle||0);
-      ctx.shadowColor='#a8faff';ctx.shadowBlur=17;
-      ctx.fillStyle='rgba(183,250,255,.34)';ctx.beginPath();ctx.ellipse(0,0,13,5,0,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle='#e8ffff';ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(-5,-4);ctx.lineTo(-2,0);ctx.lineTo(-5,4);ctx.closePath();ctx.fill();
+      // A detached orbital shard: pointed, faceted and bright at its leading tip.
+      ctx.shadowColor='#83efff';ctx.shadowBlur=15;
+      ctx.fillStyle='rgba(76,196,235,.20)';
+      ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(-11,-5.2);ctx.lineTo(-6,0);ctx.lineTo(-11,5.2);ctx.closePath();ctx.fill();
+      ctx.fillStyle='#b8f8ff';ctx.strokeStyle='rgba(239,255,255,.95)';ctx.lineWidth=1;
+      ctx.beginPath();
+      ctx.moveTo(15,0);ctx.lineTo(2,-4.2);ctx.lineTo(-10,-3.1);
+      ctx.lineTo(-6,0);ctx.lineTo(-10,3.1);ctx.lineTo(2,4.2);
+      ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.shadowBlur=0;
+      // A narrow luminous facet and a short tapered wake imply fast rotation.
+      ctx.fillStyle='rgba(255,255,255,.88)';
+      ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(1,-1.2);ctx.lineTo(-6,0);ctx.closePath();ctx.fill();
+      ctx.fillStyle='rgba(105,231,255,.52)';
+      ctx.beginPath();ctx.moveTo(-9,-2);ctx.lineTo(-22,-4);ctx.lineTo(-17,0);ctx.lineTo(-22,4);ctx.lineTo(-9,2);ctx.closePath();ctx.fill();
       ctx.restore();
     }
   }
