@@ -3315,6 +3315,21 @@
       }
       ctx.restore();
 
+      // Darken only the part of the expanding field that lies over walls.
+      // The floor portion keeps its normal pale crystalline brightness.
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0,0,radius*.985,0,Math.PI*2);
+      ctx.clip();
+      ctx.beginPath();
+      for(let gy=0;gy<ROWS;gy++)for(let gx=0;gx<COLS;gx++){
+        if(grid[gy][gx]!==0)ctx.rect(gx*TILE-x,gy*TILE-y,TILE,TILE);
+      }
+      ctx.clip();
+      ctx.fillStyle='rgba(8,13,22,.38)';
+      ctx.fillRect(-radius,-radius,radius*2,radius*2);
+      ctx.restore();
+
       // Crisp perimeter separates the filled field from the floor.
       ctx.beginPath();
       ctx.arc(0,0,radius*.985,0,Math.PI*2);
