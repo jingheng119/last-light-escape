@@ -3170,7 +3170,9 @@
       }
       const slowRemaining=Math.max(0,Number(person.prismSlowTimer)||0);
       const slowStacks=Math.min(5,Number(person.prismSlowStacks)||0);
-      if(slowRemaining>.05&&slowStacks>0){
+      // A downed survivor must not display the Prism slow ring, even if
+      // an older multiplayer snapshot still contains stale debuff values.
+      if(person.hp>0&&slowRemaining>.05&&slowStacks>0){
         // Circular countdown ring: the bright arc drains clockwise as the
         // five-second Prism slow debuff approaches expiration.
         const progress=Math.max(0,Math.min(1,slowRemaining/5));
