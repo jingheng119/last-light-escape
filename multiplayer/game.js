@@ -3261,16 +3261,16 @@
       const pulse=.5+.5*Math.sin(age*5.5);
       ctx.save();
       ctx.translate(x,y);
-      ctx.globalAlpha=.94*fade;
+      ctx.globalAlpha=.78*fade;
 
       // Fill the complete circular footprint with a clearly visible pale
       // crystalline surface. The field should read as a covered disc, not rings.
       const fill=ctx.createRadialGradient(-radius*.18,-radius*.2,radius*.04,0,0,radius);
-      fill.addColorStop(0,'rgba(255,255,255,.88)');
-      fill.addColorStop(.38,'rgba(239,252,255,.80)');
-      fill.addColorStop(.72,'rgba(211,242,255,.69)');
-      fill.addColorStop(.94,'rgba(190,229,255,.58)');
-      fill.addColorStop(1,'rgba(177,222,255,.48)');
+      fill.addColorStop(0,'rgba(255,255,255,.43)');
+      fill.addColorStop(.38,'rgba(239,252,255,.36)');
+      fill.addColorStop(.72,'rgba(211,242,255,.30)');
+      fill.addColorStop(.94,'rgba(190,229,255,.25)');
+      fill.addColorStop(1,'rgba(177,222,255,.20)');
       ctx.fillStyle=fill;
       ctx.beginPath();
       ctx.arc(0,0,radius,0,Math.PI*2);
@@ -3278,7 +3278,7 @@
 
       // A soft inner wash keeps the filled area luminous and continuous.
       const wash=ctx.createRadialGradient(0,0,radius*.12,0,0,radius*.82);
-      wash.addColorStop(0,'rgba(255,255,255,.25)');
+      wash.addColorStop(0,'rgba(255,255,255,.12)');
       wash.addColorStop(1,'rgba(224,249,255,0)');
       ctx.fillStyle=wash;
       ctx.beginPath();
@@ -3299,7 +3299,7 @@
         ctx.beginPath();
         ctx.moveTo(-dx,-dy);
         ctx.lineTo(dx,dy);
-        ctx.strokeStyle=n%2===0?'rgba(255,255,255,.58)':'rgba(133,195,220,.30)';
+        ctx.strokeStyle=n%2===0?'rgba(255,255,255,.34)':'rgba(133,195,220,.22)';
         ctx.lineWidth=n===0||n===2?1.5:1.1;
         ctx.shadowColor='#ffffff';
         ctx.shadowBlur=4;
@@ -3308,7 +3308,7 @@
       for(const scale of [.34,.64]){
         ctx.beginPath();
         ctx.arc(0,0,radius*scale,0,Math.PI*2);
-        ctx.strokeStyle='rgba(255,255,255,.42)';
+        ctx.strokeStyle='rgba(255,255,255,.25)';
         ctx.lineWidth=1;
         ctx.shadowBlur=3;
         ctx.stroke();
@@ -3318,16 +3318,16 @@
       // Crisp perimeter separates the filled field from the floor.
       ctx.beginPath();
       ctx.arc(0,0,radius*.985,0,Math.PI*2);
-      ctx.strokeStyle='rgba(190,246,255,.98)';
+      ctx.strokeStyle='rgba(190,246,255,.72)';
       ctx.lineWidth=2;
       ctx.shadowColor='#a5f2ff';
-      ctx.shadowBlur=13;
+      ctx.shadowBlur=7;
       ctx.stroke();
 
       // A restrained luminous centre marks the impact point.
       ctx.shadowColor='#ffffff';
-      ctx.shadowBlur=12+8*pulse;
-      ctx.fillStyle='rgba(255,255,255,.96)';
+      ctx.shadowBlur=7+4*pulse;
+      ctx.fillStyle='rgba(255,255,255,.72)';
       ctx.beginPath();
       ctx.arc(0,0,3.2+1.1*pulse,0,Math.PI*2);
       ctx.fill();
