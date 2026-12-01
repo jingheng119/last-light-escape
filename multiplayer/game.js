@@ -3132,19 +3132,27 @@
         // The sustained lamp pool is clipped against walls.
         drawStreetlightPool(monster.x,monster.y,monster.lightRadius||7,1);
       }
+      // Reflected beams must remain entirely inside walkable floor.
+      // Clip the full beam width (including its glow and square caps) to the
+      // floor-tile union so no light can spill through or beyond a wall.
+      ctx.save();
+      ctx.beginPath();
+      for(let gy=0;gy<ROWS;gy++)for(let gx=0;gx<COLS;gx++){
+        if(grid[gy][gx]===0)ctx.rect(gx*TILE,gy*TILE,TILE,TILE);
+      }
+      ctx.clip();
       // Activated mirrors emit beams only during the sustained shine.
       for(const segment of (monster.streetPhase==='shine'?(monster.lightSegments||[]):[])){
         const ax=segment.a.x*TILE,ay=segment.a.y*TILE;
         const bx=segment.b.x*TILE,by=segment.b.y*TILE;
-        const dx=bx-ax,dy=by-ay,length=Math.hypot(dx,dy)||1;
         const beamWidth=TILE*(segment.halfWidth??1.15)*2;
         const glow=ctx.createLinearGradient(ax,ay,bx,by);
         glow.addColorStop(0,'rgba(241,249,255,.04)');
         glow.addColorStop(.18,'rgba(241,249,255,.18)');
         glow.addColorStop(.82,'rgba(241,249,255,.18)');
         glow.addColorStop(1,'rgba(241,249,255,.04)');
-        // Square caps keep beam ends straight; their overlap fills the
-        // corners where reflected segments meet at tile centres.
+        // Square caps still join cleanly at mirror centres; wall clipping
+        // trims their full width exactly at the walkable-floor boundary.
         ctx.strokeStyle=glow;
         ctx.lineWidth=beamWidth;
         ctx.lineCap='square';
@@ -3154,6 +3162,7 @@
         ctx.lineTo(bx,by);
         ctx.stroke();
       }
+      ctx.restore();
       ctx.restore();
     }
     for(const streetlightShadow of streetlightShadows){
