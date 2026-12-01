@@ -3408,70 +3408,69 @@ undefined
     ctx.restore();
   }
   function drawPrismEnemy(){
-    // The Prism: a symmetrical orbital crystal with a luminous spherical core.
+    // Prism is now a restrained floating orb: a dark spherical shell,
+    // one fine orbital band, and a small concentrated energy eye.
     hollows.filter(h=>h.variant==='prism').forEach((prism,index)=>{
       const x=prism.x*TILE,y=prism.y*TILE;
-      const bob=Math.sin(clock*2.2+(prism.prismWobble||index))*2.2;
-      const rotation=clock*.48+(prism.prismWobble||index)*.12;
+      const phase=clock*1.8+(prism.prismWobble||index);
+      const bob=Math.sin(phase)*2;
+      const ringRotation=clock*.42+(prism.prismWobble||index)*.08;
+      const corePulse=.5+.5*Math.sin(clock*2.4+(prism.prismWobble||index));
       ctx.save();
       ctx.translate(x,y+bob);
-      // Keep the Prism's silhouette, but remove its environmental light emission.
 
-      // Two fine orbital bands establish a complete, balanced spherical silhouette.
+      // A single narrow orbit gives the orb a distinct floating silhouette.
       ctx.save();
-      ctx.rotate(rotation);
+      ctx.rotate(ringRotation);
       ctx.shadowBlur=0;
-      ctx.strokeStyle='rgba(126,177,190,.22)';
-      ctx.lineWidth=1.6;
-      ctx.beginPath();ctx.ellipse(0,0,19,10,0,0,Math.PI*2);ctx.stroke();
-      ctx.rotate(Math.PI/2.7);
-      ctx.strokeStyle='rgba(126,177,190,.16)';
-      ctx.beginPath();ctx.ellipse(0,0,19,10,0,0,Math.PI*2);ctx.stroke();
-      ctx.shadowBlur=0;
+      ctx.strokeStyle='rgba(113,163,174,.34)';
+      ctx.lineWidth=1.35;
+      ctx.beginPath();
+      ctx.ellipse(0,0,20,7.8,0,0,Math.PI*2);
+      ctx.stroke();
       ctx.restore();
 
-      // Eight identical crystal segments orbit in two balanced, offset rings.
-      for(let ring=0;ring<2;ring++){
-        for(let i=0;i<4;i++){
-          const angle=rotation+i*Math.PI/2+ring*Math.PI/4;
-          const px=Math.cos(angle)*(ring?15:17);
-          const py=Math.sin(angle)*(ring?8:10);
-          const size=ring?5.1:5.8;
-          ctx.save();
-          ctx.translate(px,py);
-          ctx.rotate(angle);
-          ctx.shadowBlur=0;
-          ctx.fillStyle=ring?'rgba(43,91,111,.9)':'rgba(62,119,139,.92)';
-          ctx.strokeStyle='rgba(151,190,199,.55)';ctx.lineWidth=1;
-          ctx.beginPath();
-          ctx.moveTo(0,-size*1.45);
-          ctx.lineTo(size*.66,-size*.25);
-          ctx.lineTo(size*.48,size*.9);
-          ctx.lineTo(0,size*1.35);
-          ctx.lineTo(-size*.48,size*.9);
-          ctx.lineTo(-size*.66,-size*.25);
-          ctx.closePath();ctx.fill();ctx.stroke();
-          ctx.shadowBlur=0;
-          ctx.fillStyle='rgba(185,215,220,.12)';
-          ctx.beginPath();ctx.moveTo(0,-size*1.2);ctx.lineTo(size*.18,0);ctx.lineTo(0,size*.65);ctx.closePath();ctx.fill();
-          ctx.restore();
-        }
-      }
+      // Smooth, nearly black shell with a restrained cool edge.
+      ctx.shadowBlur=0;
+      const shell=ctx.createRadialGradient(-4.5,-5.5,1.2,0,0,15);
+      shell.addColorStop(0,'#40515a');
+      shell.addColorStop(.38,'#202e36');
+      shell.addColorStop(.78,'#101a21');
+      shell.addColorStop(1,'#080f15');
+      ctx.fillStyle=shell;
+      ctx.beginPath();
+      ctx.arc(0,0,13.2,0,Math.PI*2);
+      ctx.fill();
+      ctx.strokeStyle='rgba(137,174,183,.48)';
+      ctx.lineWidth=1;
+      ctx.stroke();
 
-      // The central orb stays round and glassy, with a bright inner core.
-      ctx.shadowBlur=0;
-      const core=ctx.createRadialGradient(-3,-4,1,0,0,11);
-      core.addColorStop(0,'#a9cbd2');
-      core.addColorStop(.28,'#789eaa');
-      core.addColorStop(.68,'#426f82');
-      core.addColorStop(1,'#173746');
+      // Recessed aperture and small cyan-white energy core.
+      ctx.fillStyle='#071117';
+      ctx.beginPath();
+      ctx.arc(0,0,5.7,0,Math.PI*2);
+      ctx.fill();
+      ctx.strokeStyle='rgba(119,177,188,.48)';
+      ctx.lineWidth=.8;
+      ctx.stroke();
+
+      const core=ctx.createRadialGradient(-.8,-1,0,0,0,3.7);
+      core.addColorStop(0,'#f0ffff');
+      core.addColorStop(.38,'#a8dce1');
+      core.addColorStop(.78,'#5795a2');
+      core.addColorStop(1,'rgba(49,103,117,.75)');
+      ctx.globalAlpha=.82+corePulse*.12;
       ctx.fillStyle=core;
-      ctx.beginPath();ctx.arc(0,0,10.5,0,Math.PI*2);ctx.fill();
-      ctx.shadowBlur=0;
-      ctx.strokeStyle='rgba(160,197,205,.55)';ctx.lineWidth=1;
-      ctx.beginPath();ctx.arc(0,0,10.5,0,Math.PI*2);ctx.stroke();
-      ctx.fillStyle='rgba(220,238,240,.22)';
-      ctx.beginPath();ctx.ellipse(-3.2,-4.1,2.5,1.35,-.55,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();
+      ctx.arc(0,0,3.7,0,Math.PI*2);
+      ctx.fill();
+      ctx.globalAlpha=1;
+
+      // Small shell highlight; no broad bloom or environmental light.
+      ctx.fillStyle='rgba(204,226,230,.22)';
+      ctx.beginPath();
+      ctx.ellipse(-4.4,-6.1,2.8,1.15,-.62,0,Math.PI*2);
+      ctx.fill();
       ctx.restore();
     });
   }
