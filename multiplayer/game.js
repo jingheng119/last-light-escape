@@ -3313,96 +3313,47 @@ undefined
     for(const field of prismFields){
       const x=field.x*TILE,y=field.y*TILE;
       const age=field.age||0;
-      const expansion=Math.min(1,age/.38);
-      const radius=(.18+2.32*(1-Math.pow(1-expansion,2)))*TILE;
-      const fade=Math.min(1,field.life/.55);
-      const pulse=.5+.5*Math.sin(age*5.5);
+      // One smooth wave expands from the impact point to the field boundary.
+      const spread=Math.min(1,age/.82);
+      const eased=1-Math.pow(1-spread,2);
+      const radius=(.08+2.42*eased)*TILE;
+      const fade=Math.min(1,field.life/.7);
+      const waveAlpha=(1-spread*.28)*fade;
+
       ctx.save();
       ctx.translate(x,y);
-      ctx.globalAlpha=.78*fade;
+      ctx.globalAlpha=.72*fade;
 
-      // Fill the complete circular footprint with a clearly visible pale
-      // crystalline surface. The field should read as a covered disc, not rings.
-      const fill=ctx.createRadialGradient(-radius*.18,-radius*.2,radius*.04,0,0,radius);
-      fill.addColorStop(0,'rgba(255,255,255,.43)');
-      fill.addColorStop(.38,'rgba(239,252,255,.36)');
-      fill.addColorStop(.72,'rgba(211,242,255,.30)');
-      fill.addColorStop(.94,'rgba(190,229,255,.25)');
-      fill.addColorStop(1,'rgba(177,222,255,.20)');
+      // A faint luminous wash follows the advancing wave, with no surface geometry.
+      const fill=ctx.createRadialGradient(0,0,0,0,0,radius);
+      fill.addColorStop(0,'rgba(235,250,255,.025)');
+      fill.addColorStop(.62,'rgba(220,245,255,.055)');
+      fill.addColorStop(.88,'rgba(205,239,255,.10)');
+      fill.addColorStop(1,'rgba(190,232,255,.015)');
       ctx.fillStyle=fill;
       ctx.beginPath();
       ctx.arc(0,0,radius,0,Math.PI*2);
       ctx.fill();
 
-      // A soft inner wash keeps the filled area luminous and continuous.
-      const wash=ctx.createRadialGradient(0,0,radius*.12,0,0,radius*.82);
-      wash.addColorStop(0,'rgba(255,255,255,.12)');
-      wash.addColorStop(1,'rgba(224,249,255,0)');
-      ctx.fillStyle=wash;
+      // The bright wavefront travels outward from the centre to the edge.
+      ctx.globalAlpha=waveAlpha;
       ctx.beginPath();
-      ctx.arc(0,0,radius*.985,0,Math.PI*2);
-      ctx.fill();
-
-      // Geometric divisions are subtle surface details, not the field itself.
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(0,0,radius*.985,0,Math.PI*2);
-      ctx.clip();
-      ctx.lineCap='round';
-      const lineAngles=[0,Math.PI/4,Math.PI/2,Math.PI*3/4];
-      for(let n=0;n<lineAngles.length;n++){
-        const a=lineAngles[n];
-        const dx=Math.cos(a)*radius*.94;
-        const dy=Math.sin(a)*radius*.94;
-        ctx.beginPath();
-        ctx.moveTo(-dx,-dy);
-        ctx.lineTo(dx,dy);
-        ctx.strokeStyle='rgba(20,27,36,.58)';
-        ctx.lineWidth=n===0||n===2?1.5:1.1;
-        ctx.shadowColor='#ffffff';
-        ctx.shadowBlur=4;
-        ctx.stroke();
-      }
-      for(const scale of [.34,.64]){
-        ctx.beginPath();
-        ctx.arc(0,0,radius*scale,0,Math.PI*2);
-        ctx.strokeStyle='rgba(20,27,36,.48)';
-        ctx.lineWidth=1;
-        ctx.shadowBlur=3;
-        ctx.stroke();
-      }
-      ctx.restore();
-
-      // Darken only the part of the expanding field that lies over walls.
-      // The floor portion keeps its normal pale crystalline brightness.
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(0,0,radius*.985,0,Math.PI*2);
-      ctx.clip();
-      ctx.beginPath();
-      for(let gy=0;gy<ROWS;gy++)for(let gx=0;gx<COLS;gx++){
-        if(grid[gy][gx]!==0)ctx.rect(gx*TILE-x,gy*TILE-y,TILE,TILE);
-      }
-      ctx.clip();
-      ctx.fillStyle='rgba(8,13,22,.38)';
-      ctx.fillRect(-radius,-radius,radius*2,radius*2);
-      ctx.restore();
-
-      // Crisp perimeter separates the filled field from the floor.
-      ctx.beginPath();
-      ctx.arc(0,0,radius*.985,0,Math.PI*2);
-      ctx.strokeStyle='rgba(20,27,36,.68)';
-      ctx.lineWidth=2;
-      ctx.shadowColor='#a5f2ff';
-      ctx.shadowBlur=7;
+      ctx.arc(0,0,radius,0,Math.PI*2);
+      ctx.strokeStyle='rgba(220,250,255,.88)';
+      ctx.lineWidth=2.4;
+      ctx.shadowColor='#a8f4ff';
+      ctx.shadowBlur=13;
       ctx.stroke();
 
-      // A restrained luminous centre marks the impact point.
-      ctx.shadowColor='#ffffff';
-      ctx.shadowBlur=7+4*pulse;
-      ctx.fillStyle='rgba(255,255,255,.72)';
+      // A soft glow at the origin anchors the spreading effect.
+      const centre=ctx.createRadialGradient(0,0,0,0,0,Math.max(5,radius*.13));
+      centre.addColorStop(0,'rgba(255,255,255,.72)');
+      centre.addColorStop(.35,'rgba(225,250,255,.28)');
+      centre.addColorStop(1,'rgba(205,240,255,0)');
+      ctx.globalAlpha=fade;
+      ctx.fillStyle=centre;
       ctx.beginPath();
-      ctx.arc(0,0,3.2+1.1*pulse,0,Math.PI*2);
+      ctx.arc(0,0,Math.max(5,radius*.13),0,Math.PI*2);
       ctx.fill();
       ctx.restore();
     }
