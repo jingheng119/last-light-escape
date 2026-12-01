@@ -502,10 +502,11 @@
     }
     return result;
   }
-  function selectSpot(avoid, minimum, distances, bias=true) {
-    const choices=cells.filter(p=>avoid.every(a=>Math.abs(a.x-p.x)+Math.abs(a.y-p.y)>=minimum));
-    const pool=choices.length?choices:cells.filter(p=>avoid.every(a=>!(a.x===p.x&&a.y===p.y)));
-    if(!pool.length)return {x:1,y:1};
+  function selectSpot(avoid, minimum, distances, bias=true, exclusion=null) {
+    const outsideExclusion=p=>!exclusion||Math.hypot(p.x-exclusion.x,p.y-exclusion.y)>exclusion.radius;
+    const choices=cells.filter(p=>outsideExclusion(p)&&avoid.every(a=>Math.abs(a.x-p.x)+Math.abs(a.y-p.y)>=minimum));
+    const pool=choices.length?choices:cells.filter(p=>outsideExclusion(p)&&avoid.every(a=>!(a.x===p.x&&a.y===p.y)));
+    if(!pool.length)return exclusion?null:{x:1,y:1};
     const ordered=pool.slice().sort((a,b)=>distances[keyOf(b.x,b.y)]-distances[keyOf(a.x,a.y)]);
     return ordered[Math.floor(rand()*Math.max(1,Math.round(ordered.length*(bias?.28:1))))];
   }
@@ -675,7 +676,10 @@
     }
     for(let i=0;i<totalEnemies;i++) {
       const p=cfg.stage===4&&i<15&&streetlightSpots[i]
-        ?streetlightSpots[i]:selectSpot(reserved,cfg.stage>=2?8:5,distances,false);
+        ?streetlightSpots[i]:selectSpot(reserved,cfg.stage>=2?8:5,distances,false,{x:start.x,y:start.y,radius:7});
+      // If the map has no remaining valid tile, skip the spawn rather than
+      // violating the seven-tile safe zone around the player's start.
+      if(!p)continue;
       reserved.push(p);
       const variant=cfg.stage===3?(i<standardCount?'standard':i<standardCount+invisibleCount?'invisible':'ghost'):
         cfg.stage===2?(i===0?'hunter':i<=3?'dasher':'standard'):
