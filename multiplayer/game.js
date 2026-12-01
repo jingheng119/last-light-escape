@@ -3093,42 +3093,6 @@
     if(roomRole!=='spectator')drawPhaseEchoSprite(player);
     for(const teammate of remotePlayers)drawPhaseEchoSprite(teammate);
   }
-  // Hollow shadows must render above the darkness overlay. Their bodies are
-  // intentionally opaque so Stage IV's 97% darkness cannot hide them.
-  function drawStreetHollowShadows(){
-    for(const h of hollows){
-      if(h.variant!=='streetshadow'||(h.streetShadowLife??0)<=0)continue;
-      const fade=Math.min(1,(h.streetShadowLife??0)/1.5);
-      const x=h.x*TILE,y=h.y*TILE;
-      ctx.save();
-      ctx.globalAlpha=fade;
-      ctx.translate(x,y);
-      const bob=Math.sin(h.wobble||0)*1.5;
-      ctx.fillStyle='#030405';
-      ctx.beginPath();
-      ctx.ellipse(0,1+bob,11,13,0,0,Math.PI*2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(0,-3,7.5,0,Math.PI*2);
-      ctx.fill();
-      ctx.strokeStyle='#68727d';
-      ctx.lineWidth=2;
-      ctx.lineCap='round';
-      ctx.beginPath();
-      ctx.ellipse(0,1+bob,11,13,0,0,Math.PI*2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(0,-3,7.5,0,Math.PI*2);
-      ctx.stroke();
-      ctx.strokeStyle='#424b55';
-      ctx.lineWidth=3;
-      ctx.beginPath();
-      ctx.moveTo(-8,6);ctx.lineTo(-12,11+bob);
-      ctx.moveTo(8,6);ctx.lineTo(12,11-bob);
-      ctx.stroke();
-      ctx.restore();
-    }
-  }
   function drawPlayer(){
     if(roomRole==='spectator')return;
     if(player.hp<=0){
@@ -3774,7 +3738,7 @@ undefined
     const y1=Math.min(ROWS,Math.ceil((camera.y+H/CAMERA_ZOOM)/TILE)+1);
     for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)
       (grid[y][x]===1?drawWall:drawFloor)(x,y);
-    drawItems();drawAnchors();drawHollows();drawIllusions();drawPlayer();drawOtherPlayer();drawDarkness();drawStreetHollowShadows();drawPrismEffects();drawStreetlightEffects();drawPhaseEchoPlayers();drawSkillWaves();drawAtmosphere();drawNameplates();drawChatBubbles();
+    drawItems();drawAnchors();drawHollows();drawIllusions();drawPlayer();drawOtherPlayer();drawDarkness();drawPrismEffects();drawStreetlightEffects();drawPhaseEchoPlayers();drawSkillWaves();drawAtmosphere();drawNameplates();drawChatBubbles();
     if(bondTargeting&&classChoice==='symbiote'){
       const selected=chosenBondTarget(),cx=player.x*TILE,cy=player.y*TILE;
       ctx.save();ctx.strokeStyle='rgba(152,245,183,.83)';ctx.lineWidth=2;
