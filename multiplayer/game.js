@@ -2105,6 +2105,12 @@
     return (monster.lightSegments||[]).some(segment=>
       pointSegmentDistance(player,segment.a,segment.b)<1.15);
   }
+  function hollowInStreetlight(hollow,monster){
+    const distance=Math.hypot(hollow.x-monster.x,hollow.y-monster.y);
+    if(distance<=(monster.lightRadius||7)&&streetlightLineClear(monster,hollow))return true;
+    return (monster.lightSegments||[]).some(segment=>
+      pointSegmentDistance(hollow,segment.a,segment.b)<1.15);
+  }
   function updateStreetlight(monster,dt){
     monster.wobble+=dt*2.4;
     if(monster.streetPhase==='move'){
@@ -2140,7 +2146,7 @@
         monster.streetPhase='warning';monster.streetlightLightOn=true;
         monster.streetTimer=.35;monster.streetFlashCount=0;monster.streetFlashOn=true;
         monster.lightRadius=7;monster.lightRecalc=0;
-        monster.streetTargetSlot=null;monster.lightSegments=[];monster.streetExposure={};monster.streetShadowSpawnedSlots=[];monster.streetShadowCooldowns={};
+        monster.streetTargetSlot=null;monster.lightSegments=[];monster.streetExposure={};monster.streetShadowSpawnedSlots=[];monster.streetShadowCooldowns={};monster.streetHollowShadowSpawnedIndices=[];
       }
       return;
     }
@@ -2163,7 +2169,7 @@
         }else{
           monster.streetPhase='shine';monster.streetlightLightOn=true;monster.streetTimer=10;
           monster.lightRadius=7;monster.lightRecalc=0;
-          monster.streetExposure={};monster.streetShadowSpawnedSlots=[];monster.streetShadowCooldowns={};
+          monster.streetExposure={};monster.streetShadowSpawnedSlots=[];monster.streetShadowCooldowns={};monster.streetHollowShadowSpawnedIndices=[];
         }
       }
     }
@@ -2204,6 +2210,33 @@
         streetlightShadows.push({x:spawn.x,y:spawn.y,targetSlot:survivor.slot,
           life:10,spawnAge:0,moveAge:0,path:[],pathIndex:0,repath:0,wobble:0,stunned:0,facing:{x:away.x,y:away.y}});
         monster.streetShadowCooldowns[slotKey]=1;
+      }
+      // Each standard Hollow illuminated by this lamp creates one independent
+      // black Hollow per shine cycle. It starts in patrol mode and uses the
+      // same vision, hearing, pathfinding and attack rules as a normal Hollow.
+      monster.streetHollowShadowSpawnedIndices ||= [];
+      for(let hollowIndex=0;hollowIndex<hollows.length;hollowIndex++){
+        const source=hollows[hollowIndex];
+        if(source.variant!=='standard'||
+           monster.streetHollowShadowSpawnedIndices.includes(hollowIndex)||
+           !hollowInStreetlight(source,monster))continue;
+        const facing=source.angle||0;
+        const offsets=[
+          {x:-Math.cos(facing)*.65,y:-Math.sin(facing)*.65},
+          {x:Math.cos(facing+Math.PI/2)*.65,y:Math.sin(facing+Math.PI/2)*.65},
+          {x:Math.cos(facing-Math.PI/2)*.65,y:Math.sin(facing-Math.PI/2)*.65},
+          {x:Math.cos(facing)*.65,y:Math.sin(facing)*.65}
+        ];
+        const offset=offsets.find(point=>canStand(source.x+point.x,source.y+point.y,.13))||{x:0,y:0};
+        hollows.push({
+          x:source.x+offset.x,y:source.y+offset.y,variant:'streetshadow',
+          home:{x:source.home.x,y:source.home.y},speed:source.speed,
+          path:[],pathIndex:0,repath:0,mode:'patrol',chaseUntil:0,target:null,
+          angle:source.angle,wobble:rand()*10,patrolWait:rand()*1.6,
+          searchPoints:0,heardAt:-100,stunned:0,dashCooldown:0,dashTime:0,
+          dashDir:{x:0,y:0},invisibilityCycle:0,ghostAngle:0,streetShadowLife:10
+        });
+        monster.streetHollowShadowSpawnedIndices.push(hollowIndex);
       }
       if(monster.streetTimer<=0){
         const exposureKey=`${monster.x.toFixed(2)},${monster.y.toFixed(2)}`;
@@ -2395,6 +2428,10 @@
   function updateHollows(dt){
     let danger=0;
     for(const h of hollows){
+      if(h.variant==='streetshadow'){
+        h.streetShadowLife=Math.max(0,(h.streetShadowLife??10)-dt);
+        if(h.streetShadowLife<=0)continue;
+      }
       if(h.variant==='prism'){
         updatePrismEnemy(h,dt);
         continue;
@@ -2572,6 +2609,7 @@
       } else if(h.repath>.2&&h.mode==='patrol')h.repath=.2;
       h.wobble+=dt*5;
     }
+    hollows=hollows.filter(h=>h.variant!=='streetshadow'||h.streetShadowLife>0);
     alertLevel=danger;
   }
   function formatTime(seconds){const n=Math.floor(seconds);return `${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;}
@@ -2971,11 +3009,23 @@
     if(alpha<=0)continue;
     let x=h.x*TILE,y=h.y*TILE,red=h.mode==='chase'&&!(h.stunned>0);
     const hunter=h.variant==='hunter',dasher=h.variant==='dasher',invisible=h.variant==='invisible';
-    const glow=h.stunned>0?'#6dbeff3f':invisible?'#163c8b60':hunter?'#fa4c8c48':dasher?'#edaa3540':red?'#ff465b35':'#fa8f6a16';
+    const streetshadow=h.variant==='streetshadow';
+    const lifeFade=streetshadow?Math.min(1,(h.streetShadowLife||0)/1.5):1;
+    const glow=streetshadow?'#05060855':h.stunned>0?'#6dbeff3f':invisible?'#163c8b60':hunter?'#fa4c8c48':dasher?'#edaa3540':red?'#ff465b35':'#fa8f6a16';
     ctx.save();
-    ctx.globalAlpha*=alpha;
-    halo(x,y,hunter?70:dasher?52:red?62:38,glow);
+    ctx.globalAlpha*=alpha*lifeFade;
+    halo(x,y,streetshadow?42:hunter?70:dasher?52:red?62:38,glow);
     ctx.translate(x,y);
+    if(streetshadow){
+      ctx.fillStyle='#030405';
+      ctx.beginPath();ctx.ellipse(0,1+Math.sin(h.wobble)*1.5,11,13,0,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.arc(0,-3,7.5,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#090b0e';ctx.lineWidth=3;ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(-8,6);ctx.lineTo(-12,11+Math.sin(h.wobble)*3);
+      ctx.moveTo(8,6);ctx.lineTo(12,11-Math.sin(h.wobble)*3);ctx.stroke();
+      if(red){ctx.strokeStyle='#11151a';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.stroke();}
+      ctx.restore();continue;
+    }
     ctx.fillStyle=h.stunned>0?'#79c2e7':invisible?'#173b88':hunter?'#ee5e9d':dasher?'#ffc064':red?'#ff5767':'#b87c83';
     ctx.beginPath();ctx.ellipse(0,1+Math.sin(h.wobble)*1.5,hunter?12:10,hunter?14:12,0,0,Math.PI*2);ctx.fill();
     ctx.fillStyle=invisible?'#0a1b47':hunter?'#602245':dasher?'#633b1b':'#4c202d';
