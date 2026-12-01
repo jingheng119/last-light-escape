@@ -3299,7 +3299,7 @@
         ctx.beginPath();
         ctx.moveTo(-dx,-dy);
         ctx.lineTo(dx,dy);
-        ctx.strokeStyle=n%2===0?'rgba(255,255,255,.34)':'rgba(133,195,220,.22)';
+        ctx.strokeStyle='rgba(255,255,255,.30)';
         ctx.lineWidth=n===0||n===2?1.5:1.1;
         ctx.shadowColor='#ffffff';
         ctx.shadowBlur=4;
@@ -3308,7 +3308,7 @@
       for(const scale of [.34,.64]){
         ctx.beginPath();
         ctx.arc(0,0,radius*scale,0,Math.PI*2);
-        ctx.strokeStyle='rgba(255,255,255,.25)';
+        ctx.strokeStyle='rgba(255,255,255,.28)';
         ctx.lineWidth=1;
         ctx.shadowBlur=3;
         ctx.stroke();
@@ -3333,7 +3333,7 @@
       // Crisp perimeter separates the filled field from the floor.
       ctx.beginPath();
       ctx.arc(0,0,radius*.985,0,Math.PI*2);
-      ctx.strokeStyle='rgba(190,246,255,.72)';
+      ctx.strokeStyle='rgba(255,255,255,.72)';
       ctx.lineWidth=2;
       ctx.shadowColor='#a5f2ff';
       ctx.shadowBlur=7;
