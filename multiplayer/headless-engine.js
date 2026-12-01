@@ -265,7 +265,7 @@ const bridge=`
           lightRecalc:h.lightRecalc,
           streetTargetSlot:h.streetTargetSlot
         })),
-        streetlightShadows,
+        streetlightShadows,prismShots,prismFields,
         overlay:{title:ui.title.textContent,text:ui.text.textContent}
       };
       if(full){
