@@ -2505,7 +2505,7 @@
     // ring around the survivor, with the ring rotated toward the Prism.
     const burstIndex=5-h.prismBurstRemaining;
     const spreadAngle=angle+burstIndex*(Math.PI*2/5);
-    const spreadRadius=2.5;
+    const spreadRadius=rand()*5;
     const tx=Math.max(.5,Math.min(COLS-.5,target.x+Math.cos(spreadAngle)*spreadRadius));
     const ty=Math.max(.5,Math.min(ROWS-.5,target.y+Math.sin(spreadAngle)*spreadRadius));
     const shotAngle=Math.atan2(ty-h.y,tx-h.x);
