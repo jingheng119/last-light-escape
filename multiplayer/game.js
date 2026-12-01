@@ -2429,14 +2429,14 @@
       if(!Array.isArray(field.hitSlots))field.hitSlots=[];
       for(const p of allPlayers()){
         if(p.hp<=0||p.disconnected||p.bondedOn)continue;
-        if(dist(p,field)<1.4){
+        if(dist(p,field)<2.5){
           // Apply a stack only once per field, but refresh the slow timer
           // every update while the survivor remains inside the active field.
           if(!field.hitSlots.includes(p.slot)){
-            p.prismSlowStacks=Math.min(1,(p.prismSlowStacks||0)+1);
+            p.prismSlowStacks=Math.min(5,(p.prismSlowStacks||0)+1);
             field.hitSlots.push(p.slot);
           }
-          p.prismSlowTimer=2.5;
+          p.prismSlowTimer=5;
         }
       }
     }
@@ -2449,7 +2449,7 @@
       // Prism projectiles phase through walls and other solid map geometry.
       shot.x=nx;shot.y=ny;
       if(Math.hypot(shot.tx-shot.x,shot.ty-shot.y)<.16){
-        prismFields.push({x:shot.x,y:shot.y,life:1.25,maxLife:1.25,age:0,hitSlots:[]});return false;
+        prismFields.push({x:shot.x,y:shot.y,life:2.8,maxLife:2.8,age:0,hitSlots:[]});return false;
       }
       return true;
     });
@@ -2457,54 +2457,85 @@
   function updatePrismEnemy(h,dt){
     h.prismWobble=(h.prismWobble||0)+dt*2.1;
     h.prismCooldown=Math.max(0,(h.prismCooldown||0)-dt);
+
+    // Prism selects a random eligible survivor for each burst, with no
+    // preference for the host or the nearest player. Keep that target fixed
+    // for all five shots so a burst does not jump between survivors.
     const eligibleTargets=allPlayers().filter(p=>p&&p.hp>0&&!p.disconnected&&
       !p.bondedOn&&!(p.invisibleTime>0)&&!(p.phaseEchoTime>0));
+    let target=h.prismBurstRemaining>0
+      ?eligibleTargets.find(p=>p.slot===h.prismTargetSlot)||null
+      :null;
 
-    // Prism keeps roaming, then pauses briefly to charge one deliberate shot.
-    h.mode='patrol';h.target=null;
+    // Roam independently of survivors, choosing distant reachable areas
+    // so Prism steadily traverses the map instead of repeatedly changing
+    // to nearby random destinations.
+    h.mode='patrol';
+    h.target=null;
     if(!h.path?.length||h.pathIndex>=h.path.length){
-      const start=tileAt(h),distances=distanceMap(start);
-      const reachable=cells.map(cell=>({cell,distance:distances[keyOf(cell.x,cell.y)]}))
-        .filter(item=>item.distance>0).sort((a,b)=>b.distance-a.distance);
+      const start=tileAt(h);
+      const distances=distanceMap(start);
+      const reachable=cells
+        .map(cell=>({cell,distance:distances[keyOf(cell.x,cell.y)]}))
+        .filter(item=>item.distance>0);
+      reachable.sort((a,b)=>b.distance-a.distance);
       const pool=reachable.slice(0,Math.max(1,Math.ceil(reachable.length*.35)));
       const choice=pool[Math.floor(rand()*pool.length)];
       if(choice){
         h.prismPatrolTarget=TILE_CENTER(choice.cell.x,choice.cell.y);
-        h.path=pathTo(h,h.prismPatrolTarget);h.pathIndex=0;
+        h.path=pathTo(h,h.prismPatrolTarget);
+        h.pathIndex=0;
       }
     }
     let waypoint=h.path?.[h.pathIndex];
-    if(waypoint&&dist(h,waypoint)<.10){h.pathIndex++;waypoint=h.path?.[h.pathIndex];}
-    if(waypoint&&!(h.prismChargeTimer>0)){
+    if(waypoint&&dist(h,waypoint)<.10){
+      h.pathIndex++;
+      waypoint=h.path?.[h.pathIndex];
+    }
+    if(waypoint){
       const distance=dist(h,waypoint);
       h.angle=Math.atan2(waypoint.y-h.y,waypoint.x-h.x);
       const step=Math.min(h.speed*.65*dt,distance);
       moveEntity(h,Math.cos(h.angle)*step,Math.sin(h.angle)*step,.16);
     }
 
-    if(h.prismChargeTimer>0){
-      const target=eligibleTargets.find(p=>p.slot===h.prismTargetSlot);
-      if(!target){h.prismChargeTimer=0;h.prismTargetSlot=null;return;}
-      h.prismChargeTimer=Math.max(0,h.prismChargeTimer-dt);
-      h.angle=Math.atan2(target.y-h.y,target.x-h.x);
-      if(h.prismChargeTimer>0)return;
-      const shotAngle=Math.atan2(target.y-h.y,target.x-h.x);
-      const distance=Math.hypot(target.x-h.x,target.y-h.y);
-      const speed=11;
-      prismShots.push({x:h.x+Math.cos(shotAngle)*.28,y:h.y+Math.sin(shotAngle)*.28,
-        tx:target.x,ty:target.y,speed,life:Math.max(1.2,distance/speed+.4),angle:shotAngle});
-      h.prismCooldown=7.5;
-      h.prismTargetSlot=null;
-      return;
+    // Fire the existing five-shot burst at detected survivors without moving
+    // toward them. Projectiles retain their wall-phasing behaviour.
+    if(h.prismBurstRemaining>0){
+      if(!target){
+        h.prismBurstRemaining=0;
+        h.prismTargetSlot=null;
+        return;
+      }
+      h.prismBurstTimer-=dt;
+      if(h.prismBurstTimer>0)return;
+    }else{
+      if(!eligibleTargets.length||h.prismCooldown>0)return;
+      target=eligibleTargets[Math.floor(rand()*eligibleTargets.length)];
+      h.prismTargetSlot=target.slot;
+      h.prismBurstRemaining=5;
+      h.prismBurstTimer=0;
     }
-    if(h.prismCooldown>0||!eligibleTargets.length)return;
-    // Prefer the closest visible survivor so the attack has a readable target.
-    const target=eligibleTargets.reduce((best,p)=>!best||dist(h,p)<dist(h,best)?p:best,null);
-    if(!target)return;
-    h.prismTargetSlot=target.slot;
-    h.prismChargeDuration=.75;
-    h.prismChargeTimer=.75;
-    h.angle=Math.atan2(target.y-h.y,target.x-h.x);
+    const angle=Math.atan2(target.y-h.y,target.x-h.x);
+    // Spread the five-shot burst around the survivor instead of stacking
+    // every impact on their exact position. Each shot targets a point on a
+    // ring around the survivor, with the ring rotated toward the Prism.
+    const burstIndex=5-h.prismBurstRemaining;
+    const spreadAngle=angle+burstIndex*(Math.PI*2/5);
+    const spreadRadius=rand()*5;
+    const tx=Math.max(.5,Math.min(COLS-.5,target.x+Math.cos(spreadAngle)*spreadRadius));
+    const ty=Math.max(.5,Math.min(ROWS-.5,target.y+Math.sin(spreadAngle)*spreadRadius));
+    const shotAngle=Math.atan2(ty-h.y,tx-h.x);
+    const shotDistance=Math.hypot(tx-h.x,ty-h.y);
+    const projectileSpeed=14;
+    prismShots.push({x:h.x+Math.cos(shotAngle)*.25,y:h.y+Math.sin(shotAngle)*.25,
+      tx,ty,speed:projectileSpeed,life:Math.max(1.2,shotDistance/projectileSpeed+.35),angle:shotAngle});
+    h.prismBurstRemaining--;
+    if(h.prismBurstRemaining>0){
+      h.prismBurstTimer=.5;
+    }else{
+      h.prismCooldown=30;
+    }
   }
   function updateHollows(dt){
     let danger=0;
@@ -3377,75 +3408,155 @@ undefined
     ctx.restore();
   }
   function drawPrismEnemy(){
-    // A restrained, matte orbital crystal: readable in lit areas, not a light source.
+    // The Prism: a symmetrical orbital crystal with a luminous spherical core.
     hollows.filter(h=>h.variant==='prism').forEach((prism,index)=>{
       const x=prism.x*TILE,y=prism.y*TILE;
-      const bob=Math.sin(clock*2.2+(prism.prismWobble||index))*1.8;
-      const rotation=clock*.42+(prism.prismWobble||index)*.12;
-      ctx.save();ctx.translate(x,y+bob);
+      const bob=Math.sin(clock*2.2+(prism.prismWobble||index))*2.2;
+      const rotation=clock*.48+(prism.prismWobble||index)*.12;
+      ctx.save();
+      ctx.translate(x,y+bob);
+      // Keep the Prism's silhouette, but remove its environmental light emission.
+
+      // Two fine orbital bands establish a complete, balanced spherical silhouette.
+      ctx.save();
       ctx.rotate(rotation);
-      ctx.strokeStyle='rgba(104,139,151,.38)';ctx.lineWidth=1.25;
-      ctx.beginPath();ctx.ellipse(0,0,18,9,0,0,Math.PI*2);ctx.stroke();
+      ctx.shadowBlur=0;
+      ctx.strokeStyle='rgba(126,177,190,.22)';
+      ctx.lineWidth=1.6;
+      ctx.beginPath();ctx.ellipse(0,0,19,10,0,0,Math.PI*2);ctx.stroke();
       ctx.rotate(Math.PI/2.7);
-      ctx.strokeStyle='rgba(104,139,151,.28)';
-      ctx.beginPath();ctx.ellipse(0,0,18,9,0,0,Math.PI*2);ctx.stroke();
-      ctx.rotate(-Math.PI/2.7);
-      for(let ring=0;ring<2;ring++)for(let i=0;i<4;i++){
-        const angle=i*Math.PI/2+ring*Math.PI/4;
-        const px=Math.cos(angle)*(ring?14:16),py=Math.sin(angle)*(ring?7.5:9);
-        const size=ring?4.7:5.2;
-        ctx.save();ctx.translate(px,py);ctx.rotate(angle);
-        ctx.fillStyle=ring?'#294b5b':'#365f70';
-        ctx.strokeStyle='rgba(132,166,176,.52)';ctx.lineWidth=.8;
-        ctx.beginPath();ctx.moveTo(0,-size*1.4);ctx.lineTo(size*.65,-size*.2);
-        ctx.lineTo(size*.45,size*.9);ctx.lineTo(0,size*1.3);
-        ctx.lineTo(-size*.45,size*.9);ctx.lineTo(-size*.65,-size*.2);
-        ctx.closePath();ctx.fill();ctx.stroke();
-        ctx.restore();
+      ctx.strokeStyle='rgba(126,177,190,.16)';
+      ctx.beginPath();ctx.ellipse(0,0,19,10,0,0,Math.PI*2);ctx.stroke();
+      ctx.shadowBlur=0;
+      ctx.restore();
+
+      // Eight identical crystal segments orbit in two balanced, offset rings.
+      for(let ring=0;ring<2;ring++){
+        for(let i=0;i<4;i++){
+          const angle=rotation+i*Math.PI/2+ring*Math.PI/4;
+          const px=Math.cos(angle)*(ring?15:17);
+          const py=Math.sin(angle)*(ring?8:10);
+          const size=ring?5.1:5.8;
+          ctx.save();
+          ctx.translate(px,py);
+          ctx.rotate(angle);
+          ctx.shadowBlur=0;
+          ctx.fillStyle=ring?'rgba(43,91,111,.9)':'rgba(62,119,139,.92)';
+          ctx.strokeStyle='rgba(151,190,199,.55)';ctx.lineWidth=1;
+          ctx.beginPath();
+          ctx.moveTo(0,-size*1.45);
+          ctx.lineTo(size*.66,-size*.25);
+          ctx.lineTo(size*.48,size*.9);
+          ctx.lineTo(0,size*1.35);
+          ctx.lineTo(-size*.48,size*.9);
+          ctx.lineTo(-size*.66,-size*.25);
+          ctx.closePath();ctx.fill();ctx.stroke();
+          ctx.shadowBlur=0;
+          ctx.fillStyle='rgba(185,215,220,.12)';
+          ctx.beginPath();ctx.moveTo(0,-size*1.2);ctx.lineTo(size*.18,0);ctx.lineTo(0,size*.65);ctx.closePath();ctx.fill();
+          ctx.restore();
+        }
       }
-      // Dark glass core; charging is indicated by a thin, subdued progress arc.
-      const core=ctx.createRadialGradient(-2,-3,1,0,0,9.5);
-      core.addColorStop(0,'#7895a0');core.addColorStop(.55,'#355462');core.addColorStop(1,'#172c35');
-      ctx.fillStyle=core;ctx.beginPath();ctx.arc(0,0,9.5,0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle='rgba(125,158,169,.6)';ctx.lineWidth=1;
-      ctx.beginPath();ctx.arc(0,0,9.5,0,Math.PI*2);ctx.stroke();
-      if(prism.prismChargeTimer>0){
-        const progress=1-prism.prismChargeTimer/(prism.prismChargeDuration||.75);
-        ctx.strokeStyle='rgba(137,184,197,.72)';ctx.lineWidth=1.5;
-        ctx.beginPath();ctx.arc(0,0,12, -Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(0,Math.min(1,progress)));ctx.stroke();
-        ctx.fillStyle='#a5c1c9';ctx.beginPath();ctx.arc(0,0,2.1,0,Math.PI*2);ctx.fill();
-      }
+
+      // The central orb stays round and glassy, with a bright inner core.
+      ctx.shadowBlur=0;
+      const core=ctx.createRadialGradient(-3,-4,1,0,0,11);
+      core.addColorStop(0,'#a9cbd2');
+      core.addColorStop(.28,'#789eaa');
+      core.addColorStop(.68,'#426f82');
+      core.addColorStop(1,'#173746');
+      ctx.fillStyle=core;
+      ctx.beginPath();ctx.arc(0,0,10.5,0,Math.PI*2);ctx.fill();
+      ctx.shadowBlur=0;
+      ctx.strokeStyle='rgba(160,197,205,.55)';ctx.lineWidth=1;
+      ctx.beginPath();ctx.arc(0,0,10.5,0,Math.PI*2);ctx.stroke();
+      ctx.fillStyle='rgba(220,238,240,.22)';
+      ctx.beginPath();ctx.ellipse(-3.2,-4.1,2.5,1.35,-.55,0,Math.PI*2);ctx.fill();
       ctx.restore();
     });
   }
   function drawPrismEffects(){
-    // Impact leaves a brief, low-contrast distortion zone rather than a bright
-    // expanding light wave.
     for(const field of prismFields){
       const x=field.x*TILE,y=field.y*TILE;
-      const progress=Math.min(1,(field.age||0)/.35);
-      const radius=(.35+Math.min(1,progress)*1.05)*TILE;
-      const fade=Math.min(1,field.life/.45);
-      ctx.save();ctx.globalAlpha=.22*fade;
-      ctx.fillStyle='#496a78';
-      ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();
-      ctx.globalAlpha=.32*fade;ctx.strokeStyle='#91aeb8';ctx.lineWidth=1;
-      ctx.setLineDash([3,5]);ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.stroke();
-      ctx.setLineDash([]);ctx.restore();
+      const age=field.age||0;
+      const maxRadius=2.5*TILE;
+      const progress=Math.min(1,age/.9);
+      const eased=1-Math.pow(1-progress,2);
+      const front=maxRadius*eased;
+      const fade=Math.min(1,field.life/.8);
+
+      ctx.save();
+      ctx.translate(x,y);
+
+      // Light blooms from the impact point and travels outward as one continuous
+      // radial front. The wake is soft and translucent; there are no drawn rings,
+      // outlines, spokes, or geometric surface markings.
+      if(front>1){
+        const glow=ctx.createRadialGradient(0,0,0,0,0,Math.max(1,front));
+        const frontStart=Math.max(0,(front-14)/front);
+        const frontPeak=Math.max(frontStart,(front-5)/front);
+        const frontEnd=Math.min(1,(front+10)/front);
+        glow.addColorStop(0,'rgba(229,249,255,.025)');
+        glow.addColorStop(Math.max(0,frontStart-.12),'rgba(220,246,255,.045)');
+        glow.addColorStop(frontStart,'rgba(220,249,255,.10)');
+        glow.addColorStop(frontPeak,'rgba(245,253,255,.42)');
+        glow.addColorStop(frontEnd,'rgba(204,241,255,.12)');
+        glow.addColorStop(1,'rgba(190,232,255,0)');
+        ctx.globalAlpha=fade;
+        ctx.fillStyle=glow;
+        ctx.beginPath();
+        ctx.arc(0,0,front,0,Math.PI*2);
+        ctx.fill();
+      }
+
+      // A small, bright origin flare softens as the wave moves away.
+      const centreRadius=Math.max(2,10*(1-progress));
+      const centre=ctx.createRadialGradient(0,0,0,0,0,centreRadius);
+      centre.addColorStop(0,`rgba(255,255,255,${.7*(1-progress*.65)})`);
+      centre.addColorStop(1,'rgba(218,247,255,0)');
+      ctx.globalAlpha=fade;
+      ctx.fillStyle=centre;
+      ctx.beginPath();
+      ctx.arc(0,0,centreRadius,0,Math.PI*2);
+      ctx.fill();
+      ctx.restore();
     }
     for(const shot of prismShots){
       const x=shot.x*TILE,y=shot.y*TILE;
-      ctx.save();ctx.translate(x,y);ctx.rotate(shot.angle||0);
-      // Compact physical-looking bolt: a restrained wake and a solid glass bead.
-      ctx.globalAlpha=.78;
-      ctx.fillStyle='rgba(104,157,174,.42)';
-      ctx.beginPath();ctx.moveTo(-11,-1);ctx.lineTo(-1,-1.5);ctx.lineTo(1,0);
-      ctx.lineTo(-1,1.5);ctx.lineTo(-11,1);ctx.closePath();ctx.fill();
-      const orb=ctx.createRadialGradient(-.8,-1,0,0,0,3.1);
-      orb.addColorStop(0,'#d5e4e8');orb.addColorStop(.55,'#91b2bd');orb.addColorStop(1,'#426675');
-      ctx.fillStyle=orb;ctx.beginPath();ctx.arc(0,0,3.1,0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle='rgba(196,216,221,.65)';ctx.lineWidth=.6;
-      ctx.beginPath();ctx.arc(0,0,3.1,0,Math.PI*2);ctx.stroke();
+      ctx.save();ctx.translate(x,y);
+      ctx.rotate(shot.angle||0);
+      // A short luminous wake makes the fast-moving orb read clearly as a projectile.
+      const trail=ctx.createLinearGradient(-19,0,1,0);
+      trail.addColorStop(0,'rgba(72,205,255,0)');
+      trail.addColorStop(.48,'rgba(91,220,255,.2)');
+      trail.addColorStop(.82,'rgba(176,246,255,.62)');
+      trail.addColorStop(1,'rgba(255,255,255,.9)');
+      ctx.shadowColor='#75eaff';ctx.shadowBlur=9;
+      ctx.fillStyle=trail;
+      ctx.beginPath();
+      ctx.moveTo(-20,-1.8);
+      ctx.quadraticCurveTo(-10,-1.25,-2,-2.1);
+      ctx.quadraticCurveTo(0,0,-2,2.1);
+      ctx.quadraticCurveTo(-10,1.25,-20,1.8);
+      ctx.closePath();ctx.fill();
+      // A few tiny light motes peel away from the tail.
+      ctx.shadowBlur=5;
+      for(let mote=0;mote<3;mote++){
+        const mx=-6-mote*4.5,my=Math.sin((clock*13)+mote*1.8)*.8;
+        ctx.globalAlpha=.62-mote*.16;
+        ctx.fillStyle='#b9f5ff';
+        ctx.beginPath();ctx.arc(mx,my,1.05-mote*.18,0,Math.PI*2);ctx.fill();
+      }
+      ctx.globalAlpha=1;
+      // Prism fires a tiny, concentrated white light orb rather than a shard.
+      ctx.shadowColor='#dffcff';ctx.shadowBlur=13;
+      const orb=ctx.createRadialGradient(-1,-1,0,0,0,4.2);
+      orb.addColorStop(0,'#ffffff');
+      orb.addColorStop(.48,'#f5ffff');
+      orb.addColorStop(.82,'#d8faff');
+      orb.addColorStop(1,'rgba(142,232,255,.15)');
+      ctx.fillStyle=orb;
+      ctx.beginPath();ctx.arc(0,0,4.2,0,Math.PI*2);ctx.fill();
       ctx.restore();
     }
   }
@@ -3855,7 +3966,7 @@ undefined
     const y1=Math.min(ROWS,Math.ceil((camera.y+H/CAMERA_ZOOM)/TILE)+1);
     for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)
       (grid[y][x]===1?drawWall:drawFloor)(x,y);
-    drawItems();drawAnchors();drawHollows();drawPrismEnemy();drawIllusions();drawPlayer();drawOtherPlayer();drawPrismEffects();drawDarkness();drawStreetlightEffects();drawPhaseEchoPlayers();drawSkillWaves();drawAtmosphere();drawNameplates();drawChatBubbles();
+    drawItems();drawAnchors();drawHollows();drawIllusions();drawPlayer();drawOtherPlayer();drawDarkness();drawPrismEnemy();drawPrismEffects();drawStreetlightEffects();drawPhaseEchoPlayers();drawSkillWaves();drawAtmosphere();drawNameplates();drawChatBubbles();
     if(bondTargeting&&classChoice==='symbiote'){
       const selected=chosenBondTarget(),cx=player.x*TILE,cy=player.y*TILE;
       ctx.save();ctx.strokeStyle='rgba(152,245,183,.83)';ctx.lineWidth=2;
