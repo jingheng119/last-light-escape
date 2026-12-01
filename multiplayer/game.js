@@ -2990,17 +2990,27 @@
       const rotation=clock*.48+(prism.prismWobble||index)*.12;
       ctx.save();
       ctx.translate(x,y+bob);
-      halo(0,0,34,'rgba(91,218,255,.20)');
+      const glowPulse=.88+.12*Math.sin(clock*3.1+(prism.prismWobble||index));
+      // A broad cyan aura makes the entire creature visibly emit light.
+      halo(0,0,49,`rgba(91,218,255,${.34*glowPulse})`);
+      halo(0,0,29,`rgba(143,241,255,${.22*glowPulse})`);
+      const bodyGlow=ctx.createRadialGradient(0,0,5,0,0,39);
+      bodyGlow.addColorStop(0,`rgba(139,240,255,${.22*glowPulse})`);
+      bodyGlow.addColorStop(.48,`rgba(72,199,245,${.12*glowPulse})`);
+      bodyGlow.addColorStop(1,'rgba(72,199,245,0)');
+      ctx.fillStyle=bodyGlow;ctx.beginPath();ctx.arc(0,0,39,0,Math.PI*2);ctx.fill();
 
       // Two fine orbital bands establish a complete, balanced spherical silhouette.
       ctx.save();
       ctx.rotate(rotation);
-      ctx.strokeStyle='rgba(115,224,255,.52)';
-      ctx.lineWidth=1.25;
+      ctx.shadowColor='#83eaff';ctx.shadowBlur=12;
+      ctx.strokeStyle='rgba(160,241,255,.82)';
+      ctx.lineWidth=1.6;
       ctx.beginPath();ctx.ellipse(0,0,19,10,0,0,Math.PI*2);ctx.stroke();
       ctx.rotate(Math.PI/2.7);
-      ctx.strokeStyle='rgba(151,239,255,.38)';
+      ctx.strokeStyle='rgba(183,248,255,.68)';
       ctx.beginPath();ctx.ellipse(0,0,19,10,0,0,Math.PI*2);ctx.stroke();
+      ctx.shadowBlur=0;
       ctx.restore();
 
       // Eight identical crystal segments orbit in two balanced, offset rings.
@@ -3013,7 +3023,7 @@
           ctx.save();
           ctx.translate(px,py);
           ctx.rotate(angle);
-          ctx.shadowColor='#8cefff';ctx.shadowBlur=ring?7:9;
+          ctx.shadowColor='#72eaff';ctx.shadowBlur=ring?13:16;
           ctx.fillStyle=ring?'rgba(83,183,220,.92)':'rgba(113,219,246,.96)';
           ctx.strokeStyle='rgba(218,251,255,.92)';ctx.lineWidth=1;
           ctx.beginPath();
@@ -3032,7 +3042,7 @@
       }
 
       // The central orb stays round and glassy, with a bright inner core.
-      ctx.shadowColor='#8cefff';ctx.shadowBlur=19;
+      ctx.shadowColor='#8cefff';ctx.shadowBlur=27;
       const core=ctx.createRadialGradient(-3,-4,1,0,0,11);
       core.addColorStop(0,'#ffffff');
       core.addColorStop(.28,'#d8ffff');
