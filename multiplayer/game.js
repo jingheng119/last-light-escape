@@ -2290,11 +2290,15 @@
     for(const field of prismFields){
       if(!Array.isArray(field.hitSlots))field.hitSlots=[];
       for(const p of allPlayers()){
-        if(p.hp<=0||p.disconnected||p.bondedOn||field.hitSlots.includes(p.slot))continue;
+        if(p.hp<=0||p.disconnected||p.bondedOn)continue;
         if(dist(p,field)<2.5&&clearLine(p,field)){
-          p.prismSlowStacks=Math.min(5,(p.prismSlowStacks||0)+1);
+          // Apply a stack only once per field, but refresh the slow timer
+          // every update while the survivor remains inside the active field.
+          if(!field.hitSlots.includes(p.slot)){
+            p.prismSlowStacks=Math.min(5,(p.prismSlowStacks||0)+1);
+            field.hitSlots.push(p.slot);
+          }
           p.prismSlowTimer=5;
-          field.hitSlots.push(p.slot);
         }
       }
     }
