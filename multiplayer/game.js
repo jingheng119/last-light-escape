@@ -3253,8 +3253,10 @@
           const sx=x+ox,sy=person.y*TILE+oy;
           const length=2+flash*1.5;
           const width=.55+flash*.3;
-          ctx.globalAlpha=(person.invisibleTime>0?.58:1)*sparkFade*(.12+.32*flash);
-          ctx.fillStyle=spark===1?'#f2ffff':'#a8faff';
+          ctx.globalAlpha=(person.invisibleTime>0?.58:1)*sparkFade*(.28+.62*flash);
+          ctx.fillStyle=spark===1?'#ffffff':'#8ffcff';
+          ctx.shadowColor=spark===1?'#ffffff':'#72faff';
+          ctx.shadowBlur=2+flash*5;
           ctx.beginPath();
           ctx.moveTo(sx,sy-length);
           ctx.quadraticCurveTo(sx+width*.35,sy-width*.35,sx+length*.72,sy);
@@ -3263,6 +3265,7 @@
           ctx.quadraticCurveTo(sx-width*.35,sy-width*.35,sx,sy-length);
           ctx.closePath();
           ctx.fill();
+          ctx.shadowBlur=0;
         });
         ctx.restore();
         // Circular countdown ring: the bright arc drains clockwise as the
