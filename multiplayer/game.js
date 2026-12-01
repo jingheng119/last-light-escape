@@ -3529,22 +3529,16 @@ undefined
     }
     for(const shot of prismShots){
       const x=shot.x*TILE,y=shot.y*TILE;
-      ctx.save();ctx.translate(x,y);ctx.rotate(shot.angle||0);
-      // A detached orbital shard: pointed, faceted and bright at its leading tip.
-      ctx.shadowColor='#83efff';ctx.shadowBlur=15;
-      ctx.fillStyle='rgba(76,196,235,.20)';
-      ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(-11,-5.2);ctx.lineTo(-6,0);ctx.lineTo(-11,5.2);ctx.closePath();ctx.fill();
-      ctx.fillStyle='#b8f8ff';ctx.strokeStyle='rgba(239,255,255,.95)';ctx.lineWidth=1;
-      ctx.beginPath();
-      ctx.moveTo(15,0);ctx.lineTo(2,-4.2);ctx.lineTo(-10,-3.1);
-      ctx.lineTo(-6,0);ctx.lineTo(-10,3.1);ctx.lineTo(2,4.2);
-      ctx.closePath();ctx.fill();ctx.stroke();
-      ctx.shadowBlur=0;
-      // A narrow luminous facet and a short tapered wake imply fast rotation.
-      ctx.fillStyle='rgba(255,255,255,.88)';
-      ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(1,-1.2);ctx.lineTo(-6,0);ctx.closePath();ctx.fill();
-      ctx.fillStyle='rgba(105,231,255,.52)';
-      ctx.beginPath();ctx.moveTo(-9,-2);ctx.lineTo(-22,-4);ctx.lineTo(-17,0);ctx.lineTo(-22,4);ctx.lineTo(-9,2);ctx.closePath();ctx.fill();
+      ctx.save();ctx.translate(x,y);
+      // Prism fires a tiny, concentrated white light orb rather than a shard.
+      ctx.shadowColor='#dffcff';ctx.shadowBlur=13;
+      const orb=ctx.createRadialGradient(-1,-1,0,0,0,4.2);
+      orb.addColorStop(0,'#ffffff');
+      orb.addColorStop(.48,'#f5ffff');
+      orb.addColorStop(.82,'#d8faff');
+      orb.addColorStop(1,'rgba(142,232,255,.15)');
+      ctx.fillStyle=orb;
+      ctx.beginPath();ctx.arc(0,0,4.2,0,Math.PI*2);ctx.fill();
       ctx.restore();
     }
   }
