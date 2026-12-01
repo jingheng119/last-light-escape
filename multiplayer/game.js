@@ -2296,6 +2296,7 @@
           }).filter(item=>item.distance<6.6&&item.dot>.12&&clearLine(shadow,item.player))
           .sort((a,b)=>a.distance-b.distance);
         const seen=visibleTargets[0]?.player||null;
+        const currentlyVisible=!!seen;
         if(seen){
           const changed=shadow.targetSlot!==seen.slot;
           shadow.targetSlot=seen.slot;
@@ -2333,11 +2334,12 @@
           if(changed)shadow.repath=0;
           shadow.targetTile=targetTile;
         }
-        if(shadow.mode==='chase'&&target&&dist(shadow,target)<1.5&&clearLine(shadow,target)){
-          const distance=dist(shadow,target);
+        if(shadow.mode==='chase'&&currentlyVisible&&seen&&dist(shadow,seen)<1.5&&clearLine(shadow,seen)){
+          const distance=dist(shadow,seen);
           if(distance>.13){
-            shadow.angle=Math.atan2(target.y-shadow.y,target.x-shadow.x);
-            moveEntity(shadow,Math.cos(shadow.angle)*Math.min(shadow.speed*1.55*dt,distance-.13),0,.13);
+            shadow.angle=Math.atan2(seen.y-shadow.y,seen.x-shadow.x);
+            const step=Math.min(shadow.speed*1.55*dt,distance-.13);
+            moveEntity(shadow,Math.cos(shadow.angle)*step,Math.sin(shadow.angle)*step,.13);
           }
           return true;
         }
