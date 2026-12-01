@@ -3290,7 +3290,7 @@
         const inner=radius*(.25+(n%3)*.045);
         const outer=radius*(.78+(n%4)*.045);
         ctx.beginPath();ctx.moveTo(Math.cos(a)*inner,Math.sin(a)*inner);
-        ctx.lineTo(Math.cos(a+.045*Math.sin(age*3+n),Math.sin(a+.045*Math.sin(age*3+n))*outer);
+        const rayAngle=a+.045*Math.sin(age*3+n);ctx.lineTo(Math.cos(rayAngle)*outer,Math.sin(rayAngle)*outer);
         ctx.strokeStyle=n%3===0?'rgba(214,197,255,.5)':'rgba(151,235,255,.3)';
         ctx.lineWidth=n%3===0?1.25:.8;ctx.stroke();
       }
