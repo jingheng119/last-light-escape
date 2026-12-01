@@ -1800,6 +1800,10 @@
     // Symbiote at the impact position before that happens, including final death.
     releaseSymbiotesFor(player);
     player.hp--;
+    // Clear active debuffs whenever a hit costs the survivor a heart.
+    player.ghostTrapped=0;
+    player.prismSlowTimer=0;
+    player.prismSlowStacks=0;
     // If any Hollow kills this player, also end every remaining shadow chase
     // against them. Non-fatal ordinary Hollow hits keep existing behaviour.
     if(player.hp<=0&&source==='hollow'){
@@ -1823,10 +1827,6 @@
     }
     if(player.hp<=0){
       player.hp=0;
-      // Clear all debuffs immediately when the survivor dies.
-      player.ghostTrapped=0;
-      player.prismSlowTimer=0;
-      player.prismSlowStacks=0;
       player.reviveProgress=0;
       const others=allPlayers().filter(p=>p!==player&&p.hp>0);
       if(!others.length){
