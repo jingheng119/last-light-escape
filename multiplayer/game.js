@@ -3514,7 +3514,7 @@ undefined
         ctx.beginPath();ctx.arc(0,2,1.35,0,Math.PI*2);ctx.fill();
         ctx.restore();
   
-      if(monster.streetlightLightOn!==true)continue;
+      if(monster.streetlightLightOn!==true)return;
       ctx.save();
       // Reset canvas state: the pools are drawn above the darkness overlay.
       ctx.globalAlpha=1;
