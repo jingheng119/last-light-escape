@@ -3415,25 +3415,17 @@ undefined
       const rotation=clock*.48+(prism.prismWobble||index)*.12;
       ctx.save();
       ctx.translate(x,y+bob);
-      const glowPulse=.88+.12*Math.sin(clock*3.1+(prism.prismWobble||index));
-      // A broad cyan aura makes the entire creature visibly emit light.
-      halo(0,0,49,`rgba(91,218,255,${.034*glowPulse})`);
-      halo(0,0,29,`rgba(143,241,255,${.022*glowPulse})`);
-      const bodyGlow=ctx.createRadialGradient(0,0,5,0,0,39);
-      bodyGlow.addColorStop(0,`rgba(139,240,255,${.022*glowPulse})`);
-      bodyGlow.addColorStop(.48,`rgba(72,199,245,${.012*glowPulse})`);
-      bodyGlow.addColorStop(1,'rgba(72,199,245,0)');
-      ctx.fillStyle=bodyGlow;ctx.beginPath();ctx.arc(0,0,39,0,Math.PI*2);ctx.fill();
+      // Keep the Prism's silhouette, but remove its environmental light emission.
 
       // Two fine orbital bands establish a complete, balanced spherical silhouette.
       ctx.save();
       ctx.rotate(rotation);
-      ctx.shadowColor='#83eaff';ctx.shadowBlur=1.2;
-      ctx.strokeStyle='rgba(160,241,255,.082)';
+      ctx.shadowBlur=0;
+      ctx.strokeStyle='rgba(126,177,190,.22)';
       ctx.lineWidth=1.6;
       ctx.beginPath();ctx.ellipse(0,0,19,10,0,0,Math.PI*2);ctx.stroke();
       ctx.rotate(Math.PI/2.7);
-      ctx.strokeStyle='rgba(183,248,255,.068)';
+      ctx.strokeStyle='rgba(126,177,190,.16)';
       ctx.beginPath();ctx.ellipse(0,0,19,10,0,0,Math.PI*2);ctx.stroke();
       ctx.shadowBlur=0;
       ctx.restore();
@@ -3448,9 +3440,9 @@ undefined
           ctx.save();
           ctx.translate(px,py);
           ctx.rotate(angle);
-          ctx.shadowColor='#72eaff';ctx.shadowBlur=ring?1.3:1.6;
-          ctx.fillStyle=ring?'rgba(83,183,220,.92)':'rgba(113,219,246,.96)';
-          ctx.strokeStyle='rgba(218,251,255,.92)';ctx.lineWidth=1;
+          ctx.shadowBlur=0;
+          ctx.fillStyle=ring?'rgba(43,91,111,.9)':'rgba(62,119,139,.92)';
+          ctx.strokeStyle='rgba(151,190,199,.55)';ctx.lineWidth=1;
           ctx.beginPath();
           ctx.moveTo(0,-size*1.45);
           ctx.lineTo(size*.66,-size*.25);
@@ -3460,25 +3452,25 @@ undefined
           ctx.lineTo(-size*.66,-size*.25);
           ctx.closePath();ctx.fill();ctx.stroke();
           ctx.shadowBlur=0;
-          ctx.fillStyle='rgba(231,255,255,.058)';
+          ctx.fillStyle='rgba(185,215,220,.12)';
           ctx.beginPath();ctx.moveTo(0,-size*1.2);ctx.lineTo(size*.18,0);ctx.lineTo(0,size*.65);ctx.closePath();ctx.fill();
           ctx.restore();
         }
       }
 
       // The central orb stays round and glassy, with a bright inner core.
-      ctx.shadowColor='#8cefff';ctx.shadowBlur=2.7;
+      ctx.shadowBlur=0;
       const core=ctx.createRadialGradient(-3,-4,1,0,0,11);
-      core.addColorStop(0,'#ffffff');
-      core.addColorStop(.28,'#d8ffff');
-      core.addColorStop(.68,'#62dff8');
-      core.addColorStop(1,'#176b9a');
+      core.addColorStop(0,'#a9cbd2');
+      core.addColorStop(.28,'#789eaa');
+      core.addColorStop(.68,'#426f82');
+      core.addColorStop(1,'#173746');
       ctx.fillStyle=core;
       ctx.beginPath();ctx.arc(0,0,10.5,0,Math.PI*2);ctx.fill();
       ctx.shadowBlur=0;
-      ctx.strokeStyle='rgba(225,252,255,.9)';ctx.lineWidth=1;
+      ctx.strokeStyle='rgba(160,197,205,.55)';ctx.lineWidth=1;
       ctx.beginPath();ctx.arc(0,0,10.5,0,Math.PI*2);ctx.stroke();
-      ctx.fillStyle='rgba(255,255,255,.82)';
+      ctx.fillStyle='rgba(220,238,240,.22)';
       ctx.beginPath();ctx.ellipse(-3.2,-4.1,2.5,1.35,-.55,0,Math.PI*2);ctx.fill();
       ctx.restore();
     });
