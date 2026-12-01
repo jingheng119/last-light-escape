@@ -3261,48 +3261,74 @@
       const pulse=.5+.5*Math.sin(age*5.5);
       ctx.save();
       ctx.translate(x,y);
-      ctx.globalAlpha=.78*fade;
+      ctx.globalAlpha=.82*fade;
 
-      // Soft circular light beneath a precise set of concentric rings.
-      const haze=ctx.createRadialGradient(0,0,2,0,0,radius);
-      haze.addColorStop(0,'rgba(126,235,255,.16)');
-      haze.addColorStop(.42,'rgba(99,202,255,.075)');
-      haze.addColorStop(.82,'rgba(145,150,255,.025)');
-      haze.addColorStop(1,'rgba(145,150,255,0)');
-      ctx.fillStyle=haze;
+      // A lightly illuminated circular disc gives the field a visible body.
+      const fill=ctx.createRadialGradient(0,0,0,0,0,radius);
+      fill.addColorStop(0,'rgba(255,255,255,.19)');
+      fill.addColorStop(.48,'rgba(222,248,255,.13)');
+      fill.addColorStop(.82,'rgba(183,226,255,.075)');
+      fill.addColorStop(1,'rgba(160,205,255,.025)');
+      ctx.fillStyle=fill;
       ctx.beginPath();
       ctx.arc(0,0,radius,0,Math.PI*2);
       ctx.fill();
 
-      // Four complete, perfectly round geometric circles.
-      const rings=[
-        {scale:.30,color:'rgba(190,246,255,.58)',width:1.1,glow:5},
-        {scale:.52,color:'rgba(151,239,255,.78)',width:1.65,glow:8},
-        {scale:.75,color:'rgba(193,176,255,.68)',width:1.35,glow:7},
-        {scale:.98,color:'rgba(151,239,255,.82)',width:1.8,glow:10}
-      ];
-      for(const ring of rings){
+      // Thin straight geometric lines span the circular field.
+      // Clip them to the outer circle so every line ends cleanly at its edge.
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0,0,radius*.985,0,Math.PI*2);
+      ctx.clip();
+      ctx.lineCap='round';
+      const lineAngles=[0,Math.PI/4,Math.PI/2,Math.PI*3/4];
+      for(let n=0;n<lineAngles.length;n++){
+        const a=lineAngles[n];
+        const dx=Math.cos(a)*radius*.94;
+        const dy=Math.sin(a)*radius*.94;
         ctx.beginPath();
-        ctx.arc(0,0,radius*ring.scale,0,Math.PI*2);
-        ctx.strokeStyle=ring.color;
-        ctx.lineWidth=ring.width;
-        ctx.shadowColor=ring.scale===.75?'#b9aaff':'#8defff';
-        ctx.shadowBlur=ring.glow;
+        ctx.moveTo(-dx,-dy);
+        ctx.lineTo(dx,dy);
+        ctx.strokeStyle=n%2===0?'rgba(255,255,255,.48)':'rgba(211,244,255,.36)';
+        ctx.lineWidth=n===0||n===2?1.5:1.1;
+        ctx.shadowColor='#e8fbff';
+        ctx.shadowBlur=5;
         ctx.stroke();
       }
+      // A few short concentric guide arcs add structure without clutter.
+      for(const scale of [.34,.64]){
+        ctx.beginPath();
+        ctx.arc(0,0,radius*scale,0,Math.PI*2);
+        ctx.strokeStyle='rgba(255,255,255,.34)';
+        ctx.lineWidth=1;
+        ctx.shadowBlur=3;
+        ctx.stroke();
+      }
+      ctx.restore();
 
-      // A small circular centre marker; no polygonal or decorative fragments.
-      ctx.shadowColor='#b7faff';
-      ctx.shadowBlur=12+8*pulse;
-      ctx.fillStyle='rgba(180,248,255,.18)';
+      // Bright outer boundary and a fine inner boundary.
       ctx.beginPath();
-      ctx.arc(0,0,5.5+2*pulse,0,Math.PI*2);
-      ctx.fill();
-      ctx.strokeStyle='rgba(224,255,255,.92)';
-      ctx.lineWidth=1.4;
+      ctx.arc(0,0,radius*.985,0,Math.PI*2);
+      ctx.strokeStyle='rgba(179,242,255,.88)';
+      ctx.lineWidth=1.8;
+      ctx.shadowColor='#8defff';
+      ctx.shadowBlur=10;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0,0,radius*.78,0,Math.PI*2);
+      ctx.strokeStyle='rgba(218,198,255,.58)';
+      ctx.lineWidth=1.2;
+      ctx.shadowColor='#b9aaff';
+      ctx.shadowBlur=6;
+      ctx.stroke();
+
+      // Small white centre point anchors the geometric pattern.
+      ctx.shadowColor='#ffffff';
+      ctx.shadowBlur=12+8*pulse;
+      ctx.fillStyle='rgba(255,255,255,.82)';
       ctx.beginPath();
       ctx.arc(0,0,3.2+1.1*pulse,0,Math.PI*2);
-      ctx.stroke();
+      ctx.fill();
       ctx.restore();
     }
     for(const shot of prismShots){
