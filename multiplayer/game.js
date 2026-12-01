@@ -3259,67 +3259,50 @@
       const radius=(.18+2.32*(1-Math.pow(1-expansion,2)))*TILE;
       const fade=Math.min(1,field.life/.55);
       const pulse=.5+.5*Math.sin(age*5.5);
-      ctx.save();ctx.translate(x,y);ctx.globalAlpha=.78*fade;
-      // A refractive glass disturbance: a soft pool beneath several
-      // separated, shifting interference arcs rather than a solid ring.
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.globalAlpha=.78*fade;
+
+      // Soft circular light beneath a precise set of concentric rings.
       const haze=ctx.createRadialGradient(0,0,2,0,0,radius);
-      haze.addColorStop(0,'rgba(126,235,255,.19)');
-      haze.addColorStop(.38,'rgba(99,202,255,.105)');
-      haze.addColorStop(.76,'rgba(145,150,255,.055)');
+      haze.addColorStop(0,'rgba(126,235,255,.16)');
+      haze.addColorStop(.42,'rgba(99,202,255,.075)');
+      haze.addColorStop(.82,'rgba(145,150,255,.025)');
       haze.addColorStop(1,'rgba(145,150,255,0)');
-      ctx.fillStyle=haze;ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=haze;
+      ctx.beginPath();
+      ctx.arc(0,0,radius,0,Math.PI*2);
+      ctx.fill();
 
-      // Three broken elliptical wavefronts drift at different angles.
-      for(let ring=0;ring<3;ring++){
-        const ringRadius=radius*(.42+ring*.235);
-        const rotation=age*(ring%2?.34:-.22)+ring*1.9;
-        ctx.save();ctx.rotate(rotation);ctx.scale(1,ring===1?.48:.68);
+      // Four complete, perfectly round geometric circles.
+      const rings=[
+        {scale:.30,color:'rgba(190,246,255,.58)',width:1.1,glow:5},
+        {scale:.52,color:'rgba(151,239,255,.78)',width:1.65,glow:8},
+        {scale:.75,color:'rgba(193,176,255,.68)',width:1.35,glow:7},
+        {scale:.98,color:'rgba(151,239,255,.82)',width:1.8,glow:10}
+      ];
+      for(const ring of rings){
         ctx.beginPath();
-        const segments=ring===1?[[.15,1.12],[1.48,2.38],[2.78,3.72],[4.02,5.02],[5.28,6.08]]:
-          [[.22,1.05],[1.35,2.42],[2.76,3.58],[3.92,4.82],[5.12,6.02]];
-        for(const [a,b] of segments)ctx.arc(0,0,ringRadius,a,b);
-        ctx.strokeStyle=ring===1?'rgba(193,176,255,.58)':'rgba(151,239,255,.68)';
-        ctx.lineWidth=ring===1?1.25:1.8;ctx.shadowColor=ring===1?'#b9aaff':'#8defff';
-        ctx.shadowBlur=ring===1?7:10;ctx.stroke();ctx.restore();
+        ctx.arc(0,0,radius*ring.scale,0,Math.PI*2);
+        ctx.strokeStyle=ring.color;
+        ctx.lineWidth=ring.width;
+        ctx.shadowColor=ring.scale===.75?'#b9aaff':'#8defff';
+        ctx.shadowBlur=ring.glow;
+        ctx.stroke();
       }
 
-      // Fine diffraction rays connect the wavefronts in irregular pairs.
-      ctx.save();ctx.rotate(-age*.17);
-      for(let n=0;n<12;n++){
-        const a=n*Math.PI/6+(n%2)*.09;
-        const inner=radius*(.25+(n%3)*.045);
-        const outer=radius*(.78+(n%4)*.045);
-        ctx.beginPath();ctx.moveTo(Math.cos(a)*inner,Math.sin(a)*inner);
-        const rayAngle=a+.045*Math.sin(age*3+n);ctx.lineTo(Math.cos(rayAngle)*outer,Math.sin(rayAngle)*outer);
-        ctx.strokeStyle=n%3===0?'rgba(214,197,255,.5)':'rgba(151,235,255,.3)';
-        ctx.lineWidth=n%3===0?1.25:.8;ctx.stroke();
-      }
-      ctx.restore();
-
-      // Floating glass splinters catch the light around the perimeter.
-      for(let n=0;n<8;n++){
-        const a=n*Math.PI/4+age*(n%2?.16:-.12);
-        const r=radius*(.82+.055*Math.sin(age*3+n));
-        const px=Math.cos(a)*r,py=Math.sin(a)*r;
-        const size=2.4+1.2*Math.sin(age*4+n);
-        ctx.save();ctx.translate(px,py);ctx.rotate(a+Math.PI/4);
-        ctx.fillStyle=n%2?'rgba(192,178,255,.78)':'rgba(180,247,255,.86)';
-        ctx.shadowColor='#a7efff';ctx.shadowBlur=8;
-        ctx.beginPath();ctx.moveTo(0,-size*1.8);ctx.lineTo(size*.55,0);
-        ctx.lineTo(0,size*1.8);ctx.lineTo(-size*.55,0);ctx.closePath();ctx.fill();
-        ctx.restore();
-      }
-
-      // The impact point briefly flashes like a tiny refracting lens.
-      const core=5.5+2*pulse;
-      ctx.shadowColor='#b7faff';ctx.shadowBlur=12+8*pulse;
-      ctx.fillStyle='rgba(180,248,255,.18)';ctx.beginPath();
-      ctx.arc(0,0,core*2.1,0,Math.PI*2);ctx.fill();
-      ctx.save();ctx.rotate(age*.8);
-      ctx.fillStyle='rgba(224,255,255,.92)';ctx.strokeStyle='rgba(151,226,255,.9)';
-      ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(0,-core*1.8);
-      ctx.lineTo(core*.62,0);ctx.lineTo(0,core*1.8);ctx.lineTo(-core*.62,0);
-      ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+      // A small circular centre marker; no polygonal or decorative fragments.
+      ctx.shadowColor='#b7faff';
+      ctx.shadowBlur=12+8*pulse;
+      ctx.fillStyle='rgba(180,248,255,.18)';
+      ctx.beginPath();
+      ctx.arc(0,0,5.5+2*pulse,0,Math.PI*2);
+      ctx.fill();
+      ctx.strokeStyle='rgba(224,255,255,.92)';
+      ctx.lineWidth=1.4;
+      ctx.beginPath();
+      ctx.arc(0,0,3.2+1.1*pulse,0,Math.PI*2);
+      ctx.stroke();
       ctx.restore();
     }
     for(const shot of prismShots){
