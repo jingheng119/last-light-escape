@@ -3417,23 +3417,23 @@ undefined
       ctx.translate(x,y+bob);
       const glowPulse=.88+.12*Math.sin(clock*3.1+(prism.prismWobble||index));
       // A broad cyan aura makes the entire creature visibly emit light.
-      halo(0,0,49,`rgba(91,218,255,${.34*glowPulse})`);
-      halo(0,0,29,`rgba(143,241,255,${.22*glowPulse})`);
+      halo(0,0,49,`rgba(91,218,255,${.034*glowPulse})`);
+      halo(0,0,29,`rgba(143,241,255,${.022*glowPulse})`);
       const bodyGlow=ctx.createRadialGradient(0,0,5,0,0,39);
-      bodyGlow.addColorStop(0,`rgba(139,240,255,${.22*glowPulse})`);
-      bodyGlow.addColorStop(.48,`rgba(72,199,245,${.12*glowPulse})`);
+      bodyGlow.addColorStop(0,`rgba(139,240,255,${.022*glowPulse})`);
+      bodyGlow.addColorStop(.48,`rgba(72,199,245,${.012*glowPulse})`);
       bodyGlow.addColorStop(1,'rgba(72,199,245,0)');
       ctx.fillStyle=bodyGlow;ctx.beginPath();ctx.arc(0,0,39,0,Math.PI*2);ctx.fill();
 
       // Two fine orbital bands establish a complete, balanced spherical silhouette.
       ctx.save();
       ctx.rotate(rotation);
-      ctx.shadowColor='#83eaff';ctx.shadowBlur=12;
-      ctx.strokeStyle='rgba(160,241,255,.82)';
+      ctx.shadowColor='#83eaff';ctx.shadowBlur=1.2;
+      ctx.strokeStyle='rgba(160,241,255,.082)';
       ctx.lineWidth=1.6;
       ctx.beginPath();ctx.ellipse(0,0,19,10,0,0,Math.PI*2);ctx.stroke();
       ctx.rotate(Math.PI/2.7);
-      ctx.strokeStyle='rgba(183,248,255,.68)';
+      ctx.strokeStyle='rgba(183,248,255,.068)';
       ctx.beginPath();ctx.ellipse(0,0,19,10,0,0,Math.PI*2);ctx.stroke();
       ctx.shadowBlur=0;
       ctx.restore();
@@ -3448,7 +3448,7 @@ undefined
           ctx.save();
           ctx.translate(px,py);
           ctx.rotate(angle);
-          ctx.shadowColor='#72eaff';ctx.shadowBlur=ring?13:16;
+          ctx.shadowColor='#72eaff';ctx.shadowBlur=ring?1.3:1.6;
           ctx.fillStyle=ring?'rgba(83,183,220,.92)':'rgba(113,219,246,.96)';
           ctx.strokeStyle='rgba(218,251,255,.92)';ctx.lineWidth=1;
           ctx.beginPath();
@@ -3460,14 +3460,14 @@ undefined
           ctx.lineTo(-size*.66,-size*.25);
           ctx.closePath();ctx.fill();ctx.stroke();
           ctx.shadowBlur=0;
-          ctx.fillStyle='rgba(231,255,255,.58)';
+          ctx.fillStyle='rgba(231,255,255,.058)';
           ctx.beginPath();ctx.moveTo(0,-size*1.2);ctx.lineTo(size*.18,0);ctx.lineTo(0,size*.65);ctx.closePath();ctx.fill();
           ctx.restore();
         }
       }
 
       // The central orb stays round and glassy, with a bright inner core.
-      ctx.shadowColor='#8cefff';ctx.shadowBlur=27;
+      ctx.shadowColor='#8cefff';ctx.shadowBlur=2.7;
       const core=ctx.createRadialGradient(-3,-4,1,0,0,11);
       core.addColorStop(0,'#ffffff');
       core.addColorStop(.28,'#d8ffff');
