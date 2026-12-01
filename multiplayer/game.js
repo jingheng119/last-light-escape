@@ -2139,9 +2139,9 @@
         moveEntity(monster,Math.cos(monster.angle)*Math.min(monster.speed*dt,d),
           Math.sin(monster.angle)*Math.min(monster.speed*dt,d),.16);
       }
-      // Switch to the stopped/light-on mode as soon as its walking path ends,
-      // or when its walking interval expires. Do not leave it stationary in move mode.
-      if(monster.streetTimer<=0||!waypoint){
+      // Keep the light off for the full randomized movement interval.
+      // Reaching the end of a patrol path must not trigger illumination early.
+      if(monster.streetTimer<=0){
         // Two short warning flashes before the sustained bright phase.
         monster.streetPhase='warning';monster.streetlightLightOn=true;
         monster.streetTimer=.35;monster.streetFlashCount=0;monster.streetFlashOn=true;
