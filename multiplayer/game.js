@@ -3141,15 +3141,6 @@
         ?Math.max(0,Math.min(1,(streetlightShadow.dissolveRemaining||0)/1.5)):1;
       const dissolveEase=dissolveProgress*dissolveProgress*(3-2*dissolveProgress);
       const dissolveOpacity=dissolveProgress;
-      // A soft expanding ripple marks the shadow's arrival from two tiles away.
-      if(materialize<1){
-        const ripple=1-materialize;
-        ctx.globalAlpha=.42*ripple;
-        ctx.strokeStyle='#b8c4d2';ctx.lineWidth=1.5+materialize;
-        ctx.beginPath();ctx.arc(0,0,12+materialize*38,0,Math.PI*2);ctx.stroke();
-        ctx.globalAlpha=.16*ripple;
-        ctx.fillStyle='#aeb8c5';ctx.beginPath();ctx.arc(0,0,8+materialize*24,0,Math.PI*2);ctx.fill();
-      }
       ctx.scale(.18+.82*appearEase,.18+.82*appearEase);
       // Match the survivor avatar's exact shape, but render it in muted
       // black-to-grey tones with reduced opacity so it reads as their shadow.
