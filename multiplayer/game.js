@@ -3299,7 +3299,7 @@
         ctx.beginPath();
         ctx.moveTo(-dx,-dy);
         ctx.lineTo(dx,dy);
-        ctx.strokeStyle='rgba(255,255,255,.30)';
+        ctx.strokeStyle='rgba(20,27,36,.58)';
         ctx.lineWidth=n===0||n===2?1.5:1.1;
         ctx.shadowColor='#ffffff';
         ctx.shadowBlur=4;
@@ -3308,7 +3308,7 @@
       for(const scale of [.34,.64]){
         ctx.beginPath();
         ctx.arc(0,0,radius*scale,0,Math.PI*2);
-        ctx.strokeStyle='rgba(255,255,255,.28)';
+        ctx.strokeStyle='rgba(20,27,36,.48)';
         ctx.lineWidth=1;
         ctx.shadowBlur=3;
         ctx.stroke();
