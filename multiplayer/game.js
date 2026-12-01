@@ -2591,7 +2591,7 @@
     $('.side-objectives').classList.toggle('all-objectives-complete',objectivesComplete);
     const available=skillCharges();
     const maximum=maxSkillCharges();
-    ui.abilityStatus.textContent=player.phaseEchoTime>0?'PHASE ECHO · '+Math.ceil(player.phaseEchoTime)+'s LEFT':player.phaseEchoCharge>0?'PHASE ECHO READY · ONE AUTO-SAVE':player.ghostTrapped>0?'GHOST CURSE · '+Math.ceil(player.ghostTrapped)+'s LEFT':player.bondedOn?'BONDED TO TEAMMATE '+player.bondedOn+' · F TO EMERGE':
+    ui.abilityStatus.textContent=player.phaseEchoTime>0?'PHASE ECHO · '+Math.ceil(player.phaseEchoTime)+'s LEFT':player.phaseEchoCharge>0?'PHASE ECHO READY · ONE AUTO-SAVE':player.ghostTrapped>0?'GHOST CURSE · TEAMMATE USE (E)':player.bondedOn?'BONDED TO TEAMMATE '+player.bondedOn+' · F TO EMERGE':
       bondTargeting&&classChoice==='symbiote'?'SELECT TEAMMATE · TAB / F':
       rewindTargeting&&classChoice==='rewinder'?'SELECT TARGET · TAB / F':
       anchorTargeting&&classChoice==='anchor'?'MARK ANCHOR · TAB / F':
@@ -3136,14 +3136,31 @@
       ctx.fillStyle=colorForPlayer(person.slot);
       ctx.globalAlpha=Math.min(person.invisibleTime>0?.40:1,ghostFadeOpacity(person));
       ctx.fillText(name,x,y);
+      const curseRemaining=Math.max(0,Number(person.ghostTrapped)||0);
+      if(curseRemaining>.05){
+        // Ghost curse countdown: a violet circular arc drains over 30 seconds.
+        const progress=Math.max(0,Math.min(1,curseRemaining/30));
+        const ringY=person.y*TILE-15;
+        ctx.globalAlpha=Math.min(person.invisibleTime>0?.82:1,ghostFadeOpacity(person));
+        ctx.lineWidth=2;
+        ctx.lineCap='round';
+        ctx.strokeStyle='rgba(8,20,31,.78)';
+        ctx.beginPath();
+        ctx.arc(x,ringY,4.2,0,Math.PI*2);
+        ctx.stroke();
+        ctx.strokeStyle='#c9a8ff';
+        ctx.beginPath();
+        ctx.arc(x,ringY,4.2,-Math.PI/2,-Math.PI/2+Math.PI*2*progress);
+        ctx.stroke();
+      }
       const slowRemaining=Math.max(0,Number(person.prismSlowTimer)||0);
       const slowStacks=Math.min(5,Number(person.prismSlowStacks)||0);
       if(slowRemaining>.05&&slowStacks>0){
         // Circular countdown ring: the bright arc drains clockwise as the
         // five-second Prism slow debuff approaches expiration.
         const progress=Math.max(0,Math.min(1,slowRemaining/5));
-        // Keep the compact ring between the survivor name and the character.
-        const ringY=person.y*TILE-15;
+        // Offset the Prism ring slightly when the Ghost curse ring is present.
+        const ringY=person.y*TILE-(curseRemaining>.05?24:15);
         ctx.globalAlpha=Math.min(person.invisibleTime>0?.72:1,ghostFadeOpacity(person));
         ctx.lineWidth=1.8;
         ctx.lineCap='round';
@@ -3602,7 +3619,7 @@
       message='REVIVING TEAMMATE · '+Math.max(0,REVIVE_SECONDS-(fallen.reviveProgress||0)).toFixed(1)+'s';
     if(player.hp<=0&&remotePlayers.some(p=>p.hp>0))
       message='SOUL DOWN · WAIT FOR TEAMMATE';
-    if(!message&&player.ghostTrapped>0)message='GHOST CURSE · '+Math.ceil(player.ghostTrapped)+'s · TEAMMATE USE (E)';
+    if(!message&&player.ghostTrapped>0)message='GHOST CURSE · TEAMMATE USE (E)';
     if(!message){if(!survivor.rescued&&dist(player,survivor)<1.5)message='[ E ] RESCUE SURVIVOR';else if(technician&&!technician.rescued&&dist(player,technician)<1.5)message='[ E ] RESCUE TECHNICIAN';else if(dist(player,relay)<1.55&&!relay.active)message='[ E ] ACTIVATE RELAY';else if(dist(player,exit)<1.5)message=relay.active&&cores.every(c=>c.collected)&&alliesReady()?(playersAtExit()?'[ E ] ESCAPE':'WAIT FOR TEAMMATE'):'ELEVATOR / ALLIES NOT READY';
     }
     if(message){roundedRect(W/2-111,H-54,222,30,7,'#071c23e8');ctx.strokeStyle='#43786e';ctx.strokeRect(W/2-111,H-54,222,30);ctx.fillStyle='#d4fff2';ctx.fillText(message,W/2,H-35);}
