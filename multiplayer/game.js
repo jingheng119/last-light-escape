@@ -2267,6 +2267,7 @@
       shadow.moveAge=Math.min(2,(shadow.moveAge||0)+dt);
       shadow.stunned=Math.max(0,(shadow.stunned||0)-dt);
       if(shadow.stunned>0)return true;
+      if(shadow.source==='hollow')recordShadowRewindPosition(shadow);
 
       // Hollow-born shadows use normal Hollow awareness: they start without
       // a target and only acquire a survivor in their forward field of view.
@@ -3547,7 +3548,7 @@ undefined
       ctx.scale(.18+.82*appearEase,.18+.82*appearEase);
       // Hollow-born shadows keep the standard Hollow silhouette, but every
       // body feature is rendered in black/charcoal rather than survivor tones.
-      ctx.globalAlpha=(streetlightShadow.source==='hollow'?.88:.52)*appearEase*fadeOut*dissolveOpacity;
+      ctx.globalAlpha=(streetlightShadow.source==='hollow' ? .88 : .52)*appearEase*fadeOut*dissolveOpacity;
       ctx.globalCompositeOperation='source-over';
       ctx.filter='none';
       if(streetlightShadow.source==='hollow'){
