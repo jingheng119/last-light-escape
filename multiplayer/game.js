@@ -3251,8 +3251,8 @@
           const pulse=.5+.5*Math.sin(clock*2+spark*2.2);
           const flash=Math.pow(pulse,5);
           const sx=x+ox,sy=person.y*TILE+oy;
-          const length=1+flash*.8;
-          const width=.35+flash*.2;
+          const length=2+flash*1.5;
+          const width=.55+flash*.3;
           ctx.globalAlpha=(person.invisibleTime>0?.58:1)*sparkFade*(.12+.32*flash);
           ctx.fillStyle=spark===1?'#f2ffff':'#a8faff';
           ctx.beginPath();
