@@ -3516,9 +3516,16 @@ undefined
           ctx.quadraticCurveTo(ray*4,-5,ray*7,1);
           ctx.stroke();
         }
-        ctx.shadowColor='#ffaaa8';ctx.shadowBlur=jellyfishLit?12:0;
-        ctx.fillStyle=jellyfishLit?'rgba(245,157,151,.82)':'rgba(125,91,90,.16)';
-        ctx.beginPath();ctx.ellipse(0,-4,3.1,4.1,0,0,Math.PI*2);ctx.fill();
+        // The central light blooms bright teal and fades into a soft, weak white.
+        const coreGlow=ctx.createRadialGradient(0,-4,0,0,-4,15);
+        coreGlow.addColorStop(0,jellyfishLit?'rgba(34,255,224,.95)':'rgba(34,125,120,.12)');
+        coreGlow.addColorStop(.28,jellyfishLit?'rgba(74,244,226,.55)':'rgba(115,155,153,.07)');
+        coreGlow.addColorStop(1,'rgba(245,255,255,0)');
+        ctx.fillStyle=coreGlow;
+        ctx.beginPath();ctx.arc(0,-4,15,0,Math.PI*2);ctx.fill();
+        ctx.shadowColor='#28ffe0';ctx.shadowBlur=jellyfishLit?14:0;
+        ctx.fillStyle=jellyfishLit?'rgba(34,255,224,.95)':'rgba(125,185,180,.14)';
+        ctx.beginPath();ctx.ellipse(0,-4,2.2,3.1,0,0,Math.PI*2);ctx.fill();
         ctx.shadowBlur=0;
         // Small bioluminescent point beneath the bell.
         ctx.fillStyle='rgba(225,255,255,'+(jellyfishLit?(.55+.35*pulse):.025)+')';
