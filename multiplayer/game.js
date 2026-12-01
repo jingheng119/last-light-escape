@@ -10,7 +10,7 @@
   const MAX_HEARTS=9;
   let W=992,H=672;
   let COLS=31,ROWS=21;
-  const STAGE_ONE_FLOORS=3,STAGE_TWO_FLOORS=4,STAGE_THREE_FLOORS=5,STAGE_FOUR_FLOORS=1,STAGE_TWO_SIZE={cols:41,rows:31},STAGE_THREE_SIZE={cols:51,rows:41},STAGE_FOUR_SIZE={cols:51,rows:41};
+  const STAGE_ONE_FLOORS=3,STAGE_TWO_FLOORS=4,STAGE_THREE_FLOORS=5,STAGE_FOUR_FLOORS=1,STAGE_TWO_SIZE={cols:36,rows:26},STAGE_THREE_SIZE={cols:41,rows:31},STAGE_FOUR_SIZE={cols:46,rows:36};
   const CONFIGS = [
     // Retained original floors: Stage 1 (3, 6, 9), Stage 2 (3, 6, 7, 9), Stage 3 (3, 4, 6, 7, 9).
     { name: 'THE BROKEN WARD', seed: 4207, cores: 2, enemies: 5, loops: 0.21, speed: 1.34,stage:1,stageFloor:1,sourceFloor:3,note: 'The final normally lit floor. Learn to use cover and your class ability.' },
