@@ -3244,13 +3244,15 @@
       if(slowRemaining>.05&&slowStacks>0){
         // Tiny four-point star twinkles flash in fixed positions; no plus signs or orbiting.
         const sparkFade=Math.min(1,slowRemaining/.45);
-        const sparkPoints=[[-12,-16],[12,-15],[0,-25]];
         ctx.save();
-        sparkPoints.forEach(([ox,oy],spark)=>{
-          // Slow, gentle twinkle with long dim intervals.
+        [0,1,2].forEach(spark=>{
+          // Three glowing stars slowly circle above the survivor, like a dizzy effect.
+          const angle=clock*1.8+spark*(Math.PI*2/3);
+          const sx=x+Math.cos(angle)*11;
+          const sy=person.y*TILE-20+Math.sin(angle)*5;
+          // Keep the glow gentle, with occasional brighter twinkles.
           const pulse=.5+.5*Math.sin(clock*2+spark*2.2);
           const flash=Math.pow(pulse,5);
-          const sx=x+ox,sy=person.y*TILE+oy;
           const length=2+flash*1.5;
           const width=.55+flash*.3;
           ctx.globalAlpha=(person.invisibleTime>0?.58:1)*sparkFade*(.28+.62*flash);
