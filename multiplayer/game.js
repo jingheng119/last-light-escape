@@ -3242,23 +3242,26 @@
       const slowRemaining=Math.max(0,Number(person.prismSlowTimer)||0);
       const slowStacks=Math.min(5,Number(person.prismSlowStacks)||0);
       if(slowRemaining>.05&&slowStacks>0){
-        // Small stationary sparkles twinkle around the survivor; no orbiting motion.
+        // Tiny four-point star twinkles flash in fixed positions; no plus signs or orbiting.
         const sparkFade=Math.min(1,slowRemaining/.45);
         const sparkPoints=[[-12,-17],[11,-19],[-16,-3],[15,-5],[0,-25]];
         ctx.save();
-        ctx.globalAlpha=(person.invisibleTime>0?.58:1)*sparkFade;
         sparkPoints.forEach(([ox,oy],spark)=>{
-          const twinkle=.25+.75*(.5+.5*Math.sin(clock*10+spark*2.1));
+          const pulse=.5+.5*Math.sin(clock*11+spark*2.1);
+          const flash=Math.pow(pulse,3);
           const sx=x+ox,sy=person.y*TILE+oy;
-          const size=1.2+twinkle*1.1;
-          ctx.globalAlpha=(person.invisibleTime>0?.58:1)*sparkFade*twinkle;
-          ctx.strokeStyle=spark%2===0?'#8ffcff':'#e9ffff';
-          ctx.lineWidth=1.15;
-          ctx.lineCap='round';
+          const length=1.5+flash*2.1;
+          const width=.45+flash*.5;
+          ctx.globalAlpha=(person.invisibleTime>0?.58:1)*sparkFade*(.18+.82*flash);
+          ctx.fillStyle=spark%2===0?'#8ffcff':'#f2ffff';
           ctx.beginPath();
-          ctx.moveTo(sx-size,sy);ctx.lineTo(sx+size,sy);
-          ctx.moveTo(sx,sy-size);ctx.lineTo(sx,sy+size);
-          ctx.stroke();
+          ctx.moveTo(sx,sy-length);
+          ctx.quadraticCurveTo(sx+width*.35,sy-width*.35,sx+length*.72,sy);
+          ctx.quadraticCurveTo(sx+width*.35,sy+width*.35,sx,sy+length);
+          ctx.quadraticCurveTo(sx-width*.35,sy+width*.35,sx-length*.72,sy);
+          ctx.quadraticCurveTo(sx-width*.35,sy-width*.35,sx,sy-length);
+          ctx.closePath();
+          ctx.fill();
         });
         ctx.restore();
         // Circular countdown ring: the bright arc drains clockwise as the
