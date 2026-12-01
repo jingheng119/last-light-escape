@@ -2314,58 +2314,34 @@
   }
   function updatePrismEnemy(h,dt){
     h.prismWobble=(h.prismWobble||0)+dt*2.1;
-    h.prismCooldown=Math.max(0,(h.prismCooldown||0)-dt);
-    // Prism detects every active survivor globally, including invisible,
-    // phase-echo and bonded players; walls never interrupt its pursuit.
-    const target=allPlayers().filter(p=>p&&p.hp>0&&!p.disconnected)
-      .sort((a,b)=>dist(h,a)-dist(h,b))[0]||null;
-
-    // The Prism phases through walls while roaming and pursuing survivors.
-    if(target){
-      const dx=target.x-h.x,dy=target.y-h.y,distance=Math.hypot(dx,dy)||1;
-      h.angle=Math.atan2(dy,dx);
-      h.mode='chase';h.target={x:target.x,y:target.y};
-      const step=Math.min(h.speed*dt,distance-.45);
-      if(step>0){
-        h.x=Math.max(.35,Math.min(COLS-.35,h.x+dx/distance*step));
-        h.y=Math.max(.35,Math.min(ROWS-.35,h.y+dy/distance*step));
+    // Prism is a roaming environmental enemy like the Streetlight.
+    // It does not detect, chase, target, or attack survivors.
+    h.prismCooldown=0;
+    h.prismBurstRemaining=0;
+    h.prismBurstTimer=0;
+    h.mode='patrol';
+    h.target=null;
+    h.prismPatrolTimer=(h.prismPatrolTimer||0)-dt;
+    if(!h.path?.length||h.pathIndex>=h.path.length||h.prismPatrolTimer<=0){
+      const destination=cells[Math.floor(rand()*cells.length)];
+      if(destination){
+        h.prismPatrolTarget=TILE_CENTER(destination.x,destination.y);
+        h.path=pathTo(h,h.prismPatrolTarget);
+        h.pathIndex=0;
       }
-    }else{
-      // Continue a slow, independent patrol when no eligible survivor is active.
-      h.prismPatrolTimer=(h.prismPatrolTimer||0)-dt;
-      if(!h.prismPatrolTarget||h.prismPatrolTimer<=0||dist(h,h.prismPatrolTarget)<.35){
-        const destination=cells[Math.floor(rand()*cells.length)];
-        if(destination)h.prismPatrolTarget=TILE_CENTER(destination.x,destination.y);
-        h.prismPatrolTimer=2.5+rand()*2.5;
-      }
-      if(h.prismPatrolTarget){
-        const dx=h.prismPatrolTarget.x-h.x,dy=h.prismPatrolTarget.y-h.y,distance=Math.hypot(dx,dy)||1;
-        h.angle=Math.atan2(dy,dx);
-        const step=Math.min(h.speed*.65*dt,distance);
-        h.x=Math.max(.35,Math.min(COLS-.35,h.x+dx/distance*step));
-        h.y=Math.max(.35,Math.min(ROWS-.35,h.y+dy/distance*step));
-      }
-      h.mode='patrol';h.target=null;
+      h.prismPatrolTimer=4+rand()*4;
     }
-
-    if(h.prismBurstRemaining>0){
-      if(!target)return;
-      h.prismBurstTimer-=dt;
-      if(h.prismBurstTimer>0)return;
-    }else{
-      if(!target||h.prismCooldown>0)return;
-      h.prismBurstRemaining=5;
-      h.prismBurstTimer=0;
+    let waypoint=h.path?.[h.pathIndex];
+    if(waypoint&&dist(h,waypoint)<.10){
+      h.pathIndex++;
+      waypoint=h.path?.[h.pathIndex];
     }
-    const angle=Math.atan2(target.y-h.y,target.x-h.x);
-    h.angle=angle;
-    prismShots.push({x:h.x+Math.cos(angle)*.25,y:h.y+Math.sin(angle)*.25,
-      tx:target.x,ty:target.y,speed:9.5,life:Math.max(1.8,dist(h,target)/9.5+.5),angle});
-    h.prismBurstRemaining--;
-    if(h.prismBurstRemaining>0){
-      h.prismBurstTimer=.5;
-    }else{
-      h.prismCooldown=20;
+    if(waypoint){
+      const distance=dist(h,waypoint);
+      h.angle=Math.atan2(waypoint.y-h.y,waypoint.x-h.x);
+      const step=Math.min(h.speed*.65*dt,distance);
+      h.x+=Math.cos(h.angle)*step;
+      h.y+=Math.sin(h.angle)*step;
     }
   }
   function updateHollows(dt){
