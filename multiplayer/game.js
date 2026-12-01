@@ -2307,10 +2307,7 @@
       // Prism projectiles phase through walls and other solid map geometry.
       shot.x=nx;shot.y=ny;
       if(Math.hypot(shot.tx-shot.x,shot.ty-shot.y)<.16){
-        // The survivor this burst was aimed around must not be caught by
-        // the overlapping slow radius of their own circular shot pattern.
-        prismFields.push({x:shot.x,y:shot.y,life:2.8,maxLife:2.8,age:0,
-          hitSlots:shot.targetSlot?[shot.targetSlot]:[]});return false;
+        prismFields.push({x:shot.x,y:shot.y,life:2.8,maxLife:2.8,age:0,hitSlots:[]});return false;
       }
       return true;
     });
@@ -2380,8 +2377,7 @@
     const shotDistance=Math.hypot(tx-h.x,ty-h.y);
     const projectileSpeed=14;
     prismShots.push({x:h.x+Math.cos(shotAngle)*.25,y:h.y+Math.sin(shotAngle)*.25,
-      tx,ty,targetSlot:target.slot,speed:projectileSpeed,
-      life:Math.max(1.2,shotDistance/projectileSpeed+.35),angle:shotAngle});
+      tx,ty,speed:projectileSpeed,life:Math.max(1.2,shotDistance/projectileSpeed+.35),angle:shotAngle});
     h.prismBurstRemaining--;
     if(h.prismBurstRemaining>0){
       h.prismBurstTimer=.5;
