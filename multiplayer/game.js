@@ -1791,6 +1791,8 @@
     if(player.phaseEchoCharge>0){
       player.phaseEchoCharge=0;player.phaseEchoTime=5;
       player.dashTime=0;player.ghostTrapped=0;
+      // Phase Echo cleanses all active player debuffs on transformation.
+      player.prismSlowTimer=0;player.prismSlowStacks=0;
       // Damage is negated: hearts remain unchanged for the whole transformation.
       notify('PHASE ECHO — 5 SECONDS OF GHOST FORM!',3);
       skillWaves.push({x:player.x,y:player.y,radius:1.6,age:0,duration:.65,color:'teleporter'});
