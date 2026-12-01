@@ -25,7 +25,7 @@
     { name:'THE FRACTURED CORE',seed:34566,cores:7,enemies:17,loops:0.270,speed:1.75,stage:3,architecture:'signal',enemyVariant:'standard',allyVariant:'survivor',theme:{floor:'#17232b',wall:'#0c151f',trim:'#36586b',line:'#4f798a',glow:'#6ca9bd'},stageFloor:3,sourceFloor:6,note:'STAGE III · The Lost Signal · Sector 06 / 09.' },
     { name:'THE LOST FREQUENCY',seed:36077,cores:7,enemies:18,loops:0.276,speed:1.77,stage:3,architecture:'signal',enemyVariant:'standard',allyVariant:'survivor',theme:{floor:'#17232b',wall:'#0c151f',trim:'#36586b',line:'#4f798a',glow:'#6ca9bd'},stageFloor:4,sourceFloor:7,note:'STAGE III · The Lost Signal · Sector 07 / 09.' },
     { name:'THE LAST SIGNAL',seed:39099,cores:8,enemies:19,loops:0.288,speed:1.81,stage:3,architecture:'signal',enemyVariant:'standard',allyVariant:'survivor',theme:{floor:'#17232b',wall:'#0c151f',trim:'#36586b',line:'#4f798a',glow:'#6ca9bd'},stageFloor:5,sourceFloor:9,note:'STAGE III · The Lost Signal · Sector 09 / 09.' },
-    { name:'THE WHITE ROOM',seed:42109,cores:8,enemies:20,loops:0.30,speed:1.82,stage:4,architecture:'signal',enemyVariant:'standard',allyVariant:'survivor',theme:{floor:'#d9dfe2',wall:'#68747c',trim:'#aab6bc',line:'#eef4f6',glow:'#f5fbff'},stageFloor:1,sourceFloor:10,note:'STAGE IV · The White Room · Final Floor.' },
+    { name:'THE WHITE ROOM',seed:42109,cores:8,enemies:21,loops:0.30,speed:1.82,stage:4,architecture:'signal',enemyVariant:'standard',allyVariant:'survivor',theme:{floor:'#d9dfe2',wall:'#68747c',trim:'#aab6bc',line:'#eef4f6',glow:'#f5fbff'},stageFloor:1,sourceFloor:10,note:'STAGE IV · The White Room · Final Floor.' },
   ];
   const $ = s => document.querySelector(s);
   const canvas = $('#game'), ctx = canvas.getContext('2d');
