@@ -3072,11 +3072,11 @@
     ctx.closePath();
     ctx.clip();
     const glow=ctx.createRadialGradient(x,y,0,x,y,r);
-    glow.addColorStop(0,`rgba(250,253,255,${.52*brightness})`);
-    glow.addColorStop(.18,`rgba(244,250,255,${.39*brightness})`);
-    glow.addColorStop(.42,`rgba(232,244,252,${.23*brightness})`);
-    glow.addColorStop(.68,`rgba(218,235,248,${.10*brightness})`);
-    glow.addColorStop(.88,`rgba(205,226,244,${.025*brightness})`);
+    glow.addColorStop(0,`rgba(250,253,255,${.68*brightness})`);
+    glow.addColorStop(.18,`rgba(244,250,255,${.52*brightness})`);
+    glow.addColorStop(.42,`rgba(232,244,252,${.32*brightness})`);
+    glow.addColorStop(.68,`rgba(218,235,248,${.15*brightness})`);
+    glow.addColorStop(.88,`rgba(205,226,244,${.04*brightness})`);
     glow.addColorStop(1,'rgba(195,220,242,0)');
     ctx.fillStyle=glow;
     ctx.fillRect(x-r,y-r,r*2,r*2);
@@ -3112,10 +3112,10 @@
         const dx=bx-ax,dy=by-ay,length=Math.hypot(dx,dy)||1;
         const beamWidth=TILE*(segment.halfWidth??1.15)*2;
         const glow=ctx.createLinearGradient(ax,ay,bx,by);
-        glow.addColorStop(0,'rgba(241,249,255,.025)');
-        glow.addColorStop(.18,'rgba(241,249,255,.13)');
-        glow.addColorStop(.82,'rgba(241,249,255,.13)');
-        glow.addColorStop(1,'rgba(241,249,255,.025)');
+        glow.addColorStop(0,'rgba(241,249,255,.04)');
+        glow.addColorStop(.18,'rgba(241,249,255,.18)');
+        glow.addColorStop(.82,'rgba(241,249,255,.18)');
+        glow.addColorStop(1,'rgba(241,249,255,.04)');
         // Square caps keep beam ends straight; their overlap fills the
         // corners where reflected segments meet at tile centres.
         ctx.strokeStyle=glow;
