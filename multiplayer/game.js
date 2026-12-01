@@ -3143,7 +3143,7 @@
       if(curseRemaining>.05){
         // Ghost curse countdown: a violet circular arc drains over 30 seconds.
         const progress=Math.max(0,Math.min(1,curseRemaining/30));
-        const ringY=person.y*TILE-15;
+        const ringY=person.y*TILE-20;
         // Keep the countdown visible independently of the survivor's fade.
         ctx.globalAlpha=person.invisibleTime>0?.82:1;
         ctx.lineWidth=2;
@@ -3164,7 +3164,7 @@
         // five-second Prism slow debuff approaches expiration.
         const progress=Math.max(0,Math.min(1,slowRemaining/5));
         // Offset the Prism ring slightly when the Ghost curse ring is present.
-        const ringY=person.y*TILE-(curseRemaining>.05?24:15);
+        const ringY=person.y*TILE-(curseRemaining>.05?29:20);
         ctx.globalAlpha=person.invisibleTime>0?.72:1;
 undefined
         ctx.lineWidth=1.8;
