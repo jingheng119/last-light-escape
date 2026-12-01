@@ -3532,6 +3532,30 @@ undefined
     for(const shot of prismShots){
       const x=shot.x*TILE,y=shot.y*TILE;
       ctx.save();ctx.translate(x,y);
+      ctx.rotate(shot.angle||0);
+      // A short luminous wake makes the fast-moving orb read clearly as a projectile.
+      const trail=ctx.createLinearGradient(-19,0,1,0);
+      trail.addColorStop(0,'rgba(72,205,255,0)');
+      trail.addColorStop(.48,'rgba(91,220,255,.2)');
+      trail.addColorStop(.82,'rgba(176,246,255,.62)');
+      trail.addColorStop(1,'rgba(255,255,255,.9)');
+      ctx.shadowColor='#75eaff';ctx.shadowBlur=9;
+      ctx.fillStyle=trail;
+      ctx.beginPath();
+      ctx.moveTo(-20,-1.8);
+      ctx.quadraticCurveTo(-10,-1.25,-2,-2.1);
+      ctx.quadraticCurveTo(0,0,-2,2.1);
+      ctx.quadraticCurveTo(-10,1.25,-20,1.8);
+      ctx.closePath();ctx.fill();
+      // A few tiny light motes peel away from the tail.
+      ctx.shadowBlur=5;
+      for(let mote=0;mote<3;mote++){
+        const mx=-6-mote*4.5,my=Math.sin((clock*13)+mote*1.8)*.8;
+        ctx.globalAlpha=.62-mote*.16;
+        ctx.fillStyle='#b9f5ff';
+        ctx.beginPath();ctx.arc(mx,my,1.05-mote*.18,0,Math.PI*2);ctx.fill();
+      }
+      ctx.globalAlpha=1;
       // Prism fires a tiny, concentrated white light orb rather than a shard.
       ctx.shadowColor='#dffcff';ctx.shadowBlur=13;
       const orb=ctx.createRadialGradient(-1,-1,0,0,0,4.2);
