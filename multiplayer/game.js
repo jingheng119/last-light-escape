@@ -686,7 +686,7 @@
         dashCooldown:variant==='dasher'?2+rand()*1.5:0,dashTime:0,dashDir:{x:0,y:0},
         invisibilityCycle:variant==='invisible'?rand()*6:0,
         ghostAngle:variant==='ghost'?rand()*Math.PI*2:0,
-        streetPhase:'move',streetTimer:variant==='streetlight'?5+rand()*3:0,
+        streetPhase:'move',streetTimer:variant==='streetlight'?10+rand()*6:0,
         streetPatrolPoints:variant==='streetlight'?(streetlightPatrolRoutes[i]||[]):[],streetPatrolIndex:0,
         streetlightLightOn:false,lightRadius:0,lightSegments:[],lightRecalc:0,streetTargetSlot:null,
         streetExposure:{},streetShadowSpawnedSlots:[],prismCooldown:2+rand()*2,prismBurstRemaining:0,prismBurstTimer:0,prismWobble:rand()*6.28});
@@ -2247,7 +2247,7 @@
         for(const survivor of allPlayers()){
           if(survivor.streetlightExposureByLamp)survivor.streetlightExposureByLamp[exposureKey]=0;
         }
-        monster.streetPhase='move';monster.streetlightLightOn=false;monster.streetTimer=5+rand()*3;
+        monster.streetPhase='move';monster.streetlightLightOn=false;monster.streetTimer=10+rand()*6;
         monster.lightRadius=0;monster.lightSegments=[];monster.streetTargetSlot=null;
       }
     }
