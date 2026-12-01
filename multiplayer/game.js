@@ -3254,20 +3254,62 @@
   function drawPrismEffects(){
     for(const field of prismFields){
       const x=field.x*TILE,y=field.y*TILE;
-      const expansion=Math.min(1,(field.age||0)/.38);
+      const age=field.age||0;
+      const expansion=Math.min(1,age/.38);
       const radius=(.18+2.32*(1-Math.pow(1-expansion,2)))*TILE;
       const fade=Math.min(1,field.life/.55);
-      ctx.save();ctx.globalAlpha=.72*fade;
-      const glow=ctx.createRadialGradient(x,y,0,x,y,radius);
-      glow.addColorStop(0,'rgba(127,239,247,.24)');
-      glow.addColorStop(.58,'rgba(105,218,235,.17)');
-      glow.addColorStop(.88,'rgba(107,224,244,.10)');
-      glow.addColorStop(1,'rgba(107,224,244,0)');
-      ctx.fillStyle=glow;ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle='rgba(173,249,255,.62)';ctx.lineWidth=1.7;
-      ctx.beginPath();ctx.arc(x,y,radius*.96,0,Math.PI*2);ctx.stroke();
-      ctx.strokeStyle='rgba(160,239,247,.22)';ctx.lineWidth=5;
-      ctx.beginPath();ctx.arc(x,y,radius*.78,0,Math.PI*2);ctx.stroke();
+      const rotation=age*.32;
+      ctx.save();ctx.translate(x,y);ctx.rotate(rotation);ctx.globalAlpha=.82*fade;
+      // Six fractured crystal plates form a hexagonal slow-field instead of
+      // the previous smooth circular boundary.
+      const outer=[],inner=[];
+      for(let n=0;n<6;n++){
+        const a=-Math.PI/2+n*Math.PI/3;
+        outer.push({x:Math.cos(a)*radius,y:Math.sin(a)*radius});
+        inner.push({x:Math.cos(a)*radius*.70,y:Math.sin(a)*radius*.70});
+      }
+      const fieldFill=ctx.createLinearGradient(-radius,-radius,radius,radius);
+      fieldFill.addColorStop(0,'rgba(105,239,255,.16)');
+      fieldFill.addColorStop(.5,'rgba(135,190,255,.09)');
+      fieldFill.addColorStop(1,'rgba(190,139,255,.15)');
+      ctx.fillStyle=fieldFill;ctx.beginPath();
+      outer.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
+      ctx.closePath();ctx.fill();
+      // A broken outer rim and inner hexagon give the field a faceted edge.
+      ctx.lineWidth=2.1;ctx.strokeStyle='rgba(174,248,255,.76)';
+      for(let n=0;n<6;n++){
+        if(n%2===0){
+          ctx.beginPath();ctx.moveTo(outer[n].x,outer[n].y);
+          ctx.lineTo(outer[(n+1)%6].x,outer[(n+1)%6].y);ctx.stroke();
+        }
+      }
+      ctx.lineWidth=1.35;ctx.strokeStyle='rgba(190,174,255,.55)';
+      ctx.beginPath();inner.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
+      ctx.closePath();ctx.stroke();
+      // Radial crystal seams split the field into six translucent facets.
+      for(let n=0;n<6;n++){
+        const next=(n+1)%6;
+        ctx.fillStyle=n%2?'rgba(115,225,255,.055)':'rgba(174,151,255,.075)';
+        ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(inner[n].x,inner[n].y);
+        ctx.lineTo(outer[n].x,outer[n].y);ctx.lineTo(outer[next].x,outer[next].y);
+        ctx.lineTo(inner[next].x,inner[next].y);ctx.closePath();ctx.fill();
+        ctx.strokeStyle='rgba(154,235,255,.34)';ctx.lineWidth=1;
+        ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(outer[n].x,outer[n].y);ctx.stroke();
+        // Small diamond facets float just beyond alternating vertices.
+        if(n%2===0){
+          const px=outer[n].x*1.075,py=outer[n].y*1.075,size=3.2+Math.sin(age*5+n)*1.1;
+          ctx.fillStyle='rgba(205,250,255,.82)';ctx.beginPath();
+          ctx.moveTo(px,py-size);ctx.lineTo(px+size*.55,py);
+          ctx.lineTo(px,py+size);ctx.lineTo(px-size*.55,py);ctx.closePath();ctx.fill();
+        }
+      }
+      // Bright central prism shard anchors the impact point.
+      const core=7+Math.sin(age*7)*1.2;
+      ctx.shadowColor='#9ff7ff';ctx.shadowBlur=16;
+      ctx.fillStyle='rgba(157,239,255,.28)';ctx.beginPath();
+      ctx.moveTo(0,-core*1.7);ctx.lineTo(core*.72,0);ctx.lineTo(0,core*1.7);
+      ctx.lineTo(-core*.72,0);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='rgba(229,255,255,.95)';ctx.lineWidth=1.5;ctx.stroke();
       ctx.restore();
     }
     for(const shot of prismShots){
