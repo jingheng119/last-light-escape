@@ -1748,40 +1748,39 @@
     if(progress>0)ctx.fillText('REVIVING '+(REVIVE_SECONDS-(soul.reviveProgress||0)).toFixed(1)+'s',x,y-28);
   }
   // Phase Guard normally lands 4 tiles ahead, passing through walls.
-  // If that landing is blocked, use the nearest safe position exactly
-  // 1 tile from the survivor rather than selecting a point 2–3 tiles away.
+  // If that landing is blocked, use the nearest other walkable tile,
+  // preferring an adjacent tile and keeping the landing generally forward.
   function phaseGuardDestination(origin,direction){
     const size=Math.hypot(direction?.x||0,direction?.y||0);
     const facing=size>.01?{x:direction.x/size,y:direction.y/size}:{x:1,y:0};
     const target={x:origin.x+facing.x*4,y:origin.y+facing.y*4};
-    const clear=(p)=>canStand(p.x,p.y,.21)&&
-      hollows.every(h=>dist(p,h)>.85);
-    if(clear(target))return target;
+    const clear=(p)=>canStand(p.x,p.y,.21);
+    if(clear(target)&&hollows.every(h=>dist(target,h)>.85))return target;
 
-    // Search the eight immediately adjacent directions only. Rank safe
-    // options toward the intended facing, but never increase the fallback
-    // distance beyond 1 tile or move more than 1 tile from the origin.
-    const directions=[
-      [facing.x,facing.y],
-      [facing.x-facing.y,facing.y+facing.x],
-      [facing.x+facing.y,facing.y-facing.x],
-      [-facing.y,facing.x],
-      [facing.y,-facing.x],
-      [-facing.x+facing.y,-facing.y-facing.x],
-      [-facing.x-facing.y,-facing.y+facing.x],
-      [-facing.x,-facing.y]
-    ];
-    const candidates=[];
-    for(const [dx,dy] of directions){
-      const length=Math.hypot(dx,dy)||1;
-      const p={x:origin.x+dx/length,y:origin.y+dy/length};
-      if(clear(p))candidates.push(p);
+    const tile=tileAt(origin),candidates=[];
+    // Check adjacent tile centres first; expand only if walls leave no
+    // adjacent landing. Never silently cancel the teleport at the origin.
+    for(let radius=1;radius<Math.max(COLS,ROWS);radius++){
+      candidates.length=0;
+      for(let y=Math.max(0,tile.y-radius);y<=Math.min(ROWS-1,tile.y+radius);y++){
+        for(let x=Math.max(0,tile.x-radius);x<=Math.min(COLS-1,tile.x+radius);x++){
+          if(Math.max(Math.abs(x-tile.x),Math.abs(y-tile.y))!==radius)continue;
+          const p=TILE_CENTER(x,y);
+          if(dist(origin,p)<.25||!clear(p))continue;
+          candidates.push(p);
+        }
+      }
+      if(candidates.length)break;
     }
-    candidates.sort((a,b)=>
-      dist(a,target)-dist(b,target)||
-      (b.x-origin.x)*facing.x+(b.y-origin.y)*facing.y-
+    if(!candidates.length)return target;
+
+    const safe=candidates.filter(p=>hollows.every(h=>dist(p,h)>.85));
+    const pool=safe.length?safe:candidates;
+    pool.sort((a,b)=>
+      dist(a,origin)-dist(b,origin)||
+      ((b.x-origin.x)*facing.x+(b.y-origin.y)*facing.y)-
       ((a.x-origin.x)*facing.x+(a.y-origin.y)*facing.y));
-    return candidates[0]||{x:origin.x,y:origin.y};
+    return pool[0];
   }
   // End every shadow chase targeting a survivor through one shared path.
   // The same 1.5-second dissolve applies regardless of the damage source.
