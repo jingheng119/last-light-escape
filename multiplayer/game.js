@@ -3409,77 +3409,86 @@ undefined
     ctx.restore();
   }
   function drawPrismEnemy(){
-    // Wisp-like energy entity: an open, translucent field with flowing strands,
-    // not a filled sphere or a solid object.
+    // Ethereal Wisp-like presence: a small living light with soft, irregular
+    // wisps trailing from it. No shell, rings, or hard graphic outlines.
     hollows.filter(h=>h.variant==='prism').forEach((prism,index)=>{
       const x=prism.x*TILE,y=prism.y*TILE;
-      const phase=clock*1.35+(prism.prismWobble||index);
-      const pulse=.5+.5*Math.sin(clock*2.1+(prism.prismWobble||index));
-      const bob=Math.sin(phase)*2;
+      const seed=prism.prismWobble||index;
+      const phase=clock*1.35+seed;
+      const pulse=.5+.5*Math.sin(clock*2.1+seed);
+      const drift=Math.sin(clock*1.7+seed)*1.2;
 
       ctx.save();
-      ctx.translate(x,y+bob);
+      ctx.translate(x+drift,y+Math.sin(phase)*1.5);
 
-      // Very restrained haze; most of the form comes from the moving energy strands.
-      const haze=ctx.createRadialGradient(0,0,1,0,0,15);
-      haze.addColorStop(0,'rgba(91,215,245,.12)');
-      haze.addColorStop(.55,'rgba(70,180,225,.045)');
-      haze.addColorStop(1,'rgba(70,180,225,0)');
+      // Faint atmospheric presence, kept close to the entity.
+      const haze=ctx.createRadialGradient(0,0,0,0,0,13);
+      haze.addColorStop(0,'rgba(111,220,246,.10)');
+      haze.addColorStop(.5,'rgba(86,194,230,.035)');
+      haze.addColorStop(1,'rgba(86,194,230,0)');
       ctx.fillStyle=haze;
-      ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);ctx.fill();
 
-      // Three thin, transparent orbital currents create an open spherical energy field.
-      ctx.save();
-      ctx.rotate(phase*.42);
-      ctx.lineWidth=1.15;
-      ctx.strokeStyle='rgba(117,224,250,.56)';
-      ctx.beginPath();ctx.ellipse(0,0,10.5,5.1,-.25,Math.PI*.12,Math.PI*1.82);ctx.stroke();
-      ctx.rotate(Math.PI*.58);
-      ctx.lineWidth=.9;
-      ctx.strokeStyle='rgba(190,245,255,.38)';
-      ctx.beginPath();ctx.ellipse(0,0,10.8,4.8,.18,Math.PI*.08,Math.PI*1.78);ctx.stroke();
-      ctx.rotate(-Math.PI*.28+phase*.16);
-      ctx.lineWidth=.75;
-      ctx.strokeStyle='rgba(76,190,232,.48)';
-      ctx.beginPath();ctx.ellipse(0,0,8.6,6.3,-.35,Math.PI*.2,Math.PI*1.7);ctx.stroke();
-      ctx.restore();
+      // Uneven, curling energy wisps. Each is layered soft light rather than
+      // a crisp stroke, and its shape continuously changes as it drifts.
+      for(let wisp=0;wisp<5;wisp++){
+        const a=phase*.58+wisp*2.399;
+        const sway=Math.sin(clock*1.9+wisp*1.7+seed)*2.2;
+        const reach=9+(wisp%3)*2;
+        const sx=Math.cos(a)*2.2;
+        const sy=Math.sin(a)*2.0;
+        const cx=Math.cos(a+.55)*reach+sway;
+        const cy=Math.sin(a+.55)*(reach*.72)-sway*.35;
+        const ex=Math.cos(a+1.15)*(reach+1.5)+sway*.5;
+        const ey=Math.sin(a+1.15)*(reach*.62)+sway;
 
-      // Loose plasma ribbons flow around the empty centre; their ends taper away.
-      for(let strand=0;strand<3;strand++){
-        const a=phase*.72+strand*Math.PI*2/3;
-        const sx=Math.cos(a)*5.5, sy=Math.sin(a)*4.2;
-        const ex=Math.cos(a+1.45)*12, ey=Math.sin(a+1.45)*8;
+        ctx.save();
+        ctx.lineCap='round';
+        ctx.lineJoin='round';
         ctx.beginPath();
         ctx.moveTo(sx,sy);
-        ctx.bezierCurveTo(
-          Math.cos(a+.35)*15,Math.sin(a+.35)*10,
-          Math.cos(a+1.05)*14,Math.sin(a+1.05)*10,
-          ex,ey
-        );
-        ctx.strokeStyle=strand===1?'rgba(211,250,255,.52)':'rgba(91,211,244,.42)';
-        ctx.lineWidth=strand===1?1.25:.9;
+        ctx.quadraticCurveTo(cx,cy,ex,ey);
+        ctx.globalAlpha=.13+pulse*.05;
+        ctx.strokeStyle='#55c9ec';
+        ctx.lineWidth=3.8;
+        ctx.shadowColor='#63dafa';
+        ctx.shadowBlur=5;
         ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(sx,sy);
+        ctx.quadraticCurveTo(cx,cy,ex,ey);
+        ctx.globalAlpha=.22+pulse*.08;
+        ctx.strokeStyle='#a8edfb';
+        ctx.lineWidth=1.15;
+        ctx.shadowBlur=2;
+        ctx.stroke();
+        ctx.restore();
       }
 
-      // Small concentrated heart of light, with no opaque shell around it.
-      const core=ctx.createRadialGradient(-.5,-.6,0,0,0,4.2);
-      core.addColorStop(0,'rgba(255,255,255,.95)');
-      core.addColorStop(.28,'rgba(205,249,255,.8)');
-      core.addColorStop(.68,'rgba(105,220,245,.22)');
-      core.addColorStop(1,'rgba(105,220,245,0)');
+      // A few soft, drifting sparks break up the silhouette.
+      for(let mote=0;mote<4;mote++){
+        const a=phase*(.72+mote*.035)+mote*2.1;
+        const distance=7+(mote%2)*4+Math.sin(clock*2+mote+seed)*1.2;
+        const mx=Math.cos(a)*distance;
+        const my=Math.sin(a)*distance*.68;
+        const spark=ctx.createRadialGradient(mx,my,0,mx,my,2.1);
+        spark.addColorStop(0,'rgba(224,250,255,.7)');
+        spark.addColorStop(1,'rgba(113,218,244,0)');
+        ctx.fillStyle=spark;
+        ctx.beginPath();ctx.arc(mx,my,2.1,0,Math.PI*2);ctx.fill();
+      }
+
+      // Small white-blue heart of light; no opaque body around it.
+      const coreRadius=3.1+pulse*.35;
+      const core=ctx.createRadialGradient(-.35,-.45,.1,0,0,coreRadius);
+      core.addColorStop(0,'rgba(255,255,255,.96)');
+      core.addColorStop(.35,'rgba(213,250,255,.82)');
+      core.addColorStop(.72,'rgba(126,225,246,.25)');
+      core.addColorStop(1,'rgba(126,225,246,0)');
       ctx.fillStyle=core;
-      ctx.beginPath();ctx.arc(0,0,4.2,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.arc(0,0,coreRadius,0,Math.PI*2);ctx.fill();
 
-      // A few tiny energy particles drift along the field instead of orbiting as solid beads.
-      for(let mote=0;mote<3;mote++){
-        const a=phase*(.8+mote*.08)+mote*Math.PI*2/3;
-        const mx=Math.cos(a)*11.5;
-        const my=Math.sin(a)*7.5;
-        ctx.globalAlpha=.32+pulse*.16;
-        ctx.fillStyle='#b9f3ff';
-        ctx.beginPath();ctx.arc(mx,my,.75,0,Math.PI*2);ctx.fill();
-      }
-      ctx.globalAlpha=1;
       ctx.restore();
     });
   }
