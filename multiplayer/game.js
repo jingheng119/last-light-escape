@@ -2437,7 +2437,7 @@
             p.prismSlowStacks=Math.min(5,(p.prismSlowStacks||0)+1);
             field.hitSlots.push(p.slot);
           }
-          p.prismSlowTimer=5;
+          p.prismSlowTimer=2;
         }
       }
     }
