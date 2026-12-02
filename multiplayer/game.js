@@ -2232,7 +2232,7 @@
         if(!spawn)continue;
         monster.streetTargetSlot=survivor.slot;
         streetlightShadows.push({x:spawn.x,y:spawn.y,targetSlot:survivor.slot,
-          life:5,spawnAge:0,moveAge:0,path:[],pathIndex:0,repath:0,wobble:0,stunned:0,facing:{x:away.x,y:away.y}});
+          life:7,spawnAge:0,moveAge:0,path:[],pathIndex:0,repath:0,wobble:0,stunned:0,facing:{x:away.x,y:away.y}});
         monster.streetShadowCooldowns[slotKey]=1;
       }
       // An illuminated normal Hollow creates the same shadow object used
