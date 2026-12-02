@@ -3429,43 +3429,6 @@ undefined
       ctx.fillStyle=haze;
       ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);ctx.fill();
 
-      // Uneven, curling energy wisps. Each is layered soft light rather than
-      // a crisp stroke, and its shape continuously changes as it drifts.
-      for(let wisp=0;wisp<5;wisp++){
-        const a=phase*.58+wisp*2.399;
-        const sway=Math.sin(clock*1.9+wisp*1.7+seed)*2.2;
-        const reach=9+(wisp%3)*2;
-        const sx=Math.cos(a)*2.2;
-        const sy=Math.sin(a)*2.0;
-        const cx=Math.cos(a+.55)*reach+sway;
-        const cy=Math.sin(a+.55)*(reach*.72)-sway*.35;
-        const ex=Math.cos(a+1.15)*(reach+1.5)+sway*.5;
-        const ey=Math.sin(a+1.15)*(reach*.62)+sway;
-
-        ctx.save();
-        ctx.lineCap='round';
-        ctx.lineJoin='round';
-        ctx.beginPath();
-        ctx.moveTo(sx,sy);
-        ctx.quadraticCurveTo(cx,cy,ex,ey);
-        ctx.globalAlpha=.13+pulse*.05;
-        ctx.strokeStyle='#55c9ec';
-        ctx.lineWidth=3.8;
-        ctx.shadowColor='#63dafa';
-        ctx.shadowBlur=5;
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.moveTo(sx,sy);
-        ctx.quadraticCurveTo(cx,cy,ex,ey);
-        ctx.globalAlpha=.22+pulse*.08;
-        ctx.strokeStyle='#a8edfb';
-        ctx.lineWidth=1.15;
-        ctx.shadowBlur=2;
-        ctx.stroke();
-        ctx.restore();
-      }
-
       // A few soft, drifting sparks break up the silhouette.
       for(let mote=0;mote<4;mote++){
         const a=phase*(.72+mote*.035)+mote*2.1;
