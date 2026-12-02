@@ -2473,36 +2473,25 @@
       ?eligibleTargets.find(p=>p.slot===h.prismTargetSlot)||null
       :null;
 
-    // Roam independently of survivors, choosing distant reachable areas
-    // so Prism steadily traverses the map instead of repeatedly changing
-    // to nearby random destinations.
+    // The Watcher roams independently and phases straight through walls.
+    // Pick destinations from all floor tiles, including disconnected areas;
+    // its movement deliberately bypasses normal wall collision/pathfinding.
     h.mode='patrol';
     h.target=null;
-    if(!h.path?.length||h.pathIndex>=h.path.length){
-      const start=tileAt(h);
-      const distances=distanceMap(start);
-      const reachable=cells
-        .map(cell=>({cell,distance:distances[keyOf(cell.x,cell.y)]}))
-        .filter(item=>item.distance>0);
-      reachable.sort((a,b)=>b.distance-a.distance);
-      const pool=reachable.slice(0,Math.max(1,Math.ceil(reachable.length*.35)));
+    if(!h.prismPatrolTarget||dist(h,h.prismPatrolTarget)<.12){
+      const pool=cells.filter(cell=>
+        Math.hypot(cell.x+.5-h.x,cell.y+.5-h.y)>5);
       const choice=pool[Math.floor(rand()*pool.length)];
-      if(choice){
-        h.prismPatrolTarget=TILE_CENTER(choice.cell.x,choice.cell.y);
-        h.path=pathTo(h,h.prismPatrolTarget);
-        h.pathIndex=0;
-      }
+      if(choice)h.prismPatrolTarget=TILE_CENTER(choice.x,choice.y);
     }
-    let waypoint=h.path?.[h.pathIndex];
-    if(waypoint&&dist(h,waypoint)<.10){
-      h.pathIndex++;
-      waypoint=h.path?.[h.pathIndex];
-    }
+    const waypoint=h.prismPatrolTarget;
     if(waypoint){
       const distance=dist(h,waypoint);
       h.angle=Math.atan2(waypoint.y-h.y,waypoint.x-h.x);
       const step=Math.min(h.speed*.65*dt,distance);
-      moveEntity(h,Math.cos(h.angle)*step,Math.sin(h.angle)*step,.16);
+      h.x=clamp(h.x+Math.cos(h.angle)*step,.5,COLS-.5);
+      h.y=clamp(h.y+Math.sin(h.angle)*step,.5,ROWS-.5);
+      if(distance<=step+.02)h.prismPatrolTarget=null;
     }
 
     // Fire the existing five-shot burst at detected survivors without moving
