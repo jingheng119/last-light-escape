@@ -1747,8 +1747,9 @@
     // The soul artwork stays visible; only show a timer during an active revive.
     if(progress>0)ctx.fillText('REVIVING '+(REVIVE_SECONDS-(soul.reviveProgress||0)).toFixed(1)+'s',x,y-28);
   }
-  // Phase Guard passes through walls along the facing direction. Only the
-  // landing position must be walkable and clear of nearby Hollows.
+  // Phase Guard normally lands 4 tiles ahead, passing through walls.
+  // If that landing is blocked, use the nearest safe position exactly
+  // 1 tile from the survivor rather than selecting a point 2–3 tiles away.
   function phaseGuardDestination(origin,direction){
     const size=Math.hypot(direction?.x||0,direction?.y||0);
     const facing=size>.01?{x:direction.x/size,y:direction.y/size}:{x:1,y:0};
@@ -1757,19 +1758,29 @@
       hollows.every(h=>dist(p,h)>.85);
     if(clear(target))return target;
 
-    // If the intended landing is inside a wall or Hollow, choose the
-    // nearest safe floor tile to that target. Crossing a wall is allowed,
-    // but never place the player inside one or more than 3 cells away.
+    // Search the eight immediately adjacent directions only. Rank safe
+    // options toward the intended facing, but never increase the fallback
+    // distance beyond 1 tile or move more than 1 tile from the origin.
+    const directions=[
+      [facing.x,facing.y],
+      [facing.x-facing.y,facing.y+facing.x],
+      [facing.x+facing.y,facing.y-facing.x],
+      [-facing.y,facing.x],
+      [facing.y,-facing.x],
+      [-facing.x+facing.y,-facing.y-facing.x],
+      [-facing.x-facing.y,-facing.y+facing.x],
+      [-facing.x,-facing.y]
+    ];
     const candidates=[];
-    for(let y=Math.max(0,Math.floor(target.y)-3);y<=Math.min(ROWS-1,Math.ceil(target.y)+3);y++){
-      for(let x=Math.max(0,Math.floor(target.x)-3);x<=Math.min(COLS-1,Math.ceil(target.x)+3);x++){
-        const p=TILE_CENTER(x,y);
-        if(dist(origin,p)>3.001||!clear(p))continue;
-        candidates.push(p);
-      }
+    for(const [dx,dy] of directions){
+      const length=Math.hypot(dx,dy)||1;
+      const p={x:origin.x+dx/length,y:origin.y+dy/length};
+      if(clear(p))candidates.push(p);
     }
-    candidates.sort((a,b)=>dist(a,target)-dist(b,target)||
-      dist(b,origin)-dist(a,origin));
+    candidates.sort((a,b)=>
+      dist(a,target)-dist(b,target)||
+      (b.x-origin.x)*facing.x+(b.y-origin.y)*facing.y-
+      ((a.x-origin.x)*facing.x+(a.y-origin.y)*facing.y));
     return candidates[0]||{x:origin.x,y:origin.y};
   }
   // End every shadow chase targeting a survivor through one shared path.
