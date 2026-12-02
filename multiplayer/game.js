@@ -3233,7 +3233,7 @@
         ctx.stroke();
         ctx.strokeStyle='#c9a8ff';
         ctx.beginPath();
-        ctx.arc(x,ringY,4.2,-Math.PI/2,-Math.PI/2-Math.PI*2*progress,true);
+        ctx.arc(x,ringY,4.2,-Math.PI/2,-Math.PI/2+Math.PI*2*progress,false);
         ctx.stroke();
       }
       const slowRemaining=Math.max(0,Number(person.prismSlowTimer)||0);
