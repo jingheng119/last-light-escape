@@ -3455,7 +3455,7 @@ undefined
       ctx.beginPath();ctx.arc(0,0,16,0,Math.PI*2);ctx.fill();
 
       // Small white-blue heart of light; no opaque body around it.
-      const coreRadius=3.4+pulse*.35+flash*1.2;
+      const coreRadius=6.8+pulse*.7+flash*2.4;
       const core=ctx.createRadialGradient(-.35,-.45,.1,0,0,coreRadius);
       core.addColorStop(0,`rgba(255,255,255,${.10+flash*.90})`);
       core.addColorStop(.35,`rgba(213,250,255,${.08+flash*.92})`);
@@ -3465,7 +3465,7 @@ undefined
       ctx.beginPath();ctx.arc(0,0,coreRadius,0,Math.PI*2);ctx.fill();
       if(flash>.15){
         ctx.fillStyle=`rgba(255,255,255,${flash*.95})`;
-        ctx.beginPath();ctx.arc(0,0,1.65+flash*.55,0,Math.PI*2);ctx.fill();
+        ctx.beginPath();ctx.arc(0,0,3.3+flash*1.1,0,Math.PI*2);ctx.fill();
       }
 
       ctx.restore();
