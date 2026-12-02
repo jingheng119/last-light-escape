@@ -3346,8 +3346,8 @@ undefined
     c.globalCompositeOperation='destination-out';
     const lights=[
       ...[player,...remotePlayers].filter(Boolean).map(p=>({
-        x:p.x*TILE,y:p.y*TILE,r:p.hp>0?(p===player?205:155):72,
-        alpha:p.hp>0?(p===player?1:.90):.58
+        x:p.x*TILE,y:p.y*TILE,r:p.hp>0?(p===player?(cfg.stage===4?102.5:205):155):72,
+        alpha:p.hp>0?(p===player?(cfg.stage===4?.5:1):.90):.58
       })),
       ...cores.filter(c=>!c.collected).map(c=>({x:c.x*TILE,y:c.y*TILE,r:72,alpha:.42})),
       {x:relay.x*TILE,y:relay.y*TILE,r:58,alpha:.30},
