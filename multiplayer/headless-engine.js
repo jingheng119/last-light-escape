@@ -263,7 +263,10 @@ const bridge=`
           // in every 15 Hz room snapshot.
           lightSegments:full||frameIndex%6===0?h.lightSegments:undefined,
           lightRecalc:h.lightRecalc,
-          streetTargetSlot:h.streetTargetSlot
+          streetTargetSlot:h.streetTargetSlot,
+          // Prism firing state must reach every client so its core flash is visible.
+          prismBurstRemaining:h.prismBurstRemaining,
+          prismFlashTimer:h.prismFlashTimer
         })),
         streetlightShadows,prismShots,prismFields,
         overlay:{title:ui.title.textContent,text:ui.text.textContent}
