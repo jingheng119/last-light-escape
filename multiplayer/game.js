@@ -3547,13 +3547,13 @@ undefined
       ctx.globalAlpha=1;
       // Prism fires a tiny, concentrated white light orb rather than a shard.
       ctx.shadowColor='#dffcff';ctx.shadowBlur=13;
-      const orb=ctx.createRadialGradient(-1,-1,0,0,0,4.2);
+      const orb=ctx.createRadialGradient(-.5,-.5,0,0,0,2.1);
       orb.addColorStop(0,'#ffffff');
       orb.addColorStop(.48,'#f5ffff');
       orb.addColorStop(.82,'#d8faff');
       orb.addColorStop(1,'rgba(142,232,255,.15)');
       ctx.fillStyle=orb;
-      ctx.beginPath();ctx.arc(0,0,4.2,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.arc(0,0,2.1,0,Math.PI*2);ctx.fill();
       ctx.restore();
     }
   }
