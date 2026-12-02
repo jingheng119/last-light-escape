@@ -3266,7 +3266,7 @@
         ctx.restore();
         // Circular countdown ring: the bright arc drains clockwise as the
         // five-second Prism slow debuff approaches expiration.
-        const progress=Math.max(0,Math.min(1,slowRemaining/5));
+        const progress=Math.max(0,Math.min(1,slowRemaining/2));
         // Offset the Prism ring slightly when the Ghost curse ring is present.
         const ringY=person.y*TILE-(curseRemaining>.05?29:20);
         ctx.globalAlpha=person.invisibleTime>0?.72:1;
