@@ -4734,7 +4734,7 @@ undefined
     // player-submitted nicknames can never render as HTML.
     let leaderboardCategory='solo',leaderboardRequest=0;
     const LEADERBOARD_BADGES={
-      ward:'Ward Escape',engine:'Copper Survivor',signal:'The Lost Signal',white_room:'White Room Survivor',
+      ward:'Ward Escape',engine:'Copper Survivor',signal:'Last Light',white_room:'White Room Survivor',
       solo:'Lone Survivor',team:'Together Through Darkness',
       alive:'Everyone Made It',
       role_scout:'First Responder',role_medic:'Lifeline',
