@@ -492,6 +492,8 @@ kbd {
    scene aspect ratio so the full frame appears without zooming or cropping. */
 .stage-scene{width:100%;aspect-ratio:1728 / 910;min-height:0;background-color:#0b2730;background-image:url("/images/stages/stage-artwork.webp");background-size:300% 100%;background-repeat:no-repeat;background-position:0% center}
 .stage-scene .stage-hd-art{display:block;width:100%;height:100%;object-fit:contain;object-position:center}
+.stage-detail[data-stage="4"] .stage-scene{background-image:none;background-color:#0b2730}
+.stage-detail[data-stage="4"] .stage-hd-art{object-fit:cover}
 .stage-detail[data-stage="2"] .stage-scene{background-position:50% center}
 .stage-detail[data-stage="3"] .stage-scene{background-position:100% center}
 .stage-scene-heading{position:relative;padding:0 0 16px}
