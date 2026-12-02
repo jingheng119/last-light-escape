@@ -3409,67 +3409,75 @@ undefined
     ctx.restore();
   }
   function drawPrismEnemy(){
-    // A compact energy sphere: smooth, fluid and contained rather than crystalline.
+    // Wisp-like energy entity: an open, translucent field with flowing strands,
+    // not a filled sphere or a solid object.
     hollows.filter(h=>h.variant==='prism').forEach((prism,index)=>{
       const x=prism.x*TILE,y=prism.y*TILE;
       const phase=clock*1.35+(prism.prismWobble||index);
-      const bob=Math.sin(phase)*2;
       const pulse=.5+.5*Math.sin(clock*2.1+(prism.prismWobble||index));
-      const radius=9.2+Math.sin(phase*.8)*.35;
+      const bob=Math.sin(phase)*2;
 
       ctx.save();
       ctx.translate(x,y+bob);
 
-      // Restrained local haze; the sphere itself carries most of the visual identity.
-      const aura=ctx.createRadialGradient(0,0,5,0,0,16);
-      aura.addColorStop(0,'rgba(92,205,238,.10)');
-      aura.addColorStop(1,'rgba(92,205,238,0)');
-      ctx.fillStyle=aura;
-      ctx.beginPath();ctx.arc(0,0,16,0,Math.PI*2);ctx.fill();
+      // Very restrained haze; most of the form comes from the moving energy strands.
+      const haze=ctx.createRadialGradient(0,0,1,0,0,15);
+      haze.addColorStop(0,'rgba(91,215,245,.12)');
+      haze.addColorStop(.55,'rgba(70,180,225,.045)');
+      haze.addColorStop(1,'rgba(70,180,225,0)');
+      ctx.fillStyle=haze;
+      ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.fill();
 
-      // Smooth dark-blue body with a soft inner energy source, not hard facets.
-      const sphere=ctx.createRadialGradient(-3.2,-3.8,1,0,0,radius);
-      sphere.addColorStop(0,'#c8f7ff');
-      sphere.addColorStop(.16,'#72d8ed');
-      sphere.addColorStop(.48,'#267f9f');
-      sphere.addColorStop(.82,'#16445f');
-      sphere.addColorStop(1,'#102b40');
-      ctx.fillStyle=sphere;
-      ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);ctx.fill();
-
-      // Flowing currents curve over the surface to make it feel like moving energy.
+      // Three thin, transparent orbital currents create an open spherical energy field.
       ctx.save();
-      ctx.beginPath();ctx.arc(0,0,radius-.5,0,Math.PI*2);ctx.clip();
-      ctx.globalAlpha=.48;
-      ctx.strokeStyle='#9beeff';
-      ctx.lineWidth=1.05;
-      ctx.beginPath();
-      ctx.moveTo(-11,2);
-      ctx.bezierCurveTo(-6,-7,1,-8,10,-3);
-      ctx.stroke();
-      ctx.globalAlpha=.32;
-      ctx.strokeStyle='#d5fbff';
-      ctx.lineWidth=.8;
-      ctx.beginPath();
-      ctx.moveTo(-9,6);
-      ctx.bezierCurveTo(-2,0,3,1,9,7);
-      ctx.stroke();
+      ctx.rotate(phase*.42);
+      ctx.lineWidth=1.15;
+      ctx.strokeStyle='rgba(117,224,250,.56)';
+      ctx.beginPath();ctx.ellipse(0,0,10.5,5.1,-.25,Math.PI*.12,Math.PI*1.82);ctx.stroke();
+      ctx.rotate(Math.PI*.58);
+      ctx.lineWidth=.9;
+      ctx.strokeStyle='rgba(190,245,255,.38)';
+      ctx.beginPath();ctx.ellipse(0,0,10.8,4.8,.18,Math.PI*.08,Math.PI*1.78);ctx.stroke();
+      ctx.rotate(-Math.PI*.28+phase*.16);
+      ctx.lineWidth=.75;
+      ctx.strokeStyle='rgba(76,190,232,.48)';
+      ctx.beginPath();ctx.ellipse(0,0,8.6,6.3,-.35,Math.PI*.2,Math.PI*1.7);ctx.stroke();
       ctx.restore();
 
-      // A small, steady inner core; no broad bloom or bright diamond highlights.
-      ctx.globalAlpha=.58+pulse*.12;
-      ctx.fillStyle='#e3fcff';
-      ctx.beginPath();ctx.arc(-1.4,-1.8,1.65,0,Math.PI*2);ctx.fill();
-      ctx.globalAlpha=1;
+      // Loose plasma ribbons flow around the empty centre; their ends taper away.
+      for(let strand=0;strand<3;strand++){
+        const a=phase*.72+strand*Math.PI*2/3;
+        const sx=Math.cos(a)*5.5, sy=Math.sin(a)*4.2;
+        const ex=Math.cos(a+1.45)*12, ey=Math.sin(a+1.45)*8;
+        ctx.beginPath();
+        ctx.moveTo(sx,sy);
+        ctx.bezierCurveTo(
+          Math.cos(a+.35)*15,Math.sin(a+.35)*10,
+          Math.cos(a+1.05)*14,Math.sin(a+1.05)*10,
+          ex,ey
+        );
+        ctx.strokeStyle=strand===1?'rgba(211,250,255,.52)':'rgba(91,211,244,.42)';
+        ctx.lineWidth=strand===1?1.25:.9;
+        ctx.stroke();
+      }
 
-      // Two faint motes drift around the sphere instead of a bright satellite crown.
-      for(let mote=0;mote<2;mote++){
-        const angle=phase*.72+mote*Math.PI;
-        const mx=Math.cos(angle)*13;
-        const my=Math.sin(angle)*7.5;
-        ctx.globalAlpha=.52;
-        ctx.fillStyle='#8bdff2';
-        ctx.beginPath();ctx.arc(mx,my,1.05,0,Math.PI*2);ctx.fill();
+      // Small concentrated heart of light, with no opaque shell around it.
+      const core=ctx.createRadialGradient(-.5,-.6,0,0,0,4.2);
+      core.addColorStop(0,'rgba(255,255,255,.95)');
+      core.addColorStop(.28,'rgba(205,249,255,.8)');
+      core.addColorStop(.68,'rgba(105,220,245,.22)');
+      core.addColorStop(1,'rgba(105,220,245,0)');
+      ctx.fillStyle=core;
+      ctx.beginPath();ctx.arc(0,0,4.2,0,Math.PI*2);ctx.fill();
+
+      // A few tiny energy particles drift along the field instead of orbiting as solid beads.
+      for(let mote=0;mote<3;mote++){
+        const a=phase*(.8+mote*.08)+mote*Math.PI*2/3;
+        const mx=Math.cos(a)*11.5;
+        const my=Math.sin(a)*7.5;
+        ctx.globalAlpha=.32+pulse*.16;
+        ctx.fillStyle='#b9f3ff';
+        ctx.beginPath();ctx.arc(mx,my,.75,0,Math.PI*2);ctx.fill();
       }
       ctx.globalAlpha=1;
       ctx.restore();
