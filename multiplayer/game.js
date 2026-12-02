@@ -1804,6 +1804,16 @@
     if(player.phaseEchoCharge>0){
       player.phaseEchoCharge=0;player.phaseEchoTime=5;
       player.dashTime=0;player.ghostTrapped=0;
+      // Phase Echo activation ends every shadow chase against this player,
+      // regardless of which enemy triggered the transformation.
+      for(const shadow of streetlightShadows){
+        if(shadow.targetSlot!==player.slot)continue;
+        shadow.dissolving=true;
+        shadow.dissolveRemaining=1.5;
+        shadow.path=[];
+        shadow.pathIndex=0;
+        shadow.repath=0;
+      }
       // Phase Echo cleanses all active player debuffs on transformation.
       player.prismSlowTimer=0;player.prismSlowStacks=0;
       // Damage is negated: hearts remain unchanged for the whole transformation.
