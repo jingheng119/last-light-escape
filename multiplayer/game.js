@@ -3537,15 +3537,22 @@ undefined
       ctx.quadraticCurveTo(0,0,-2,2.1);
       ctx.quadraticCurveTo(-30,1.3,-60,1.8);
       ctx.closePath();ctx.fill();
-      // Prism fires a tiny, concentrated white light orb rather than a shard.
+      // Render the projectile as a tiny shaded sphere, with an upper-left
+      // highlight and a cooler, darker lower-right edge to give it depth.
       ctx.shadowColor='#dffcff';ctx.shadowBlur=13;
-      const orb=ctx.createRadialGradient(-.5,-.5,0,0,0,2.1);
+      const orb=ctx.createRadialGradient(-.85,-.9,.12,.25,.3,2.25);
       orb.addColorStop(0,'#ffffff');
-      orb.addColorStop(.48,'#f5ffff');
-      orb.addColorStop(.82,'#d8faff');
-      orb.addColorStop(1,'rgba(142,232,255,.15)');
+      orb.addColorStop(.22,'#f5ffff');
+      orb.addColorStop(.5,'#bcefff');
+      orb.addColorStop(.78,'#579fca');
+      orb.addColorStop(.94,'#245875');
+      orb.addColorStop(1,'rgba(36,88,117,.18)');
       ctx.fillStyle=orb;
       ctx.beginPath();ctx.arc(0,0,2.1,0,Math.PI*2);ctx.fill();
+      // Small specular glint reinforces the rounded glass-like surface.
+      ctx.shadowBlur=0;
+      ctx.fillStyle='rgba(255,255,255,.88)';
+      ctx.beginPath();ctx.ellipse(-.72,-.78,.48,.3,-.55,0,Math.PI*2);ctx.fill();
       ctx.restore();
     }
   }
