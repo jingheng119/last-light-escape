@@ -199,7 +199,8 @@ export function makeMatchStore({databaseUrl=process.env.DATABASE_URL,loadDriver=
                    ('illusioner'),('rewinder'),('anchor'),('symbiote')
           ),
           stage_list(stage,name,min_floors) AS (
-            VALUES (1,'Hollow Ward',0),(2,'The Copper Engine',3),(3,'The Lost Signal',7)
+            VALUES (1,'Hollow Ward',0),(2,'The Copper Engine',3),
+                  (3,'The Lost Signal',7),(4,'The White Room',12)
           )
           SELECT
             (SELECT COUNT(*)::int FROM recorded) AS total_matches,
