@@ -3523,8 +3523,8 @@ undefined
       const x=shot.x*TILE,y=shot.y*TILE;
       ctx.save();ctx.translate(x,y);
       ctx.rotate(shot.angle||0);
-      // A broader trail, twice the previous length, fading smoothly toward its tail.
-      const trail=ctx.createLinearGradient(-59,0,1,0);
+      // A broader trail, now twice the previous 60px length.
+      const trail=ctx.createLinearGradient(-119,0,1,0);
       trail.addColorStop(0,'rgba(72,205,255,0)');
       trail.addColorStop(.5,'rgba(91,220,255,.06)');
       trail.addColorStop(.82,'rgba(176,246,255,.18)');
@@ -3532,15 +3532,15 @@ undefined
       ctx.shadowBlur=0;
       ctx.fillStyle=trail;
       ctx.beginPath();
-      ctx.moveTo(-60,-1.8);
-      ctx.quadraticCurveTo(-30,-1.3,-2,-2.1);
+      ctx.moveTo(-120,-1.8);
+      ctx.quadraticCurveTo(-60,-1.3,-2,-2.1);
       ctx.quadraticCurveTo(0,0,-2,2.1);
-      ctx.quadraticCurveTo(-30,1.3,-60,1.8);
+      ctx.quadraticCurveTo(-60,1.3,-120,1.8);
       ctx.closePath();ctx.fill();
-      // Render the projectile as a tiny shaded sphere, with an upper-left
+      // Render the projectile as a shaded sphere, with an upper-left
       // highlight and a cooler, darker lower-right edge to give it depth.
       ctx.shadowColor='#dffcff';ctx.shadowBlur=13;
-      const orb=ctx.createRadialGradient(-2.125,-2.25,.3,.625,.75,5.625);
+      const orb=ctx.createRadialGradient(-1.59375,-1.6875,.225,.46875,.5625,4.21875);
       orb.addColorStop(0,'#ffffff');
       orb.addColorStop(.22,'#f5ffff');
       orb.addColorStop(.5,'#bcefff');
@@ -3548,11 +3548,11 @@ undefined
       orb.addColorStop(.94,'#245875');
       orb.addColorStop(1,'rgba(36,88,117,.18)');
       ctx.fillStyle=orb;
-      ctx.beginPath();ctx.arc(0,0,5.25,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.arc(0,0,3.9375,0,Math.PI*2);ctx.fill();
       // Small specular glint scales with the sphere to preserve its rounded-glass look.
       ctx.shadowBlur=0;
       ctx.fillStyle='rgba(255,255,255,.88)';
-      ctx.beginPath();ctx.ellipse(-1.8,-1.95,1.2,.75,-.55,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.ellipse(-1.35,-1.4625,.9,.5625,-.55,0,Math.PI*2);ctx.fill();
       ctx.restore();
     }
   }
