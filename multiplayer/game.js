@@ -2457,6 +2457,7 @@
   }
   function updatePrismEnemy(h,dt){
     h.prismWobble=(h.prismWobble||0)+dt*2.1;
+    h.prismFlashTimer=Math.max(0,(h.prismFlashTimer||0)-dt);
     h.prismCooldown=Math.max(0,(h.prismCooldown||0)-dt);
 
     // Prism selects a random eligible survivor for each burst, with no
@@ -2531,6 +2532,7 @@
     const projectileSpeed=14;
     prismShots.push({x:h.x+Math.cos(shotAngle)*.25,y:h.y+Math.sin(shotAngle)*.25,
       tx,ty,speed:projectileSpeed,life:Math.max(1.2,shotDistance/projectileSpeed+.35),angle:shotAngle});
+    h.prismFlashTimer=.28;
     h.prismBurstRemaining--;
     if(h.prismBurstRemaining>0){
       h.prismBurstTimer=.5;
@@ -3416,6 +3418,7 @@ undefined
       const seed=prism.prismWobble||index;
       const phase=clock*1.35+seed;
       const pulse=.5+.5*Math.sin(clock*2.1+seed);
+      const flash=Math.max(0,Math.min(1,(prism.prismFlashTimer||0)/.28));
       const drift=Math.sin(clock*1.7+seed)*1.2;
 
       ctx.save();
@@ -3423,8 +3426,8 @@ undefined
 
       // Faint atmospheric presence, kept close to the entity.
       const haze=ctx.createRadialGradient(0,0,0,0,0,13);
-      haze.addColorStop(0,'rgba(111,220,246,.10)');
-      haze.addColorStop(.5,'rgba(86,194,230,.035)');
+      haze.addColorStop(0,`rgba(111,220,246,${.008+flash*.10})`);
+      haze.addColorStop(.5,`rgba(86,194,230,${.003+flash*.035})`);
       haze.addColorStop(1,'rgba(86,194,230,0)');
       ctx.fillStyle=haze;
       ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);ctx.fill();
@@ -3436,7 +3439,7 @@ undefined
         const mx=Math.cos(a)*distance;
         const my=Math.sin(a)*distance*.68;
         const spark=ctx.createRadialGradient(mx,my,0,mx,my,2.1);
-        spark.addColorStop(0,'rgba(224,250,255,.7)');
+        spark.addColorStop(0,`rgba(224,250,255,${.10+flash*.60})`);
         spark.addColorStop(1,'rgba(113,218,244,0)');
         ctx.fillStyle=spark;
         ctx.beginPath();ctx.arc(mx,my,2.1,0,Math.PI*2);ctx.fill();
@@ -3444,9 +3447,9 @@ undefined
 
       // Radial core glow: strongest at the centre, fading smoothly to transparency.
       const coreHalo=ctx.createRadialGradient(0,0,0,0,0,16);
-      coreHalo.addColorStop(0,'rgba(190,245,255,.42)');
-      coreHalo.addColorStop(.22,'rgba(145,231,250,.30)');
-      coreHalo.addColorStop(.55,'rgba(105,213,240,.11)');
+      coreHalo.addColorStop(0,`rgba(190,245,255,${flash*.42})`);
+      coreHalo.addColorStop(.22,`rgba(145,231,250,${flash*.30})`);
+      coreHalo.addColorStop(.55,`rgba(105,213,240,${flash*.11})`);
       coreHalo.addColorStop(1,'rgba(105,213,240,0)');
       ctx.fillStyle=coreHalo;
       ctx.beginPath();ctx.arc(0,0,16,0,Math.PI*2);ctx.fill();
@@ -3454,9 +3457,9 @@ undefined
       // Small white-blue heart of light; no opaque body around it.
       const coreRadius=3.1+pulse*.35;
       const core=ctx.createRadialGradient(-.35,-.45,.1,0,0,coreRadius);
-      core.addColorStop(0,'rgba(255,255,255,.96)');
-      core.addColorStop(.35,'rgba(213,250,255,.82)');
-      core.addColorStop(.72,'rgba(126,225,246,.25)');
+      core.addColorStop(0,`rgba(255,255,255,${.10+flash*.86})`);
+      core.addColorStop(.35,`rgba(213,250,255,${.08+flash*.74})`);
+      core.addColorStop(.72,`rgba(126,225,246,${.04+flash*.21})`);
       core.addColorStop(1,'rgba(126,225,246,0)');
       ctx.fillStyle=core;
       ctx.beginPath();ctx.arc(0,0,coreRadius,0,Math.PI*2);ctx.fill();
