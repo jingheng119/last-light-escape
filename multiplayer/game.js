@@ -3409,67 +3409,85 @@ undefined
     ctx.restore();
   }
   function drawPrismEnemy(){
-    // Prism: a sculpted, matte floating pod with a recessed glass sensor.
+    // Prism takes visual inspiration from an ethereal Wisp: a floating
+    // crystalline core surrounded by a small orbit of living energy.
     hollows.filter(h=>h.variant==='prism').forEach((prism,index)=>{
       const x=prism.x*TILE,y=prism.y*TILE;
-      const phase=clock*1.45+(prism.prismWobble||index);
-      const bob=Math.sin(phase)*1.7;
-      const tilt=Math.sin(phase*.55)*.045;
-      const sensorPulse=.5+.5*Math.sin(clock*1.35+(prism.prismWobble||index));
+      const phase=clock*1.35+(prism.prismWobble||index);
+      const bob=Math.sin(phase)*2;
+      const pulse=.5+.5*Math.sin(clock*2.1+(prism.prismWobble||index));
+      const orbit=10.5+Math.sin(phase*.7)*.8;
 
       ctx.save();
       ctx.translate(x,y+bob);
-      ctx.rotate(tilt);
 
-      // Flattened pearl-metal body; no strokes, contour lines, or emitted light.
+      // Keep the aura close to the body: readable in darkness without
+      // washing out nearby tiles or competing with the Streetlight.
+      const aura=ctx.createRadialGradient(0,0,2,0,0,19);
+      aura.addColorStop(0,'rgba(126,224,255,.17)');
+      aura.addColorStop(.52,'rgba(108,201,245,.075)');
+      aura.addColorStop(1,'rgba(108,201,245,0)');
+      ctx.fillStyle=aura;
+      ctx.beginPath();ctx.arc(0,0,19,0,Math.PI*2);ctx.fill();
+
+      // Three fine orbital arcs suggest a contained field of energy.
+      ctx.save();
+      ctx.rotate(phase*.28);
+      ctx.strokeStyle='rgba(167,231,255,.36)';
+      ctx.lineWidth=.8;
+      ctx.beginPath();ctx.ellipse(0,0,orbit+2.2,5.1,-.18,Math.PI*.08,Math.PI*1.92);ctx.stroke();
+      ctx.strokeStyle='rgba(207,239,255,.22)';
+      ctx.beginPath();ctx.ellipse(0,0,orbit+1,4.2,.72,Math.PI*.62,Math.PI*1.56);ctx.stroke();
+      ctx.restore();
+
+      // Four small satellite lights orbit independently around the core.
+      for(let mote=0;mote<4;mote++){
+        const angle=phase+(mote*Math.PI/2);
+        const mx=Math.cos(angle)*orbit;
+        const my=Math.sin(angle)*orbit*.58;
+        const moteSize=1.8+(mote%2)*.35;
+        ctx.strokeStyle='rgba(158,224,255,.28)';
+        ctx.lineWidth=.7;
+        ctx.beginPath();ctx.moveTo(mx*.68,my*.68);ctx.lineTo(mx,my);ctx.stroke();
+        ctx.shadowColor='#8cddff';
+        ctx.shadowBlur=4+pulse*2;
+        ctx.fillStyle=mote%2===0?'#c9f1ff':'#8bcff2';
+        ctx.beginPath();ctx.arc(mx,my,moteSize,0,Math.PI*2);ctx.fill();
+        ctx.shadowBlur=0;
+        ctx.fillStyle='rgba(255,255,255,.72)';
+        ctx.beginPath();ctx.arc(mx-.45,my-.5,.55,0,Math.PI*2);ctx.fill();
+      }
+
+      // Faceted prism heart: a luminous diamond suspended inside a glass shell.
+      ctx.shadowColor='#8edfff';
+      ctx.shadowBlur=7+pulse*3;
+      const shell=ctx.createRadialGradient(-3,-4,1,0,0,10);
+      shell.addColorStop(0,'#f4ffff');
+      shell.addColorStop(.34,'#c9f1ff');
+      shell.addColorStop(.72,'#70b9df');
+      shell.addColorStop(1,'#416f98');
+      ctx.fillStyle=shell;
+      ctx.beginPath();
+      ctx.moveTo(0,-10);ctx.quadraticCurveTo(8,-5,8,0);
+      ctx.quadraticCurveTo(5,8,0,10);
+      ctx.quadraticCurveTo(-7,6,-8,0);
+      ctx.quadraticCurveTo(-6,-7,0,-10);
+      ctx.closePath();ctx.fill();
       ctx.shadowBlur=0;
-      const body=ctx.createRadialGradient(-5.5,-5.5,1.2,1.5,1.5,18);
-      body.addColorStop(0,'#d8ddda');
-      body.addColorStop(.34,'#c1cac6');
-      body.addColorStop(.72,'#9ba9a4');
-      body.addColorStop(1,'#75847f');
-      ctx.fillStyle=body;
-      ctx.beginPath();
-      ctx.ellipse(0,0,15.2,11.8,0,0,Math.PI*2);
-      ctx.fill();
 
-      // A soft lower-face tonal plane gives the pod thickness without an outline.
-      const lower=ctx.createLinearGradient(0,-1,0,12);
-      lower.addColorStop(0,'rgba(76,91,86,0)');
-      lower.addColorStop(.55,'rgba(76,91,86,.08)');
-      lower.addColorStop(1,'rgba(55,69,64,.30)');
-      ctx.fillStyle=lower;
-      ctx.beginPath();
-      ctx.ellipse(0,0,15.15,11.75,0,0,Math.PI*2);
-      ctx.fill();
+      // Internal facets give the core a distinct prism identity at sprite scale.
+      ctx.fillStyle='rgba(255,255,255,.72)';
+      ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(4.5,-1);ctx.lineTo(0,1);ctx.lineTo(-2,-2);ctx.closePath();ctx.fill();
+      ctx.fillStyle='rgba(61,132,177,.48)';
+      ctx.beginPath();ctx.moveTo(0,1);ctx.lineTo(4.5,-1);ctx.lineTo(5.5,2);ctx.lineTo(0,7);ctx.closePath();ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,.38)';
+      ctx.beginPath();ctx.moveTo(0,1);ctx.lineTo(-2,-2);ctx.lineTo(-5,2);ctx.lineTo(0,7);ctx.closePath();ctx.fill();
 
-      // Recessed oval sensor, deliberately small and non-luminous.
-      const socket=ctx.createRadialGradient(-1.2,-2,0,0,0,5.1);
-      socket.addColorStop(0,'#788b87');
-      socket.addColorStop(.72,'#657975');
-      socket.addColorStop(1,'#586b67');
-      ctx.fillStyle=socket;
-      ctx.beginPath();
-      ctx.ellipse(1.1,.2,4.45,3.55,-.12,0,Math.PI*2);
-      ctx.fill();
-
-      const glass=ctx.createRadialGradient(-.1,-1.1,0,.8,.3,2.8);
-      glass.addColorStop(0,'#b7d0cd');
-      glass.addColorStop(.58,'#83aaa8');
-      glass.addColorStop(1,'#587b7a');
-      ctx.globalAlpha=.78+sensorPulse*.08;
-      ctx.fillStyle=glass;
-      ctx.beginPath();
-      ctx.ellipse(1.1,.15,2.65,2.05,-.12,0,Math.PI*2);
-      ctx.fill();
+      // A tiny central glint pulses instead of a large, overpowering bloom.
+      ctx.globalAlpha=.55+pulse*.3;
+      ctx.fillStyle='#ffffff';
+      ctx.beginPath();ctx.arc(-.8,-1.1,1.15,0,Math.PI*2);ctx.fill();
       ctx.globalAlpha=1;
-
-      // Matte surface reflection, kept broad and dim rather than glowing.
-      ctx.fillStyle='rgba(248,251,248,.19)';
-      ctx.beginPath();
-      ctx.ellipse(-5.2,-6.1,4.1,1.35,-.38,0,Math.PI*2);
-      ctx.fill();
-
       ctx.restore();
     });
   }
