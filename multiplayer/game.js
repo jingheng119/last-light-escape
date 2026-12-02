@@ -4734,7 +4734,7 @@ undefined
     // player-submitted nicknames can never render as HTML.
     let leaderboardCategory='solo',leaderboardRequest=0;
     const LEADERBOARD_BADGES={
-      ward:'Ward Escape',engine:'Copper Survivor',signal:'Last Light',
+      ward:'Ward Escape',engine:'Copper Survivor',signal:'The Lost Signal',white_room:'White Room Survivor',
       solo:'Lone Survivor',team:'Together Through Darkness',
       alive:'Everyone Made It',
       role_scout:'First Responder',role_medic:'Lifeline',
@@ -4905,6 +4905,7 @@ undefined
       ward:{name:'Ward Escape',icon:'✦',description:'Clear Stage 1'},
       engine:{name:'Copper Survivor',icon:'⚙',description:'Clear Stage 2'},
       signal:{name:'The Lost Signal',icon:'★',description:'Clear Stage 3'},
+      white_room:{name:'White Room Survivor',icon:'◇',description:'Clear Stage 4'},
       solo:{name:'Lone Survivor',icon:'♟',description:'Complete the full game alone'},
       team:{name:'Together Through Darkness',icon:'✧',description:'Complete the full game with a team'},
       alive:{name:'Everyone Made It',icon:'♥',description:'Finish with every teammate alive'},
