@@ -3220,8 +3220,8 @@
       ctx.fillText(name,x,y);
       const curseRemaining=Math.max(0,Number(person.ghostTrapped)||0);
       if(curseRemaining>.05){
-        // Ghost curse countdown: the violet arc fills over the full 30 seconds.
-        const progress=Math.max(0,Math.min(1,1-curseRemaining/30));
+        // Ghost curse countdown: the violet arc drains anticlockwise over 30 seconds.
+        const progress=Math.max(0,Math.min(1,curseRemaining/30));
         const ringY=person.y*TILE-20;
         // Keep the countdown visible independently of the survivor's fade.
         ctx.globalAlpha=person.invisibleTime>0?.82:1;
@@ -3233,7 +3233,7 @@
         ctx.stroke();
         ctx.strokeStyle='#c9a8ff';
         ctx.beginPath();
-        ctx.arc(x,ringY,4.2,-Math.PI/2,-Math.PI/2+Math.PI*2*progress);
+        ctx.arc(x,ringY,4.2,-Math.PI/2,-Math.PI/2-Math.PI*2*progress);
         ctx.stroke();
       }
       const slowRemaining=Math.max(0,Number(person.prismSlowTimer)||0);
