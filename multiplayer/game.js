@@ -3522,8 +3522,8 @@ undefined
       const x=shot.x*TILE,y=shot.y*TILE;
       ctx.save();ctx.translate(x,y);
       ctx.rotate(shot.angle||0);
-      // A broader, longer trail that fades smoothly from the projectile toward its tail.
-      const trail=ctx.createLinearGradient(-29,0,1,0);
+      // A broader trail, twice the previous length, fading smoothly toward its tail.
+      const trail=ctx.createLinearGradient(-59,0,1,0);
       trail.addColorStop(0,'rgba(72,205,255,0)');
       trail.addColorStop(.5,'rgba(91,220,255,.06)');
       trail.addColorStop(.82,'rgba(176,246,255,.18)');
@@ -3531,10 +3531,10 @@ undefined
       ctx.shadowBlur=0;
       ctx.fillStyle=trail;
       ctx.beginPath();
-      ctx.moveTo(-30,-1.8);
-      ctx.quadraticCurveTo(-15,-1.3,-2,-2.1);
+      ctx.moveTo(-60,-1.8);
+      ctx.quadraticCurveTo(-30,-1.3,-2,-2.1);
       ctx.quadraticCurveTo(0,0,-2,2.1);
-      ctx.quadraticCurveTo(-15,1.3,-30,1.8);
+      ctx.quadraticCurveTo(-30,1.3,-60,1.8);
       ctx.closePath();ctx.fill();
       // Prism fires a tiny, concentrated white light orb rather than a shard.
       ctx.shadowColor='#dffcff';ctx.shadowBlur=13;
