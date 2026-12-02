@@ -2506,8 +2506,10 @@
     // toward them. Projectiles retain their wall-phasing behaviour.
     if(h.prismBurstRemaining>0){
       if(!target){
+        // Any interrupted burst consumes the Wisp's full firing cooldown.
         h.prismBurstRemaining=0;
         h.prismTargetSlot=null;
+        h.prismCooldown=30;
         return;
       }
       h.prismBurstTimer-=dt;
