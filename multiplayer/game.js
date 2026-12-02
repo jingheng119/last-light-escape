@@ -1747,40 +1747,38 @@
     // The soul artwork stays visible; only show a timer during an active revive.
     if(progress>0)ctx.fillText('REVIVING '+(REVIVE_SECONDS-(soul.reviveProgress||0)).toFixed(1)+'s',x,y-28);
   }
-  // Phase Guard normally lands 4 tiles ahead, passing through walls.
-  // If that landing is blocked, use the nearest other walkable tile,
-  // preferring an adjacent tile and keeping the landing generally forward.
+  // Phase Guard lands 4 tiles forward. If the exact landing is blocked,
+  // step back along the same forward direction, never choosing a rearward tile.
   function phaseGuardDestination(origin,direction){
     const size=Math.hypot(direction?.x||0,direction?.y||0);
     const facing=size>.01?{x:direction.x/size,y:direction.y/size}:{x:1,y:0};
     const target={x:origin.x+facing.x*4,y:origin.y+facing.y*4};
-    const clear=(p)=>canStand(p.x,p.y,.21);
-    if(clear(target)&&hollows.every(h=>dist(target,h)>.85))return target;
+    const clear=(p)=>canStand(p.x,p.y,.21)&&
+      hollows.every(h=>dist(p,h)>.85);
+    if(clear(target))return target;
 
-    const tile=tileAt(origin),candidates=[];
-    // Check adjacent tile centres first; expand only if walls leave no
-    // adjacent landing. Never silently cancel the teleport at the origin.
-    for(let radius=1;radius<Math.max(COLS,ROWS);radius++){
-      candidates.length=0;
-      for(let y=Math.max(0,tile.y-radius);y<=Math.min(ROWS-1,tile.y+radius);y++){
-        for(let x=Math.max(0,tile.x-radius);x<=Math.min(COLS-1,tile.x+radius);x++){
-          if(Math.max(Math.abs(x-tile.x),Math.abs(y-tile.y))!==radius)continue;
-          const p=TILE_CENTER(x,y);
-          if(dist(origin,p)<.25||!clear(p))continue;
-          candidates.push(p);
-        }
-      }
-      if(candidates.length)break;
+    // First try one-tile increments directly ahead, from furthest to nearest.
+    for(let step=3;step>=1;step--){
+      const p={x:origin.x+facing.x*step,y:origin.y+facing.y*step};
+      if(clear(p))return p;
     }
-    if(!candidates.length)return target;
 
-    const safe=candidates.filter(p=>hollows.every(h=>dist(p,h)>.85));
-    const pool=safe.length?safe:candidates;
-    pool.sort((a,b)=>
-      dist(a,origin)-dist(b,origin)||
-      ((b.x-origin.x)*facing.x+(b.y-origin.y)*facing.y)-
-      ((a.x-origin.x)*facing.x+(a.y-origin.y)*facing.y));
-    return pool[0];
+    // If the straight path is obstructed, choose a nearby walkable tile
+    // that is still in front of the survivor. A rearward landing is forbidden.
+    const candidates=[];
+    const tile=tileAt(origin);
+    for(let y=Math.max(0,tile.y-5);y<=Math.min(ROWS-1,tile.y+5);y++){
+      for(let x=Math.max(0,tile.x-5);x<=Math.min(COLS-1,tile.x+5);x++){
+        const p=TILE_CENTER(x,y);
+        const dx=p.x-origin.x,dy=p.y-origin.y;
+        const forward=dx*facing.x+dy*facing.y;
+        if(forward<=.25||forward>4.5||!clear(p))continue;
+        const lateral=Math.abs(dx*facing.y-dy*facing.x);
+        candidates.push({p,forward,lateral});
+      }
+    }
+    candidates.sort((a,b)=>b.forward-a.forward||a.lateral-b.lateral);
+    return candidates[0]?.p||{x:origin.x+facing.x,y:origin.y+facing.y};
   }
   // End every shadow chase targeting a survivor through one shared path.
   // The same 1.5-second dissolve applies regardless of the damage source.
