@@ -2506,7 +2506,7 @@
     // toward them. Projectiles retain their wall-phasing behaviour.
     if(h.prismBurstRemaining>0){
       if(!target){
-        // Any interrupted burst consumes the Wisp's full firing cooldown.
+        // Any interrupted burst consumes the Watcher's full firing cooldown.
         h.prismBurstRemaining=0;
         h.prismTargetSlot=null;
         h.prismCooldown=30;
@@ -3414,8 +3414,8 @@ undefined
     ctx.restore();
   }
   function drawPrismEnemy(){
-    // Ethereal Wisp-like presence: a small living light with soft, irregular
-    // wisps trailing from it. No shell, rings, or hard graphic outlines.
+    // Ethereal Watcher-like presence: a small living light with soft, irregular
+    // watchers trailing from it. No shell, rings, or hard graphic outlines.
     hollows.filter(h=>h.variant==='prism').forEach((prism,index)=>{
       const x=prism.x*TILE,y=prism.y*TILE;
       const seed=prism.prismWobble||index;
@@ -3625,7 +3625,7 @@ undefined
         ctx.shadowBlur=0;
         ctx.strokeStyle=jellyfishLit?'rgba(232,255,255,1)':'rgba(112,143,148,.2)';ctx.lineWidth=1.15;ctx.stroke();
         // Radial canals and a warm central organ give the bell a living,
-        // recognisably jellyfish-like structure rather than a generic wisp.
+        // recognisably jellyfish-like structure rather than a generic watcher.
         ctx.strokeStyle=jellyfishLit?'rgba(218,255,255,.62)':'rgba(103,132,137,.12)';ctx.lineWidth=.8;
         for(let ray=-2;ray<=2;ray++){
           ctx.beginPath();
