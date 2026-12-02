@@ -1772,20 +1772,25 @@
       dist(b,origin)-dist(a,origin));
     return candidates[0]||{x:origin.x,y:origin.y};
   }
-  function damage(source='hollow'){if(player.hp<=0||player.disconnected||player.bondedOn||player.invincible>0||player.phaseEchoTime>0||player.dashTime>0||state!=='playing')return;
-    // Any valid Streetlight-shadow hit ends every shadow chase against this
-    // player, including hits intercepted by Phase Guard or Phase Echo.
-    if(source==='streetlight-shadow'||source==='streetlight-contact'){
-      for(const shadow of streetlightShadows){
-        if(shadow.targetSlot!==player.slot)continue;
-        shadow.dissolving=true;
-        shadow.dissolveRemaining=1.5;
-        shadow.path=[];
-        shadow.pathIndex=0;
-        shadow.repath=0;
-      }
+  // End every shadow chase targeting a survivor through one shared path.
+  // The same 1.5-second dissolve applies regardless of the damage source.
+  function dissolveChasingShadows(targetPlayer){
+    if(!targetPlayer)return;
+    for(const shadow of streetlightShadows){
+      if(shadow.targetSlot!==targetPlayer.slot)continue;
+      shadow.dissolving=true;
+      shadow.dissolveRemaining=1.5;
+      shadow.path=[];
+      shadow.pathIndex=0;
+      shadow.repath=0;
     }
+  }
+  function damage(source='hollow'){if(player.hp<=0||player.disconnected||player.bondedOn||player.invincible>0||player.phaseEchoTime>0||player.dashTime>0||state!=='playing')return;
+    // A direct Streetlight-shadow/contact hit also ends every chase.
+    if(source==='streetlight-shadow'||source==='streetlight-contact')
+      dissolveChasingShadows(player);
     if(player.phaseGuardTime>0){
+      dissolveChasingShadows(player);
       player.phaseGuardTime=0;
       const from={x:player.x,y:player.y};
       const to=phaseGuardDestination(from,player.facing);
@@ -1805,16 +1810,6 @@
       dissolveChasingShadows(player);
       player.phaseEchoCharge=0;player.phaseEchoTime=5;
       player.dashTime=0;player.ghostTrapped=0;
-      // Phase Echo activation ends every shadow chase against this player,
-      // regardless of which enemy triggered the transformation.
-      for(const shadow of streetlightShadows){
-        if(shadow.targetSlot!==player.slot)continue;
-        shadow.dissolving=true;
-        shadow.dissolveRemaining=1.5;
-        shadow.path=[];
-        shadow.pathIndex=0;
-        shadow.repath=0;
-      }
       // Phase Echo cleanses all active player debuffs on transformation.
       player.prismSlowTimer=0;player.prismSlowStacks=0;
       // Damage is negated: hearts remain unchanged for the whole transformation.
@@ -1831,18 +1826,8 @@
     player.ghostTrapped=0;
     player.prismSlowTimer=0;
     player.prismSlowStacks=0;
-    // If any Hollow kills this player, also end every remaining shadow chase
-    // against them. Non-fatal ordinary Hollow hits keep existing behaviour.
-    if(player.hp<=0&&source==='hollow'){
-      for(const shadow of streetlightShadows){
-        if(shadow.targetSlot!==player.slot)continue;
-        shadow.dissolving=true;
-        shadow.dissolveRemaining=1.5;
-        shadow.path=[];
-        shadow.pathIndex=0;
-        shadow.repath=0;
-      }
-    }
+    // Any fatal damage source ends every remaining shadow chase.
+    if(player.hp<=0)dissolveChasingShadows(player);
     player.invincible=1.8;hitFlash=.45;beep(100,.3,'sawtooth',.048);notify('A Hollow touched you! Keep moving.',1.5);
     // On the final hit, keep the soul at the exact place the player fell.
     // Surviving players are still teleported to start as in the original game.
