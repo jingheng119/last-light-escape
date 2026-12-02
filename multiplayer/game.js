@@ -3540,7 +3540,7 @@ undefined
       // Render the projectile as a shaded sphere, with an upper-left
       // highlight and a cooler, darker lower-right edge to give it depth.
       ctx.shadowColor='#dffcff';ctx.shadowBlur=13;
-      const orb=ctx.createRadialGradient(-1.59375,-1.6875,.225,.46875,.5625,4.21875);
+      const orb=ctx.createRadialGradient(-1.275,-1.35,.18,.375,.45,3.375);
       orb.addColorStop(0,'#ffffff');
       orb.addColorStop(.22,'#f5ffff');
       orb.addColorStop(.5,'#bcefff');
@@ -3548,11 +3548,11 @@ undefined
       orb.addColorStop(.94,'#245875');
       orb.addColorStop(1,'rgba(36,88,117,.18)');
       ctx.fillStyle=orb;
-      ctx.beginPath();ctx.arc(0,0,3.9375,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.arc(0,0,3.15,0,Math.PI*2);ctx.fill();
       // Small specular glint scales with the sphere to preserve its rounded-glass look.
       ctx.shadowBlur=0;
       ctx.fillStyle='rgba(255,255,255,.88)';
-      ctx.beginPath();ctx.ellipse(-1.35,-1.4625,.9,.5625,-.55,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.ellipse(-1.08,-1.17,.72,.45,-.55,0,Math.PI*2);ctx.fill();
       ctx.restore();
     }
   }
