@@ -1821,13 +1821,14 @@
     // Symbiote at the impact position before that happens, including final death.
     releaseSymbiotesFor(player);
     player.hp--;
+    // Any accepted hit that removes a heart ends every shadow chase,
+    // whether the survivor respawns or reaches zero hearts.
+    dissolveChasingShadows(player);
     // Every lost life is a death: clear all active debuffs before either
     // returning the survivor to spawn or leaving them down as a soul.
     player.ghostTrapped=0;
     player.prismSlowTimer=0;
     player.prismSlowStacks=0;
-    // Any fatal damage source ends every remaining shadow chase.
-    if(player.hp<=0)dissolveChasingShadows(player);
     player.invincible=1.8;hitFlash=.45;beep(100,.3,'sawtooth',.048);notify('A Hollow touched you! Keep moving.',1.5);
     // On the final hit, keep the soul at the exact place the player fell.
     // Surviving players are still teleported to start as in the original game.
