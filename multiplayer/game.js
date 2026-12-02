@@ -3426,8 +3426,8 @@ undefined
 
       // Faint atmospheric presence, kept close to the entity.
       const haze=ctx.createRadialGradient(0,0,0,0,0,13);
-      haze.addColorStop(0,`rgba(111,220,246,${.008+flash*.10})`);
-      haze.addColorStop(.5,`rgba(86,194,230,${.003+flash*.035})`);
+      haze.addColorStop(0,`rgba(111,220,246,${.008+glowFlash*.10})`);
+      haze.addColorStop(.5,`rgba(86,194,230,${.003+glowFlash*.035})`);
       haze.addColorStop(1,'rgba(86,194,230,0)');
       ctx.fillStyle=haze;
       ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);ctx.fill();
@@ -3439,7 +3439,7 @@ undefined
         const mx=Math.cos(a)*distance;
         const my=Math.sin(a)*distance*.68;
         const spark=ctx.createRadialGradient(mx,my,0,mx,my,2.1);
-        spark.addColorStop(0,`rgba(224,250,255,${.10+flash*.60})`);
+        spark.addColorStop(0,`rgba(224,250,255,${.10+glowFlash*.60})`);
         spark.addColorStop(1,'rgba(113,218,244,0)');
         ctx.fillStyle=spark;
         ctx.beginPath();ctx.arc(mx,my,2.1,0,Math.PI*2);ctx.fill();
@@ -3447,9 +3447,9 @@ undefined
 
       // Radial core glow: strongest at the centre, fading smoothly to transparency.
       const coreHalo=ctx.createRadialGradient(0,0,0,0,0,16);
-      coreHalo.addColorStop(0,`rgba(190,245,255,${flash*.42})`);
-      coreHalo.addColorStop(.22,`rgba(145,231,250,${flash*.30})`);
-      coreHalo.addColorStop(.55,`rgba(105,213,240,${flash*.11})`);
+      coreHalo.addColorStop(0,`rgba(190,245,255,${glowFlash*.42})`);
+      coreHalo.addColorStop(.22,`rgba(145,231,250,${glowFlash*.30})`);
+      coreHalo.addColorStop(.55,`rgba(105,213,240,${glowFlash*.11})`);
       coreHalo.addColorStop(1,'rgba(105,213,240,0)');
       ctx.fillStyle=coreHalo;
       ctx.beginPath();ctx.arc(0,0,16,0,Math.PI*2);ctx.fill();
@@ -3457,14 +3457,14 @@ undefined
       // Small white-blue heart of light; no opaque body around it.
       const coreRadius=6.8+pulse*.7+flash*2.4;
       const core=ctx.createRadialGradient(-.35,-.45,.1,0,0,coreRadius);
-      core.addColorStop(0,`rgba(255,255,255,${.10+flash*.90})`);
-      core.addColorStop(.35,`rgba(213,250,255,${.08+flash*.92})`);
-      core.addColorStop(.72,`rgba(126,225,246,${.04+flash*.62})`);
+      core.addColorStop(0,`rgba(255,255,255,${.10+glowFlash*.90})`);
+      core.addColorStop(.35,`rgba(213,250,255,${.08+glowFlash*.92})`);
+      core.addColorStop(.72,`rgba(126,225,246,${.04+glowFlash*.62})`);
       core.addColorStop(1,'rgba(126,225,246,0)');
       ctx.fillStyle=core;
       ctx.beginPath();ctx.arc(0,0,coreRadius,0,Math.PI*2);ctx.fill();
       if(flash>.15){
-        ctx.fillStyle=`rgba(255,255,255,${flash*.95})`;
+        ctx.fillStyle=`rgba(255,255,255,${glowFlash*.95})`;
         ctx.beginPath();ctx.arc(0,0,3.3+flash*1.1,0,Math.PI*2);ctx.fill();
       }
 
