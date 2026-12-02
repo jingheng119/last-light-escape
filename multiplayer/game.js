@@ -1752,7 +1752,7 @@
   function phaseGuardDestination(origin,direction){
     const size=Math.hypot(direction?.x||0,direction?.y||0);
     const facing=size>.01?{x:direction.x/size,y:direction.y/size}:{x:1,y:0};
-    const target={x:origin.x+facing.x*3,y:origin.y+facing.y*3};
+    const target={x:origin.x+facing.x*4,y:origin.y+facing.y*4};
     const clear=(p)=>canStand(p.x,p.y,.21)&&
       hollows.every(h=>dist(p,h)>.85);
     if(clear(target))return target;
