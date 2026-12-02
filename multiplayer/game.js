@@ -3419,6 +3419,7 @@ undefined
       const phase=clock*1.35+seed;
       const pulse=.5+.5*Math.sin(clock*2.1+seed);
       const flash=prism.prismBurstRemaining>0?1:Math.max(0,Math.min(1,(prism.prismFlashTimer||0)/.48));
+      const glowFlash=flash*.5;
       const drift=Math.sin(clock*1.7+seed)*1.2;
 
       ctx.save();
