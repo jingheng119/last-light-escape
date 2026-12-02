@@ -1874,17 +1874,10 @@
   }
   function updatePlayer(dt){
     if(player.hp<=0||player.disconnected)return;
-    if(player.ghostTrapped>0){
+    const ghostTrappedAtStart=player.ghostTrapped>0;
+    if(ghostTrappedAtStart)
       player.ghostTrapped=Math.max(0,player.ghostTrapped-dt);
-      player.dashTime=0;player.trail=[];
-      if(player.ghostTrapped===0){
-        player.invincible=0;
-        damage();
-      }
-      recordRewindPosition(player);
-      return;
-    }
-    if(player.phaseEchoTime>0){
+    if(player.phaseEchoTime>0&&!ghostTrappedAtStart){
       player.phaseEchoTime=Math.max(0,player.phaseEchoTime-dt);
       if(player.phaseEchoTime===0){
         finishPhaseEcho(player);
@@ -1910,6 +1903,16 @@
     player.invisibleTime=Math.max(0,(player.invisibleTime||0)-dt);
     player.phaseGuardTime=Math.max(0,(player.phaseGuardTime||0)-dt);
     player.decoyCooldown=Math.max(0,player.decoyCooldown-dt);
+    if(ghostTrappedAtStart){
+      // Ghost Curse immobilises the survivor, but cooldowns continue recharging.
+      player.dashTime=0;player.trail=[];
+      if(player.ghostTrapped===0){
+        player.invincible=0;
+        damage();
+      }
+      recordRewindPosition(player);
+      return;
+    }
     if(player.bondedOn){
       player.dashTime=0;player.trail=[];
       recordRewindPosition(player);
