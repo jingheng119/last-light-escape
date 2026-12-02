@@ -3730,24 +3730,24 @@ undefined
       const dissolveEase=dissolveProgress*dissolveProgress*(3-2*dissolveProgress);
       const dissolveOpacity=dissolveProgress;
       ctx.scale(.18+.82*appearEase,.18+.82*appearEase);
-      // Hollow-born shadows keep the standard Hollow silhouette, but every
-      // body feature is rendered in black/charcoal rather than survivor tones.
-      ctx.globalAlpha=(streetlightShadow.source==='hollow' ? .88 : .52)*appearEase*fadeOut*dissolveOpacity;
+      // Hollow-born shadows use a visible mid-grey silhouette rather than
+      // near-black, while remaining distinct from the softer player shadows.
+      ctx.globalAlpha=(streetlightShadow.source==='hollow' ? .82 : .52)*appearEase*fadeOut*dissolveOpacity;
       ctx.globalCompositeOperation='source-over';
       ctx.filter='none';
       if(streetlightShadow.source==='hollow'){
-        halo(0,0,35,'#05060824');
-        ctx.fillStyle='#050607';
+        halo(0,0,31,'#9ba6b51c');
+        ctx.fillStyle='#707985';
         ctx.beginPath();ctx.ellipse(0,1+Math.sin(streetlightShadow.wobble||0)*1.5,10,12,0,0,Math.PI*2);ctx.fill();
         ctx.beginPath();ctx.arc(0,-2,7,0,Math.PI*2);ctx.fill();
-        ctx.strokeStyle='#101317';ctx.lineWidth=3;ctx.lineCap='round';
+        ctx.strokeStyle='#626c78';ctx.lineWidth=3;ctx.lineCap='round';
         ctx.beginPath();
         ctx.moveTo(-8,6);ctx.lineTo(-12,11+Math.sin(streetlightShadow.wobble||0)*3);
         ctx.moveTo(8,6);ctx.lineTo(12,11-Math.sin(streetlightShadow.wobble||0)*3);
         ctx.stroke();
-        ctx.fillStyle='#252a30';ctx.fillRect(-5,-4,3,2);ctx.fillRect(3,-4,3,2);
+        ctx.fillStyle='#aeb7c1';ctx.fillRect(-5,-4,3,2);ctx.fillRect(3,-4,3,2);
         if(streetlightShadow.mode==='chase'&&!(streetlightShadow.stunned>0)){
-          ctx.strokeStyle='#171b20';ctx.lineWidth=1.8;
+          ctx.strokeStyle='#89939f';ctx.lineWidth=1.8;
           ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.stroke();
         }
       }else{
