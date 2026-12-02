@@ -2260,7 +2260,7 @@
         const spawn=beside.find(point=>canStand(point.x,point.y,.21));
         if(!spawn)continue;
         streetlightShadows.push({x:spawn.x,y:spawn.y,targetSlot:null,
-          life:5,spawnAge:0,moveAge:0,path:[],pathIndex:0,repath:0,wobble:rand()*6,
+          life:7,spawnAge:0,moveAge:0,path:[],pathIndex:0,repath:0,wobble:rand()*6,
           stunned:0,facing:{x:Math.cos(source.angle),y:Math.sin(source.angle)},
           angle:source.angle,speed:source.speed,home:{x:spawn.x,y:spawn.y},
           mode:'patrol',target:null,chaseUntil:0,searchPoints:0,source:'hollow'});
