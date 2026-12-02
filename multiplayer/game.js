@@ -1955,8 +1955,9 @@
     if(state!=='playing'||player.hp<=0||player.disconnected||player.bondedOn||player.ghostTrapped>0||player.phaseEchoTime>0)return;
     // A phasing Ghost can freeze even an invincible or dashing survivor.
     // There is no Ghost retrapping grace after teammate rescue.
-    const shadow=streetlightShadows.find(s=>s.targetSlot===player.slot&&
-      dist(player,s)<.80&&clearLine(player,s));
+    // Shadows are harmless while their 2-second materialisation finishes.
+    const shadow=streetlightShadows.find(s=>s.spawnAge>=2&&
+      s.targetSlot===player.slot&&dist(player,s)<.80&&clearLine(player,s));
     if(shadow){damage('streetlight-shadow');return;}
     const ghost=hollows.find(h=>h.variant==='ghost'&&dist(player,h)<.80);
     if(ghost){
