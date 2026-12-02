@@ -1802,6 +1802,7 @@
       return;
     }
     if(player.phaseEchoCharge>0){
+      dissolveChasingShadows(player);
       player.phaseEchoCharge=0;player.phaseEchoTime=5;
       player.dashTime=0;player.ghostTrapped=0;
       // Phase Echo activation ends every shadow chase against this player,
