@@ -3442,13 +3442,14 @@ undefined
         ctx.beginPath();ctx.arc(mx,my,2.1,0,Math.PI*2);ctx.fill();
       }
 
-      // Extend the centre's soft light farther into the surrounding space.
-      const coreHalo=ctx.createRadialGradient(0,0,1,0,0,11);
-      coreHalo.addColorStop(0,'rgba(119,225,247,.25)');
-      coreHalo.addColorStop(.38,'rgba(105,213,240,.13)');
+      // Radial core glow: strongest at the centre, fading smoothly to transparency.
+      const coreHalo=ctx.createRadialGradient(0,0,0,0,0,16);
+      coreHalo.addColorStop(0,'rgba(190,245,255,.42)');
+      coreHalo.addColorStop(.22,'rgba(145,231,250,.30)');
+      coreHalo.addColorStop(.55,'rgba(105,213,240,.11)');
       coreHalo.addColorStop(1,'rgba(105,213,240,0)');
       ctx.fillStyle=coreHalo;
-      ctx.beginPath();ctx.arc(0,0,11,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.arc(0,0,16,0,Math.PI*2);ctx.fill();
 
       // Small white-blue heart of light; no opaque body around it.
       const coreRadius=3.1+pulse*.35;
