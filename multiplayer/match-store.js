@@ -11,6 +11,8 @@ export function achievementsForResult(result){
   if(result.floorsCleared>=7)badges.push({id:'engine',title:'Copper Survivor',description:'Clear Stage 2'});
   if(result.floorsCleared>=12)
     badges.push({id:'signal',title:'The Lost Signal',description:'Clear Stage 3'});
+  if(result.outcome==='victory'&&result.floorsCleared===13)
+    badges.push({id:'white_room',title:'White Room Survivor',description:'Clear Stage 4'});
   if(result.outcome==='victory'&&result.players.length===1)
     badges.push({id:'solo',title:'Lone Survivor',description:'Complete the game alone'});
   if(result.outcome==='victory'&&result.players.length>=2)
