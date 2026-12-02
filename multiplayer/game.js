@@ -3418,7 +3418,7 @@ undefined
       const seed=prism.prismWobble||index;
       const phase=clock*1.35+seed;
       const pulse=.5+.5*Math.sin(clock*2.1+seed);
-      const flash=Math.max(0,Math.min(1,(prism.prismFlashTimer||0)/.48));
+      const flash=prism.prismBurstRemaining>0?1:Math.max(0,Math.min(1,(prism.prismFlashTimer||0)/.48));
       const drift=Math.sin(clock*1.7+seed)*1.2;
 
       ctx.save();
@@ -3455,14 +3455,18 @@ undefined
       ctx.beginPath();ctx.arc(0,0,16,0,Math.PI*2);ctx.fill();
 
       // Small white-blue heart of light; no opaque body around it.
-      const coreRadius=3.4+pulse*.35+flash*.8;
+      const coreRadius=3.4+pulse*.35+flash*1.2;
       const core=ctx.createRadialGradient(-.35,-.45,.1,0,0,coreRadius);
       core.addColorStop(0,`rgba(255,255,255,${.10+flash*.90})`);
-      core.addColorStop(.35,`rgba(213,250,255,${.08+flash*.88})`);
-      core.addColorStop(.72,`rgba(126,225,246,${.04+flash*.48})`);
+      core.addColorStop(.35,`rgba(213,250,255,${.08+flash*.92})`);
+      core.addColorStop(.72,`rgba(126,225,246,${.04+flash*.62})`);
       core.addColorStop(1,'rgba(126,225,246,0)');
       ctx.fillStyle=core;
       ctx.beginPath();ctx.arc(0,0,coreRadius,0,Math.PI*2);ctx.fill();
+      if(flash>.15){
+        ctx.fillStyle=`rgba(255,255,255,${flash*.95})`;
+        ctx.beginPath();ctx.arc(0,0,1.65+flash*.55,0,Math.PI*2);ctx.fill();
+      }
 
       ctx.restore();
     });
