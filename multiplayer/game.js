@@ -3442,6 +3442,14 @@ undefined
         ctx.beginPath();ctx.arc(mx,my,2.1,0,Math.PI*2);ctx.fill();
       }
 
+      // Extend the centre's soft light farther into the surrounding space.
+      const coreHalo=ctx.createRadialGradient(0,0,1,0,0,11);
+      coreHalo.addColorStop(0,'rgba(119,225,247,.25)');
+      coreHalo.addColorStop(.38,'rgba(105,213,240,.13)');
+      coreHalo.addColorStop(1,'rgba(105,213,240,0)');
+      ctx.fillStyle=coreHalo;
+      ctx.beginPath();ctx.arc(0,0,11,0,Math.PI*2);ctx.fill();
+
       // Small white-blue heart of light; no opaque body around it.
       const coreRadius=3.1+pulse*.35;
       const core=ctx.createRadialGradient(-.35,-.45,.1,0,0,coreRadius);
