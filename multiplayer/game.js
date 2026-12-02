@@ -634,7 +634,8 @@
     const standardCount=cfg.stage===3?baseStandardCount:baseStandardCount;
     const stageThreeInvisibleCounts=[6,6,6,6,7,7,7,7,7];
     const invisibleCount=cfg.stage===3?stageThreeInvisibleCounts[cfg.sourceFloor-1]:baseInvisibleCount;
-    const ghostCount=cfg.stage===3?baseGhostCount*2:0;
+    const stageThreeGhostCounts=[18,18,19,19,20];
+    const ghostCount=cfg.stage===3?stageThreeGhostCounts[cfg.stageFloor-1]:0;
     const totalEnemies=cfg.stage===3?standardCount+invisibleCount+ghostCount:cfg.stage===4?23:cfg.enemies;
     // Stage 4 streetlights use farthest-point placement so they cover the
     // maze instead of clustering around the same central region.
