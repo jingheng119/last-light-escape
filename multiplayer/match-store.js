@@ -266,7 +266,7 @@ export function makeMatchStore({databaseUrl=process.env.DATABASE_URL,loadDriver=
                 'stage',floor_list.stage,
                 'floorInStage',floor_list.floor_in_stage,
                 'stageName',floor_list.stage_name,
-                'averageSeconds',COALESCE(floor_stats.average_seconds,0)
+                'averageSeconds',floor_stats.average_seconds
               ) ORDER BY floor_list.global_floor)
               FROM floor_list
               LEFT JOIN LATERAL (
