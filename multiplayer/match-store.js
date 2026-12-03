@@ -259,7 +259,7 @@ export function makeMatchStore({databaseUrl=process.env.DATABASE_URL,loadDriver=
             FROM player_rows GROUP BY role
           ),
           floor_time_rows AS (
-            SELECT (entry.item->>'floor')::int AS floor,
+            SELECT m.outcome,(entry.item->>'floor')::int AS floor,
               (entry.item->>'seconds')::double precision AS seconds
             FROM recorded AS m
             CROSS JOIN LATERAL jsonb_array_elements(
@@ -289,7 +289,7 @@ export function makeMatchStore({databaseUrl=process.env.DATABASE_URL,loadDriver=
           SELECT
             (SELECT COUNT(*)::int FROM recorded) AS total_matches,
             (SELECT COUNT(*)::int FROM player_rows) AS total_selections,
-            COALESCE((SELECT AVG(elapsed_seconds) FROM recorded WHERE outcome IN ('victory','death')),0) AS average_duration_seconds,
+            COALESCE((SELECT AVG(seconds) FROM floor_time_rows WHERE outcome IN ('victory','death')),0) AS average_floor_duration_seconds,
             COALESCE((
               SELECT jsonb_agg(jsonb_build_object(
                 'role',role_list.role,'selections',COALESCE(role_stats.selections,0)
@@ -339,7 +339,7 @@ export function makeMatchStore({databaseUrl=process.env.DATABASE_URL,loadDriver=
         const row=rows[0]||{};
         return {available:true,totalMatches:Number(row.total_matches)||0,
           totalSelections:Number(row.total_selections)||0,
-          averageDurationSeconds:Number(row.average_duration_seconds)||0,
+          averageFloorDurationSeconds:Number(row.average_floor_duration_seconds)||0,
           roles:row.roles||[],roleWinRates:row.role_win_rates||[],stages:row.stages||[],
           floorTimes:row.floor_times||[]};
       }catch(error){
