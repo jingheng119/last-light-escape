@@ -171,7 +171,7 @@ const fakePool=class {
     if(sql.includes('floor_time_rows'))return {rows:[{
       total_matches:1,total_selections:2,average_duration_seconds:180,
       roles:[],role_win_rates:[],stages:[],
-      floor_times:[{floor:1,stage:1,floorInStage:1,stageName:'The Hollow Ward',averageSeconds:42.5}]
+      floor_times:[{floor:1,stage:1,floorInStage:1,stageName:'The Hollow Ward',averageSeconds:42.5,highestSeconds:58}]
     }]};
     if(sql.includes('SELECT room_name')){
       assert(sql.includes("competitive=TRUE"));
@@ -201,20 +201,23 @@ const store=makeMatchStore({databaseUrl:'postgres://test:pass@localhost/test',
   loadDriver:async()=>({Pool:fakePool})});
 assert.equal(store.enabled,true);
 assert.equal(await store.save(result),true);
-assert.equal(queries.length,11,'Schema upgrades and insert run once');
+assert.equal(queries.length,12,'Schema upgrades and insert run once');
 assert(queries[0].sql.includes('CREATE TABLE IF NOT EXISTS'));
 assert(queries[1].sql.includes('DROP CONSTRAINT IF EXISTS'));
 assert(queries[4].sql.includes('BETWEEN 0 AND 27'));
 assert(queries[7].sql.includes('is_developer_run BOOLEAN NOT NULL DEFAULT FALSE'));
 assert(queries[9].sql.includes('floor_times JSONB NOT NULL DEFAULT'));
+assert(queries[10].sql.includes('floor_times_version SMALLINT NOT NULL DEFAULT 0'));
 assert(queries[10].sql.includes('ON CONFLICT (match_id) DO NOTHING'));
 assert(queries[10].sql.includes('is_developer_run'));
-assert(queries[10].sql.includes('floor_times'));
-assert.equal(queries[10].args[0],'match-123');
-assert.equal(JSON.parse(queries[10].args[5])[0].nickname,'Captain');
-assert.equal(queries[10].args[6],true);
-assert.equal(queries[10].args[8],false);
-assert.deepEqual(JSON.parse(queries[10].args[10]),[{floor:1,seconds:42.5},{floor:4,seconds:76}]);
+assert(queries[11].sql.includes('floor_times'));
+assert(queries[11].sql.includes('floor_times_version'));
+assert.equal(queries[11].args[0],'match-123');
+assert.equal(JSON.parse(queries[11].args[5])[0].nickname,'Captain');
+assert.equal(queries[11].args[6],true);
+assert.equal(queries[11].args[8],false);
+assert.deepEqual(JSON.parse(queries[11].args[10]),[{floor:1,seconds:42.5},{floor:4,seconds:76}]);
+assert.equal(queries[11].args[11],1,'New successful-clear timing records are versioned');
 const solo=await store.leaderboard('solo');
 assert.equal(solo.category,'solo');
 assert.equal(solo.entries[0].seconds,120.5);
@@ -228,14 +231,17 @@ assert.equal(team.entries[0].achievements[3].id,'team');
 const analytics=await store.analytics();
 assert.equal(analytics.available,true);
 assert.deepEqual(analytics.floorTimes,[{
-  floor:1,stage:1,floorInStage:1,stageName:'The Hollow Ward',averageSeconds:42.5
+  floor:1,stage:1,floorInStage:1,stageName:'The Hollow Ward',averageSeconds:42.5,highestSeconds:58
 }]);
 assert(queries.at(-1).sql.includes('floor_time_rows'));
 assert(queries.at(-1).sql.includes('averageSeconds'));
+assert(queries.at(-1).sql.includes('highestSeconds'));
+assert(queries.at(-1).sql.includes('MAX(seconds) AS highest_seconds'));
+assert(queries.at(-1).sql.includes('m.floor_times_version=1'), 'Ignore legacy timing records from the earlier partial-attempt metric');
 assert(queries.at(-1).sql.includes("(entry.item->>'floor')::int <= m.floors_cleared"), 'Only successfully cleared floors contribute to timing averages');
 assert.equal((await store.leaderboard('invalid')).available,false);
 assert.equal(await store.save(result),true);
-assert.equal(queries.length,15,'Repeated save does not recreate schema');
+assert.equal(queries.length,16,'Repeated save does not recreate schema');
 const queriesBeforeDevSave=queries.length;
 assert.equal(await store.save(skipped),false,'Developer match must never be saved to Neon');
 assert.equal(queries.length,queriesBeforeDevSave,'Developer save must issue no database queries');
