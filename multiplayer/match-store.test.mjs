@@ -25,6 +25,12 @@ assert.deepEqual(result.players,[
 ]);
 assert.deepEqual(result.achievements.map(a=>a.id),
   ['ward','engine','signal','team','alive','role_medic','role_symbiote']);
+const clearedFloorCheckpoint={...mockRoom,engine:{snapshot:()=>({
+  state:'leveldone',levelIndex:6,overallElapsed:90,
+  playerRoles:['medic'],players:[{hp:3}]
+})}};
+assert.equal(buildMatchResult(clearedFloorCheckpoint,{incomplete:true}).floorsCleared,7,
+  'A successfully cleared floor is retained in an active-match checkpoint');
 mockRoom.members.delete(2);
 const disconnected=buildMatchResult(mockRoom);
 assert.equal(disconnected.players.length,2,
@@ -235,6 +241,7 @@ assert.deepEqual(analytics.floorTimes,[{
   floor:1,stage:1,floorInStage:1,stageName:'The Hollow Ward',averageSeconds:42.5,highestSeconds:58
 }]);
 assert(queries.at(-1).sql.includes('floor_time_rows'));
+assert(queries.at(-1).sql.includes("outcome<>'active'"), 'Ongoing matches are excluded from analytics');
 assert(queries.at(-1).sql.includes('averageSeconds'));
 assert(queries.at(-1).sql.includes('highestSeconds'));
 assert(queries.at(-1).sql.includes('MAX(seconds) AS highest_seconds'));
