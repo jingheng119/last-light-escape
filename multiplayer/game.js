@@ -4868,9 +4868,10 @@ undefined
         'No match history yet. Complete a run to record it here.';
       for(const entry of entries){
         const card=document.createElement('article');card.className='profile-history-entry';
+        const idRow=document.createElement('div');idRow.className='profile-history-id-row';
+        const matchId=document.createElement('span');matchId.className='profile-history-id';
+        matchId.textContent='MATCH ID: '+String(entry.matchId||'Unavailable');
         const details=document.createElement('div');
-        const title=document.createElement('strong');
-        title.textContent=entry.outcome==='victory'?'VICTORY':entry.outcome==='dead'?'DEATH':'ABANDONED';
         const date=document.createElement('small');
         const stamp=new Date(entry.completedAt);
         date.textContent=(Number.isNaN(stamp.getTime())?'Recorded match':stamp.toLocaleString())+
@@ -4881,11 +4882,12 @@ undefined
         const time=Math.floor(duration/60)+'m '+String(duration%60).padStart(2,'0')+'s';
         const progress=document.createElement('small');
         progress.textContent=stage+' · '+floors+' floors cleared · '+time;
-        details.append(title,date,progress);
+        details.append(date,progress);
         const result=document.createElement('span');
         result.className='profile-history-result '+(entry.outcome||'incomplete');
-        result.textContent=entry.outcome==='victory'?'VICTORY':entry.outcome==='dead'?'DEATH':'ABANDONED';
-        card.append(details,result);profileHistoryEntries.appendChild(card);
+        result.textContent=entry.outcome==='victory'?'VICTORY':entry.outcome==='dead'?'DEATH':entry.outcome==='abandoned'?'ABANDONED':'INCOMPLETE';
+        idRow.append(matchId,result);
+        card.append(idRow,details);profileHistoryEntries.appendChild(card);
       }
     };
     document.querySelectorAll('[data-profile-view]').forEach(button=>
