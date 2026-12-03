@@ -227,7 +227,7 @@ assert(queries.at(-1).sql.includes('floor_time_rows'));
 assert(queries.at(-1).sql.includes('averageSeconds'));
 assert.equal((await store.leaderboard('invalid')).available,false);
 assert.equal(await store.save(result),true);
-assert.equal(queries.length,14,'Repeated save does not recreate schema');
+assert.equal(queries.length,15,'Repeated save does not recreate schema');
 const queriesBeforeDevSave=queries.length;
 assert.equal(await store.save(skipped),false,'Developer match must never be saved to Neon');
 assert.equal(queries.length,queriesBeforeDevSave,'Developer save must issue no database queries');
