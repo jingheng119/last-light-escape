@@ -61,7 +61,11 @@ export function buildMatchResult(room,{incomplete=false}={}){
     elapsedSeconds:Math.max(0,Number(snapshot.overallElapsed)||0),
     competitive:!room.unranked&&snapshot.state==='victory'&&snapshot.levelIndex===12,
     isDeveloperRun:Boolean(room.unranked),
-    players
+    players,
+    floorTimes:[...(room.floorTimes||new Map()).entries()]
+      .filter(([floor,seconds])=>Number.isInteger(Number(floor))&&Number(floor)>=1&&Number(floor)<=13&&Number.isFinite(Number(seconds))&&Number(seconds)>=0)
+      .map(([floor,seconds])=>({floor:Number(floor),seconds:Number(seconds)}))
+      .sort((a,b)=>a.floor-b.floor)
   };
   // Progress badges are recorded even on incomplete legitimate runs.
   result.achievements=achievementsForResult({...result,
@@ -106,6 +110,8 @@ export function makeMatchStore({databaseUrl=process.env.DATABASE_URL,loadDriver=
           ADD COLUMN IF NOT EXISTS is_developer_run BOOLEAN NOT NULL DEFAULT FALSE`);
         await created.query(`ALTER TABLE last_light_matches
           ADD COLUMN IF NOT EXISTS profile_hashes JSONB NOT NULL DEFAULT '[]'::jsonb`);
+        await created.query(`ALTER TABLE last_light_matches
+          ADD COLUMN IF NOT EXISTS floor_times JSONB NOT NULL DEFAULT '[]'::jsonb`);
         pool=created;
         return pool;
       }catch(error){await created.end();throw error;}
@@ -121,13 +127,13 @@ export function makeMatchStore({databaseUrl=process.env.DATABASE_URL,loadDriver=
         const db=await ensure();
         await db.query(
           `INSERT INTO last_light_matches
-           (match_id,room_name,outcome,floors_cleared,elapsed_seconds,players,competitive,achievements,is_developer_run,profile_hashes)
-           VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7,$8::jsonb,$9,$10::jsonb)
+           (match_id,room_name,outcome,floors_cleared,elapsed_seconds,players,competitive,achievements,is_developer_run,profile_hashes,floor_times)
+           VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7,$8::jsonb,$9,$10::jsonb,$11::jsonb)
            ON CONFLICT (match_id) DO NOTHING`,
           [result.matchId,result.roomName,result.outcome,result.floorsCleared,
             result.elapsedSeconds,JSON.stringify(result.players),result.competitive,
             JSON.stringify(result.achievements||[]),result.isDeveloperRun===true,
-            JSON.stringify(result.profileHashes||[])]
+            JSON.stringify(result.profileHashes||[]),JSON.stringify(result.floorTimes||[])]
         );
         return true;
       }catch(error){
@@ -174,7 +180,7 @@ export function makeMatchStore({databaseUrl=process.env.DATABASE_URL,loadDriver=
     },
     async analytics(){
       const empty={available:false,totalMatches:0,totalSelections:0,
-        averageDurationSeconds:0,roles:[],roleWinRates:[],stages:[]};
+        averageDurationSeconds:0,roles:[],roleWinRates:[],stages:[],floorTimes:[]};
       if(!enabled)return empty;
       try{
         const db=await ensure();
@@ -194,9 +200,27 @@ export function makeMatchStore({databaseUrl=process.env.DATABASE_URL,loadDriver=
               COUNT(*) FILTER (WHERE outcome='victory')::int AS wins
             FROM player_rows GROUP BY role
           ),
+          floor_time_rows AS (
+            SELECT (entry.item->>'floor')::int AS floor,
+              (entry.item->>'seconds')::double precision AS seconds
+            FROM recorded AS m
+            CROSS JOIN LATERAL jsonb_array_elements(
+              CASE WHEN jsonb_typeof(m.floor_times)='array' THEN m.floor_times ELSE '[]'::jsonb END
+            ) AS entry(item)
+            WHERE entry.item ? 'floor' AND entry.item ? 'seconds'
+          ),
           role_list(role) AS (
             VALUES ('scout'),('medic'),('invisibler'),('teleporter'),
                    ('illusioner'),('rewinder'),('anchor'),('symbiote')
+          ),
+          floor_list(global_floor,stage,floor_in_stage,stage_name) AS (
+            VALUES
+              (1,1,1,'The Hollow Ward'),(2,1,2,'The Hollow Ward'),(3,1,3,'The Hollow Ward'),
+              (4,2,1,'The Copper Engine'),(5,2,2,'The Copper Engine'),
+              (6,2,3,'The Copper Engine'),(7,2,4,'The Copper Engine'),
+              (8,3,1,'The Lost Signal'),(9,3,2,'The Lost Signal'),
+              (10,3,3,'The Lost Signal'),(11,3,4,'The Lost Signal'),
+              (12,3,5,'The Lost Signal'),(13,4,1,'The White Room')
           ),
           stage_list(stage,name,min_floors) AS (
             VALUES (1,'Hollow Ward',0),(2,'The Copper Engine',3),
@@ -234,13 +258,30 @@ export function makeMatchStore({databaseUrl=process.env.DATABASE_URL,loadDriver=
                 SELECT COUNT(*)::int AS matches FROM recorded
                 WHERE floors_cleared>=stage_list.min_floors
               ) AS stage_counts
-            ),'[]'::jsonb) AS stages
+            ),'[]'::jsonb) AS stages,
+            COALESCE((
+              SELECT jsonb_agg(jsonb_build_object(
+                'floor',floor_list.global_floor,
+                'stage',floor_list.stage,
+                'floorInStage',floor_list.floor_in_stage,
+                'stageName',floor_list.stage_name,
+                'averageSeconds',COALESCE(floor_stats.average_seconds,0),
+                'visits',COALESCE(floor_stats.visits,0)
+              ) ORDER BY floor_list.global_floor)
+              FROM floor_list
+              LEFT JOIN LATERAL (
+                SELECT COUNT(*)::int AS visits,AVG(seconds) AS average_seconds
+                FROM floor_time_rows
+                WHERE floor=floor_list.global_floor
+              ) AS floor_stats ON TRUE
+            ),'[]'::jsonb) AS floor_times
         `);
         const row=rows[0]||{};
         return {available:true,totalMatches:Number(row.total_matches)||0,
           totalSelections:Number(row.total_selections)||0,
           averageDurationSeconds:Number(row.average_duration_seconds)||0,
-          roles:row.roles||[],roleWinRates:row.role_win_rates||[],stages:row.stages||[]};
+          roles:row.roles||[],roleWinRates:row.role_win_rates||[],stages:row.stages||[],
+          floorTimes:row.floor_times||[]};
       }catch(error){
         log.error('Analytics query failed:',error?.message||error);
         return empty;
