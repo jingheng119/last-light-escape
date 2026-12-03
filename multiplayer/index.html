@@ -312,7 +312,7 @@
         <div class="analytics-overview">
           <div><strong id="analyticsTotalMatches">—</strong><span>TOTAL MATCHES RECORDED</span></div>
           <div><strong id="analyticsTotalSelections">—</strong><span>TOTAL ROLE SELECTIONS</span></div>
-          <div><strong id="analyticsAverageDuration">—</strong><span>AVERAGE MATCH DURATION</span></div>
+          <div><strong id="analyticsAverageDuration">—</strong><span>AVERAGE FLOOR DURATION</span></div>
         </div>
         <div class="profile-tabs analytics-tabs" role="tablist" aria-label="Analytics category">
           <button type="button" class="active" data-analytics-tab="roles" role="tab" aria-selected="true">ROLES</button>
@@ -667,7 +667,7 @@
       const total=Number(data.totalSelections)||0;
       totalMatches.textContent=matchCount.toLocaleString();
       totalSelections.textContent=total.toLocaleString();
-      const seconds=Math.round(Number(data.averageDurationSeconds)||0);
+      const seconds=Math.round(Number(data.averageFloorDurationSeconds)||0);
       averageDuration.textContent=matchCount?Math.floor(seconds/60)+'m '+String(seconds%60).padStart(2,'0')+'s':'—';
       const roles=Array.isArray(data.roles)?data.roles:[];
       roleList.replaceChildren();
