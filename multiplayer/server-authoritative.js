@@ -193,7 +193,16 @@ function publishFloorProgress(room){
         floorsCleared:progress.floorsCleared,achievements:progress.achievements});
   }
 }
+function recordFloorTime(room){
+  const snapshot=room.engine.snapshot(false);
+  if(!['playing','paused','leveldone','dead','victory'].includes(snapshot.state))return;
+  const floor=Number(snapshot.levelIndex)+1;
+  const seconds=Number(snapshot.elapsed);
+  if(!Number.isInteger(floor)||floor<1||floor>13||!Number.isFinite(seconds)||seconds<0)return;
+  room.floorTimes.set(floor,Math.max(room.floorTimes.get(floor)||0,seconds));
+}
 function persistCompletedMatch(room,incomplete=false){
+  recordFloorTime(room);
   const result=buildMatchResult(room,{incomplete});
   if(!result)return;
   result.profileHashes=[...(room.matchParticipants||new Map()).entries()]
@@ -233,7 +242,8 @@ function createRoom(name){
   const room={code:makeCode(),name:safeRoomName(name),engine:createRoomEngine(),
     clients:new Map(),members:new Map(),spectators:new Set(),started:false,hostId:1,ticks:0,
     chatHistory:[],chatSerial:0,chatCountdown:null,matchParticipants:null,
-    matchId:randomUUID(),matchRecorded:false,matchRecording:false,matchRetryAt:0,matchAnnounced:false,progressLastFloor:0,unranked:false};
+    matchId:randomUUID(),matchRecorded:false,matchRecording:false,matchRetryAt:0,matchAnnounced:false,progressLastFloor:0,
+    floorTimes:new Map(),unranked:false};
   rooms.set(room.code,room);
   let last=performance.now();
   room.timer=setInterval(()=>{
@@ -243,6 +253,7 @@ function createRoom(name){
       if(!room.clients.size)return;
       room.engine.tick(dt);
       syncCountdownChat(room);
+      recordFloorTime(room);
       publishFloorProgress(room);
       persistCompletedMatch(room);
       if(++room.ticks%2===0)publish(room,room.ticks%150===0);
