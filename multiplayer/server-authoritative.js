@@ -195,11 +195,13 @@ function publishFloorProgress(room){
 }
 function recordFloorTime(room){
   const snapshot=room.engine.snapshot(false);
-  if(!['playing','paused','leveldone','dead','victory'].includes(snapshot.state))return;
   const floor=Number(snapshot.levelIndex)+1;
+  const cleared=snapshot.state==='leveldone'||
+    (snapshot.state==='victory'&&floor===13);
+  if(!cleared)return;
   const seconds=Number(snapshot.elapsed);
   if(!Number.isInteger(floor)||floor<1||floor>13||!Number.isFinite(seconds)||seconds<0)return;
-  room.floorTimes.set(floor,Math.max(room.floorTimes.get(floor)||0,seconds));
+  if(!room.floorTimes.has(floor))room.floorTimes.set(floor,seconds);
 }
 function persistCompletedMatch(room,incomplete=false){
   recordFloorTime(room);
