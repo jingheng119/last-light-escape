@@ -5,6 +5,7 @@ const mockRoom={
   matchId:'match-123',name:'The Ward',unranked:false,
   members:new Map([[1,{name:'Captain'}],[2,{name:'Runner'}]]),
   matchParticipants:new Map([[1,{name:'Captain'}],[2,{name:'Runner'}]]),
+  floorTimes:new Map([[1,42.5],[4,76]]),
   engine:{snapshot:()=>({
     state:'victory',levelIndex:11,overallElapsed:180.5,
     playerRoles:['medic','symbiote'],players:[{hp:2},{hp:1}]
@@ -15,6 +16,7 @@ assert.equal(result.matchId,'match-123');
 assert.equal(result.outcome,'victory');
 assert.equal(result.floorsCleared,12);
 assert.equal(result.elapsedSeconds,180.5);
+assert.deepEqual(result.floorTimes,[{floor:1,seconds:42.5},{floor:4,seconds:76}]);
 assert.equal(result.competitive,true);
 assert.equal(result.isDeveloperRun,false,'Normal victories are not developer runs');
 assert.deepEqual(result.players,[
@@ -194,17 +196,20 @@ const store=makeMatchStore({databaseUrl:'postgres://test:pass@localhost/test',
   loadDriver:async()=>({Pool:fakePool})});
 assert.equal(store.enabled,true);
 assert.equal(await store.save(result),true);
-assert.equal(queries.length,7,'Schema upgrades and insert run once');
+assert.equal(queries.length,11,'Schema upgrades and insert run once');
 assert(queries[0].sql.includes('CREATE TABLE IF NOT EXISTS'));
 assert(queries[1].sql.includes('DROP CONSTRAINT IF EXISTS'));
-assert(queries[2].sql.includes('BETWEEN 0 AND 27'));
-assert(queries[5].sql.includes('is_developer_run BOOLEAN NOT NULL DEFAULT FALSE'));
-assert(queries[6].sql.includes('ON CONFLICT (match_id) DO NOTHING'));
-assert(queries[6].sql.includes('is_developer_run'));
-assert.equal(queries[6].args[0],'match-123');
-assert.equal(JSON.parse(queries[6].args[5])[0].nickname,'Captain');
-assert.equal(queries[6].args[6],true);
-assert.equal(queries[6].args[8],false);
+assert(queries[4].sql.includes('BETWEEN 0 AND 27'));
+assert(queries[7].sql.includes('is_developer_run BOOLEAN NOT NULL DEFAULT FALSE'));
+assert(queries[9].sql.includes('floor_times JSONB NOT NULL DEFAULT'));
+assert(queries[10].sql.includes('ON CONFLICT (match_id) DO NOTHING'));
+assert(queries[10].sql.includes('is_developer_run'));
+assert(queries[10].sql.includes('floor_times'));
+assert.equal(queries[10].args[0],'match-123');
+assert.equal(JSON.parse(queries[10].args[5])[0].nickname,'Captain');
+assert.equal(queries[10].args[6],true);
+assert.equal(queries[10].args[8],false);
+assert.deepEqual(JSON.parse(queries[10].args[10]),[{floor:1,seconds:42.5},{floor:4,seconds:76}]);
 const solo=await store.leaderboard('solo');
 assert.equal(solo.category,'solo');
 assert.equal(solo.entries[0].seconds,120.5);
@@ -215,9 +220,14 @@ assert.equal(team.category,'team');
 assert.equal(team.entries[0].seconds,180.5);
 assert.equal(team.entries[0].players.length,2);
 assert.equal(team.entries[0].achievements[3].id,'team');
+const analytics=await store.analytics();
+assert.equal(analytics.available,true);
+assert.deepEqual(analytics.floorTimes,[]);
+assert(queries.at(-1).sql.includes('floor_time_rows'));
+assert(queries.at(-1).sql.includes('averageSeconds'));
 assert.equal((await store.leaderboard('invalid')).available,false);
 assert.equal(await store.save(result),true);
-assert.equal(queries.length,10,'Repeated save does not recreate schema');
+assert.equal(queries.length,14,'Repeated save does not recreate schema');
 const queriesBeforeDevSave=queries.length;
 assert.equal(await store.save(skipped),false,'Developer match must never be saved to Neon');
 assert.equal(queries.length,queriesBeforeDevSave,'Developer save must issue no database queries');
