@@ -175,6 +175,17 @@ export function makeMatchStore({databaseUrl=process.env.DATABASE_URL,loadDriver=
         return false;
       }
     },
+    async discardActive(matchId){
+      if(!enabled||typeof matchId!=='string')return false;
+      try{
+        const db=await ensure();
+        await db.query("DELETE FROM last_light_matches WHERE match_id=$1 AND outcome='active'",[matchId]);
+        return true;
+      }catch(error){
+        log.error('Active match cleanup failed:',error?.message||error);
+        return false;
+      }
+    },
     async abandonInterrupted(){
       if(!enabled)return false;
       try{
@@ -205,7 +216,7 @@ export function makeMatchStore({databaseUrl=process.env.DATABASE_URL,loadDriver=
               ) LIMIT 1
             ),'{}'::jsonb) AS survivor
           FROM last_light_matches AS m
-          WHERE EXISTS (
+          WHERE m.outcome<>'active' AND EXISTS (
             SELECT 1 FROM jsonb_array_elements(m.profile_hashes) AS entry(item)
             WHERE entry.item->>'hash'=$1
           )
@@ -233,7 +244,7 @@ export function makeMatchStore({databaseUrl=process.env.DATABASE_URL,loadDriver=
         const db=await ensure();
         const {rows}=await db.query(`
           WITH recorded AS (
-            SELECT * FROM last_light_matches WHERE is_developer_run=FALSE
+            SELECT * FROM last_light_matches WHERE is_developer_run=FALSE AND outcome<>'active'
           ),
           player_rows AS (
             SELECT lower(player->>'role') AS role,m.outcome
