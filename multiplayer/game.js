@@ -542,12 +542,23 @@
     spectatorSlot=living[next].slot;
     updateCamera(0,true);
   }
+  function mobileSideCropPixels(){
+    const mobile=typeof window!=='undefined'&&typeof window.matchMedia==='function'&&
+      window.matchMedia('(max-width:980px), (hover:none) and (pointer:coarse)').matches;
+    return mobile?Math.min(W/2,3.5*TILE*CAMERA_ZOOM):0;
+  }
   function cameraTarget(){
     const viewW=W/CAMERA_ZOOM,viewH=H/CAMERA_ZOOM;
+    const sideCropWorld=mobileSideCropPixels()/CAMERA_ZOOM;
+    // The camera still centres the player in the middle of the canvas.
+    // At map edges, clamp against the narrower visible area, not the
+    // hidden black side strips, so the player and nearby maze stay visible.
+    const minCameraX=-sideCropWorld;
+    const maxCameraX=Math.max(minCameraX,COLS*TILE-viewW+sideCropWorld);
     // Downed players may switch between living teammates.
     const focus=player.hp<=0?(spectatedPlayer()||player):player;
     return {
-      x:clamp(focus.x*TILE-viewW/2,0,Math.max(0,COLS*TILE-viewW)),
+      x:clamp(focus.x*TILE-viewW/2,minCameraX,maxCameraX),
       y:clamp(focus.y*TILE-viewH/2,0,Math.max(0,ROWS*TILE-viewH))
     };
   }
@@ -3952,9 +3963,7 @@ undefined
     ctx.restore();
   }
   function draw(){
-    const cropMobileSides=typeof window!=='undefined'&&typeof window.matchMedia==='function'&&
-      window.matchMedia('(max-width:980px), (hover:none) and (pointer:coarse)').matches;
-    const sideCrop=cropMobileSides?Math.min(W/2,3.5*TILE*CAMERA_ZOOM):0;
+    const sideCrop=mobileSideCropPixels();
     ctx.clearRect(0,0,W,H);
     ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
     if(!grid)return;
