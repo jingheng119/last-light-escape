@@ -205,7 +205,7 @@ export function makeMatchStore({databaseUrl=process.env.DATABASE_URL,loadDriver=
       try{
         const db=await ensure();
         const {rows}=await db.query(`
-          SELECT m.room_name,m.outcome,m.floors_cleared,m.elapsed_seconds,
+          SELECT m.match_id,m.room_name,m.outcome,m.floors_cleared,m.elapsed_seconds,
             m.completed_at,jsonb_array_length(m.players) AS party_size,
             COALESCE((
               SELECT p.player FROM jsonb_array_elements(m.players) AS p(player)
@@ -223,7 +223,7 @@ export function makeMatchStore({databaseUrl=process.env.DATABASE_URL,loadDriver=
           ORDER BY m.completed_at DESC LIMIT 20
         `,[profileHash]);
         return {available:true,entries:rows.map(row=>({
-          roomName:row.room_name,outcome:row.outcome,
+          matchId:row.match_id,roomName:row.room_name,outcome:row.outcome,
           floorsCleared:Number(row.floors_cleared)||0,
           elapsedSeconds:Number(row.elapsed_seconds)||0,
           completedAt:row.completed_at,
