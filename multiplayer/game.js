@@ -3952,16 +3952,27 @@ undefined
     ctx.restore();
   }
   function draw(){
-    ctx.clearRect(0,0,W,H);ctx.fillStyle=CONFIGS[levelIndex]?.stage===3?'#09131d':CONFIGS[levelIndex]?.stage===2?'#101928':'#07171d';ctx.fillRect(0,0,W,H);
+    const cropMobileSides=typeof window!=='undefined'&&typeof window.matchMedia==='function'&&
+      window.matchMedia('(max-width:980px), (hover:none) and (pointer:coarse)').matches;
+    const sideCrop=cropMobileSides?Math.min(W/2,3.5*TILE*CAMERA_ZOOM):0;
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
     if(!grid)return;
+    // On mobile, hide 3.5 tiles on each side while keeping the camera
+    // centred. This changes only the visible viewport, never the world.
     // Render the world through a smoothly moving, clamped follow camera.
     // Controls, collisions and lighting remain in world coordinates.
     ctx.save();
+    if(sideCrop>0){
+      ctx.beginPath();ctx.rect(sideCrop,0,W-sideCrop*2,H);ctx.clip();
+    }
+    ctx.fillStyle=CONFIGS[levelIndex]?.stage===3?'#09131d':CONFIGS[levelIndex]?.stage===2?'#101928':'#07171d';
+    ctx.fillRect(sideCrop,0,W-sideCrop*2,H);
     ctx.scale(CAMERA_ZOOM,CAMERA_ZOOM);
     ctx.translate(-camera.x,-camera.y);
-    const x0=Math.max(0,Math.floor(camera.x/TILE)-1);
+    const x0=Math.max(0,Math.floor((camera.x+sideCrop/CAMERA_ZOOM)/TILE)-1);
     const y0=Math.max(0,Math.floor(camera.y/TILE)-1);
-    const x1=Math.min(COLS,Math.ceil((camera.x+W/CAMERA_ZOOM)/TILE)+1);
+    const x1=Math.min(COLS,Math.ceil((camera.x+(W-sideCrop)/CAMERA_ZOOM)/TILE)+1);
     const y1=Math.min(ROWS,Math.ceil((camera.y+H/CAMERA_ZOOM)/TILE)+1);
     for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)
       (grid[y][x]===1?drawWall:drawFloor)(x,y);
