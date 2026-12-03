@@ -311,23 +311,31 @@
           <div><strong id="analyticsTotalSelections">—</strong><span>TOTAL ROLE SELECTIONS</span></div>
           <div><strong id="analyticsAverageDuration">—</strong><span>AVERAGE MATCH DURATION</span></div>
         </div>
-        <div class="analytics-section-title">ROLE POPULARITY <span>Share of all recorded role selections</span></div>
-        <div id="analyticsRoleList" class="analytics-role-list" aria-live="polite">
-          <div class="analytics-status">Loading community analytics…</div>
+        <div class="profile-tabs analytics-tabs" role="tablist" aria-label="Analytics category">
+          <button type="button" class="active" data-analytics-tab="roles" role="tab" aria-selected="true">ROLES</button>
+          <button type="button" data-analytics-tab="stages" role="tab" aria-selected="false">STAGES</button>
         </div>
-        <div class="analytics-section-title">WIN RATE BY ROLE <span>Full-game victories / role appearances</span></div>
-        <div id="analyticsWinRateList" class="analytics-metric-list" aria-live="polite">
-          <div class="analytics-status">Loading win rates…</div>
+        <div id="analyticsRolesPanel" role="tabpanel">
+          <div class="analytics-section-title">ROLE POPULARITY <span>Share of all recorded role selections</span></div>
+          <div id="analyticsRoleList" class="analytics-role-list" aria-live="polite">
+            <div class="analytics-status">Loading community analytics…</div>
+          </div>
+          <div class="analytics-section-title">WIN RATE BY ROLE <span>Full-game victories / role appearances</span></div>
+          <div id="analyticsWinRateList" class="analytics-metric-list" aria-live="polite">
+            <div class="analytics-status">Loading win rates…</div>
+          </div>
         </div>
-        <div class="analytics-section-title">MOST POPULAR STAGE <span>Recorded matches that reached each stage</span></div>
-        <div id="analyticsStageList" class="analytics-metric-list" aria-live="polite">
-          <div class="analytics-status">Loading stage statistics…</div>
+        <div id="analyticsStagesPanel" role="tabpanel" hidden>
+          <div class="analytics-section-title">MOST POPULAR STAGE <span>Recorded matches that reached each stage</span></div>
+          <div id="analyticsStageList" class="analytics-metric-list" aria-live="polite">
+            <div class="analytics-status">Loading stage statistics…</div>
+          </div>
+          <div class="analytics-section-title">AVERAGE TIME PER FLOOR <span>Average duration of successful clears</span></div>
+          <div id="analyticsFloorTimeList" class="analytics-floor-list" aria-live="polite">
+            <div class="analytics-status">Loading floor timing statistics…</div>
+          </div>
+          <p class="analytics-note">Floor timing statistics begin accumulating after this update. Earlier match records do not contain individual floor durations.</p>
         </div>
-        <div class="analytics-section-title">AVERAGE TIME PER FLOOR <span>Average recorded time per visit · includes partial attempts</span></div>
-        <div id="analyticsFloorTimeList" class="analytics-floor-list" aria-live="polite">
-          <div class="analytics-status">Loading floor timing statistics…</div>
-        </div>
-        <p class="analytics-note">Floor timing statistics begin accumulating after this update. Earlier match records do not contain individual floor durations.</p>
 
       </section>
     </div>
@@ -612,6 +620,19 @@
   const winRateList=document.getElementById('analyticsWinRateList');
   const stageList=document.getElementById('analyticsStageList');
   const floorTimeList=document.getElementById('analyticsFloorTimeList');
+  const rolesPanel=document.getElementById('analyticsRolesPanel');
+  const stagesPanel=document.getElementById('analyticsStagesPanel');
+  const analyticsTabs=[...modal.querySelectorAll('[data-analytics-tab]')];
+  analyticsTabs.forEach(tab=>tab.addEventListener('click',()=>{
+    const showRoles=tab.dataset.analyticsTab==='roles';
+    rolesPanel.hidden=!showRoles;
+    stagesPanel.hidden=showRoles;
+    analyticsTabs.forEach(item=>{
+      const active=item===tab;
+      item.classList.toggle('active',active);
+      item.setAttribute('aria-selected',String(active));
+    });
+  }));
   const labels={scout:'SCOUT',medic:'MEDIC',invisibler:'INVISIBLER',
     teleporter:'TELEPORTER',illusioner:'ILLUSIONER',rewinder:'REWINDER',
     anchor:'ANCHOR',symbiote:'SYMBIOTE'};
