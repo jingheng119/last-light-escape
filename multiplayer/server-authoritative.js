@@ -192,7 +192,7 @@ function publishFloorProgress(room){
       void profileStore.award(ws.profileKey,{eventId:room.matchId+':'+ws.playerId+':floor:'+progress.floorsCleared,
         floorsCleared:progress.floorsCleared,achievements:progress.achievements});
   }
-  persistActiveMatch(room);
+  persistActiveMatch(room,true);
 }
 function recordFloorTime(room){
   const snapshot=room.engine.snapshot(false);
@@ -241,8 +241,11 @@ function persistCompletedMatch(room,incomplete=false){
     else room.matchRetryAt=Date.now()+30000;
   }).finally(()=>{room.matchRecording=false;});
 }
-function persistActiveMatch(room){
+function persistActiveMatch(room,force=false){
   if(!room.started||room.unranked||!matchStore.enabled)return;
+  const now=Date.now();
+  if(!force&&now-(room.activeCheckpointAt||0)<30000)return;
+  room.activeCheckpointAt=now;
   const result=buildMatchResult(room,{incomplete:true});
   if(!result)return;
   result.outcome='active';
@@ -269,6 +272,7 @@ function createRoom(name){
       syncCountdownChat(room);
       recordFloorTime(room);
       publishFloorProgress(room);
+      persistActiveMatch(room);
       persistCompletedMatch(room);
       if(++room.ticks%2===0)publish(room,room.ticks%150===0);
     }catch(error){
@@ -557,8 +561,8 @@ wss.on('connection',(ws,req)=>{
             [slot,{name:member.name,profileHash:profileHash(room.clients.get(slot)?.profileKey)}]));
           room.chatCountdown=null;
           syncCountdownChat(room);
-          room.matchId=randomUUID();room.matchRecorded=false;room.matchRetryAt=0;room.matchAnnounced=false;room.progressLastFloor=0;room.unranked=false;room.floorTimes=new Map();
-          persistActiveMatch(room);
+          room.matchId=randomUUID();room.matchRecorded=false;room.matchRetryAt=0;room.matchAnnounced=false;room.progressLastFloor=0;room.unranked=false;room.floorTimes=new Map();room.activeCheckpointAt=0;
+          persistActiveMatch(room,true);
         }
         publish(room,true);broadcastLobby();
       }
