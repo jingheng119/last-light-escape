@@ -202,7 +202,7 @@ const store=makeMatchStore({databaseUrl:'postgres://test:pass@localhost/test',
 assert.equal(store.enabled,true);
 assert.equal(await store.save(result),true);
 assert.equal(queries.length,12,'Schema upgrades and insert run once');
-assert(queries[1].sql.includes("'active','abandoned'"), 'Schema accepts active and abandoned states');
+assert(queries[2].sql.includes("'active','abandoned'"), 'Schema accepts active and abandoned states');
 assert(queries[0].sql.includes('CREATE TABLE IF NOT EXISTS'));
 assert(queries[1].sql.includes('DROP CONSTRAINT IF EXISTS'));
 assert(queries[4].sql.includes('BETWEEN 0 AND 27'));
