@@ -208,6 +208,7 @@ export function makeMatchStore({databaseUrl=process.env.DATABASE_URL,loadDriver=
               CASE WHEN jsonb_typeof(m.floor_times)='array' THEN m.floor_times ELSE '[]'::jsonb END
             ) AS entry(item)
             WHERE entry.item ? 'floor' AND entry.item ? 'seconds'
+              AND (entry.item->>'floor')::int <= m.floors_cleared
           ),
           role_list(role) AS (
             VALUES ('scout'),('medic'),('invisibler'),('teleporter'),
@@ -265,12 +266,11 @@ export function makeMatchStore({databaseUrl=process.env.DATABASE_URL,loadDriver=
                 'stage',floor_list.stage,
                 'floorInStage',floor_list.floor_in_stage,
                 'stageName',floor_list.stage_name,
-                'averageSeconds',COALESCE(floor_stats.average_seconds,0),
-                'visits',COALESCE(floor_stats.visits,0)
+                'averageSeconds',COALESCE(floor_stats.average_seconds,0)
               ) ORDER BY floor_list.global_floor)
               FROM floor_list
               LEFT JOIN LATERAL (
-                SELECT COUNT(*)::int AS visits,AVG(seconds) AS average_seconds
+                SELECT AVG(seconds) AS average_seconds
                 FROM floor_time_rows
                 WHERE floor=floor_list.global_floor
               ) AS floor_stats ON TRUE
