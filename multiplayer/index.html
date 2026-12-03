@@ -103,10 +103,11 @@
     .analytics-floor-stage{display:grid;gap:9px}
     .analytics-floor-stage+.analytics-floor-stage{padding-top:15px;border-top:1px solid #8fa9c329}
     .analytics-floor-stage-title{color:#9cc8c0;font-size:9px;font-weight:850;letter-spacing:.15em}
-    .analytics-floor-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:4px 0}
+    .analytics-floor-row{display:grid;grid-template-columns:minmax(0,1fr) 100px 100px;align-items:center;gap:12px;padding:4px 0}
     .analytics-floor-name{color:#dce7f5;font-size:11px;font-weight:750}
     .analytics-floor-value{color:#9eb6d2;font-size:10px;text-align:right;font-variant-numeric:tabular-nums}
-    @media(max-width:650px){.analytics-role-row{grid-template-columns:92px minmax(0,1fr) 66px;gap:9px}.analytics-role-name{font-size:9px}.analytics-overview{grid-template-columns:1fr}.analytics-overview strong{font-size:25px}.analytics-metric-row{grid-template-columns:100px minmax(0,1fr) 76px;gap:9px}.analytics-metric-name{font-size:9px}.analytics-metric-value{font-size:9px}}
+    .analytics-floor-columns{color:#8299b5;font-size:9px;font-weight:800;letter-spacing:.1em;text-align:right}
+    @media(max-width:650px){.analytics-floor-row{grid-template-columns:minmax(0,1fr) 76px 76px;gap:8px}.analytics-role-row{grid-template-columns:92px minmax(0,1fr) 66px;gap:9px}.analytics-role-name{font-size:9px}.analytics-overview{grid-template-columns:1fr}.analytics-overview strong{font-size:25px}.analytics-metric-row{grid-template-columns:100px minmax(0,1fr) 76px;gap:9px}.analytics-metric-name{font-size:9px}.analytics-metric-value{font-size:9px}}
 
   </style>
 </head>
@@ -330,7 +331,7 @@
           <div id="analyticsStageList" class="analytics-metric-list" aria-live="polite">
             <div class="analytics-status">Loading stage statistics…</div>
           </div>
-          <div class="analytics-section-title">AVERAGE TIME PER FLOOR <span>Average duration of successful clears</span></div>
+          <div class="analytics-section-title">FLOOR CLEAR TIMES <span>Successful clears only</span></div>
           <div id="analyticsFloorTimeList" class="analytics-floor-list" aria-live="polite">
             <div class="analytics-status">Loading floor timing statistics…</div>
           </div>
@@ -744,6 +745,17 @@
         const total=Math.max(0,Math.round(Number(seconds)||0));
         return total>=60?Math.floor(total/60)+'m '+String(total%60).padStart(2,'0')+'s':total+'s';
       };
+      const columns=document.createElement('div');
+      columns.className='analytics-floor-row';
+      const spacer=document.createElement('span');
+      const averageLabel=document.createElement('span');
+      averageLabel.className='analytics-floor-columns';
+      averageLabel.textContent='AVERAGE';
+      const highestLabel=document.createElement('span');
+      highestLabel.className='analytics-floor-columns';
+      highestLabel.textContent='HIGHEST';
+      columns.append(spacer,averageLabel,highestLabel);
+      floorTimeList.append(columns);
       for(let stage=1;stage<=4;stage++){
         const group=document.createElement('section');
         group.className='analytics-floor-stage';
@@ -759,10 +771,13 @@
           const name=document.createElement('span');
           name.className='analytics-floor-name';
           name.textContent='FLOOR '+String(item.floorInStage).padStart(2,'0');
-          const value=document.createElement('span');
-          value.className='analytics-floor-value';
-          value.textContent=item.averageSeconds==null?'—':durationLabel(item.averageSeconds);
-          row.append(name,value);
+          const average=document.createElement('span');
+          average.className='analytics-floor-value';
+          average.textContent=item.averageSeconds==null?'—':durationLabel(item.averageSeconds);
+          const highest=document.createElement('span');
+          highest.className='analytics-floor-value';
+          highest.textContent=item.highestSeconds==null?'—':durationLabel(item.highestSeconds);
+          row.append(name,average,highest);
           group.append(row);
         }
         floorTimeList.append(group);
