@@ -4885,7 +4885,7 @@ undefined
         details.append(date,progress);
         const result=document.createElement('span');
         result.className='profile-history-result '+(entry.outcome||'incomplete');
-        result.textContent=entry.outcome==='victory'?'VICTORY':entry.outcome==='dead'?'DEATH':entry.outcome==='abandoned'?'ABANDONED':'INCOMPLETE';
+        result.textContent=entry.outcome==='victory'?'VICTORY':entry.outcome==='dead'?'DEATH':'ABANDONED';
         idRow.append(matchId,result);
         card.append(idRow,details);profileHistoryEntries.appendChild(card);
       }
