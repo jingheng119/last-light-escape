@@ -2167,16 +2167,15 @@ body.show-play .game-shell:fullscreen .room-chat{
     max-height:calc(100% - var(--objectives-top,78px) - 20px)!important;
     min-height:0;
   }
-  /* Floor badge anchored to the game shell, immediately LEFT of Dash.
-     Keeping it outside the canvas avoids clipping at window edges. */
+  /* Floor text anchored immediately LEFT of Dash; keep text, remove the badge box. */
   body.show-play .game-shell .desktop-stage-info,
   body.show-play .game-shell:fullscreen .desktop-stage-info{
     display:block;position:absolute;z-index:7;
     bottom:13px;right:235px;
     max-width:calc(100% - 260px);width:max-content;
-    padding:6px 9px;
-    border:1px solid rgba(112,216,196,.38);
-    border-radius:7px;background:rgba(7,25,33,.83);
+    padding:0;
+    border:0;
+    border-radius:0;background:transparent;
     color:#a9eadb;font:750 9px monospace;letter-spacing:.035em;
     white-space:nowrap;pointer-events:none;
   }
