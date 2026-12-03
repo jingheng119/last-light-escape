@@ -168,6 +168,11 @@ const fakePool=class {
   constructor(opts){assert.equal(opts.connectionString,'postgres://test:pass@localhost/test');}
   async query(sql,args){
     queries.push({sql,args});
+    if(sql.includes('floor_time_rows'))return {rows:[{
+      total_matches:1,total_selections:2,average_duration_seconds:180,
+      roles:[],role_win_rates:[],stages:[],
+      floor_times:[{floor:1,stage:1,floorInStage:1,stageName:'The Hollow Ward',averageSeconds:42.5,visits:3}]
+    }]};
     if(sql.includes('SELECT room_name')){
       assert(sql.includes("competitive=TRUE"));
       assert(sql.includes('is_developer_run=FALSE'));
@@ -222,7 +227,9 @@ assert.equal(team.entries[0].players.length,2);
 assert.equal(team.entries[0].achievements[3].id,'team');
 const analytics=await store.analytics();
 assert.equal(analytics.available,true);
-assert.deepEqual(analytics.floorTimes,[]);
+assert.deepEqual(analytics.floorTimes,[{
+  floor:1,stage:1,floorInStage:1,stageName:'The Hollow Ward',averageSeconds:42.5,visits:3
+}]);
 assert(queries.at(-1).sql.includes('floor_time_rows'));
 assert(queries.at(-1).sql.includes('averageSeconds'));
 assert.equal((await store.leaderboard('invalid')).available,false);
