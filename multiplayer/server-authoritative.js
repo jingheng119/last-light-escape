@@ -564,7 +564,7 @@ wss.on('connection',(ws,req)=>{
       }
       else if(m.type==='next'){room.engine.next();publish(room,true);broadcastLobby();}
       else if(m.type==='restart'){room.engine.restart();publish(room,true);}
-      else if(m.type==='skip'){room.unranked=true;room.engine.skip(m.fullStage===true);publish(room,true);}
+      else if(m.type==='skip'){room.unranked=true;void matchStore.discardActive(room.matchId);room.engine.skip(m.fullStage===true);publish(room,true);}
       else if(m.type==='pause'){room.engine.pause();publish(room,true);}
     }
   });
