@@ -289,7 +289,7 @@ export function makeMatchStore({databaseUrl=process.env.DATABASE_URL,loadDriver=
           SELECT
             (SELECT COUNT(*)::int FROM recorded) AS total_matches,
             (SELECT COUNT(*)::int FROM player_rows) AS total_selections,
-            COALESCE((SELECT AVG(seconds) FROM floor_time_rows WHERE outcome IN ('victory','death')),0) AS average_floor_duration_seconds,
+            COALESCE((SELECT AVG(seconds) FROM floor_time_rows),0) AS average_floor_duration_seconds,
             COALESCE((
               SELECT jsonb_agg(jsonb_build_object(
                 'role',role_list.role,'selections',COALESCE(role_stats.selections,0)
