@@ -3064,3 +3064,13 @@ body.show-records .topbar .top-links{display:none!important}
     overflow:visible!important;
   }
 }
+
+/* Desktop notifications: show the message text without a surrounding panel. */
+@media (hover:hover) and (pointer:fine){
+  .game-shell .canvas-wrap #toast.toast{
+    background:transparent!important;
+    border:0!important;
+    box-shadow:none!important;
+    padding:0!important;
+  }
+}
