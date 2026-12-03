@@ -56,8 +56,8 @@ export function buildMatchResult(room,{incomplete=false}={}){
     matchId:room.matchId,
     roomName:String(room.name||'Hollow Ward').slice(0,32),
     outcome:isIncomplete?'incomplete':snapshot.state,
-    floorsCleared:Math.max(0,Math.min(12,Number(snapshot.levelIndex)||0))+
-      (snapshot.state==='victory'?1:0),
+    floorsCleared:Math.max(0,Math.min(13,Number(snapshot.levelIndex)||0))+
+      (snapshot.state==='victory'||snapshot.state==='leveldone'?1:0),
     elapsedSeconds:Math.max(0,Number(snapshot.overallElapsed)||0),
     competitive:!room.unranked&&snapshot.state==='victory'&&snapshot.levelIndex===12,
     isDeveloperRun:Boolean(room.unranked),
@@ -84,7 +84,7 @@ export function makeMatchStore({databaseUrl=process.env.DATABASE_URL,loadDriver=
         await created.query(`CREATE TABLE IF NOT EXISTS last_light_matches (
           match_id TEXT PRIMARY KEY,
           room_name VARCHAR(32) NOT NULL,
-          outcome VARCHAR(12) NOT NULL CHECK (outcome IN ('victory','dead','incomplete')),
+          outcome VARCHAR(12) NOT NULL CHECK (outcome IN ('victory','dead','incomplete','active','abandoned')),
           floors_cleared SMALLINT NOT NULL CHECK (floors_cleared BETWEEN 0 AND 27),
           elapsed_seconds DOUBLE PRECISION NOT NULL CHECK (elapsed_seconds >= 0),
           players JSONB NOT NULL,
@@ -95,7 +95,7 @@ export function makeMatchStore({databaseUrl=process.env.DATABASE_URL,loadDriver=
           DROP CONSTRAINT IF EXISTS last_light_matches_outcome_check`);
         await created.query(`ALTER TABLE last_light_matches ADD CONSTRAINT
           last_light_matches_outcome_check
-          CHECK (outcome IN ('victory','dead','incomplete'))`);
+          CHECK (outcome IN ('victory','dead','incomplete','active','abandoned'))`);
         await created.query(`ALTER TABLE last_light_matches
           DROP CONSTRAINT IF EXISTS last_light_matches_floors_cleared_check`);
         await created.query(`ALTER TABLE last_light_matches ADD CONSTRAINT
@@ -132,7 +132,14 @@ export function makeMatchStore({databaseUrl=process.env.DATABASE_URL,loadDriver=
           `INSERT INTO last_light_matches
            (match_id,room_name,outcome,floors_cleared,elapsed_seconds,players,competitive,achievements,is_developer_run,profile_hashes,floor_times,floor_times_version)
            VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7,$8::jsonb,$9,$10::jsonb,$11::jsonb,$12)
-           ON CONFLICT (match_id) DO NOTHING`,
+           ON CONFLICT (match_id) DO UPDATE SET
+             room_name=EXCLUDED.room_name,outcome=EXCLUDED.outcome,
+             floors_cleared=EXCLUDED.floors_cleared,elapsed_seconds=EXCLUDED.elapsed_seconds,
+             players=EXCLUDED.players,competitive=EXCLUDED.competitive,
+             achievements=EXCLUDED.achievements,is_developer_run=EXCLUDED.is_developer_run,
+             profile_hashes=EXCLUDED.profile_hashes,floor_times=EXCLUDED.floor_times,
+             floor_times_version=EXCLUDED.floor_times_version,completed_at=NOW()
+           WHERE last_light_matches.outcome='active'`,
           [result.matchId,result.roomName,result.outcome,result.floorsCleared,
             result.elapsedSeconds,JSON.stringify(result.players),result.competitive,
             JSON.stringify(result.achievements||[]),result.isDeveloperRun===true,
@@ -141,6 +148,43 @@ export function makeMatchStore({databaseUrl=process.env.DATABASE_URL,loadDriver=
         return true;
       }catch(error){
         log.error('Match database save failed:',error?.message||error);
+        return false;
+      }
+    },
+    async saveActive(result){
+      if(!enabled||!result||result.isDeveloperRun===true)return false;
+      try{
+        const db=await ensure();
+        await db.query(
+          `INSERT INTO last_light_matches
+           (match_id,room_name,outcome,floors_cleared,elapsed_seconds,players,competitive,achievements,is_developer_run,profile_hashes,floor_times,floor_times_version)
+           VALUES ($1,$2,'active',$3,$4,$5::jsonb,FALSE,$6::jsonb,FALSE,$7::jsonb,$8::jsonb,1)
+           ON CONFLICT (match_id) DO UPDATE SET
+             room_name=EXCLUDED.room_name,floors_cleared=EXCLUDED.floors_cleared,
+             elapsed_seconds=EXCLUDED.elapsed_seconds,players=EXCLUDED.players,
+             achievements=EXCLUDED.achievements,profile_hashes=EXCLUDED.profile_hashes,
+             floor_times=EXCLUDED.floor_times,completed_at=NOW()
+           WHERE last_light_matches.outcome='active'`,
+          [result.matchId,result.roomName,result.floorsCleared,result.elapsedSeconds,
+            JSON.stringify(result.players),JSON.stringify(result.achievements||[]),
+            JSON.stringify(result.profileHashes||[]),JSON.stringify(result.floorTimes||[])]
+        );
+        return true;
+      }catch(error){
+        log.error('Active match checkpoint failed:',error?.message||error);
+        return false;
+      }
+    },
+    async abandonInterrupted(){
+      if(!enabled)return false;
+      try{
+        const db=await ensure();
+        await db.query(`UPDATE last_light_matches
+          SET outcome='abandoned',completed_at=NOW()
+          WHERE outcome='active' AND is_developer_run=FALSE`);
+        return true;
+      }catch(error){
+        log.error('Interrupted match recovery failed:',error?.message||error);
         return false;
       }
     },
