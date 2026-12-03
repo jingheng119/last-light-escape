@@ -252,6 +252,7 @@ assert.equal(queries.length,queriesBeforeDevSave,'Developer save must issue no d
 const activeResult={...result,matchId:'active-match',outcome:'active',floorsCleared:7};
 assert.equal(await store.saveActive(activeResult),true);
 assert(queries.at(-1).sql.includes("VALUES ($1,$2,'active'"), 'Started matches are checkpointed');
+assert(queries.at(-1).sql.includes("WHERE last_light_matches.outcome='active'"), 'Checkpoints cannot overwrite a completed result');
 assert.equal(await store.abandonInterrupted(),true);
 assert(queries.at(-1).sql.includes("SET outcome='abandoned'"), 'Startup marks active matches abandoned');
 assert(queries.at(-1).sql.includes("WHERE outcome='active'"));
