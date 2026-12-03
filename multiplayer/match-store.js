@@ -326,11 +326,11 @@ export function makeMatchStore({databaseUrl=process.env.DATABASE_URL,loadDriver=
                 'floorInStage',floor_list.floor_in_stage,
                 'stageName',floor_list.stage_name,
                 'averageSeconds',floor_stats.average_seconds,
-                'highestSeconds',floor_stats.highest_seconds
+                'fastestSeconds',floor_stats.fastest_seconds
               ) ORDER BY floor_list.global_floor)
               FROM floor_list
               LEFT JOIN LATERAL (
-                SELECT AVG(seconds) AS average_seconds,MAX(seconds) AS highest_seconds
+                SELECT AVG(seconds) AS average_seconds,MIN(seconds) AS fastest_seconds
                 FROM floor_time_rows
                 WHERE floor=floor_list.global_floor
               ) AS floor_stats ON TRUE
