@@ -112,6 +112,9 @@ export function makeMatchStore({databaseUrl=process.env.DATABASE_URL,loadDriver=
           ADD COLUMN IF NOT EXISTS profile_hashes JSONB NOT NULL DEFAULT '[]'::jsonb`);
         await created.query(`ALTER TABLE last_light_matches
           ADD COLUMN IF NOT EXISTS floor_times JSONB NOT NULL DEFAULT '[]'::jsonb`);
+        // Only versioned floor timings were recorded after successful-clear-only tracking was introduced.
+        await created.query(`ALTER TABLE last_light_matches
+          ADD COLUMN IF NOT EXISTS floor_times_version SMALLINT NOT NULL DEFAULT 0`);
         pool=created;
         return pool;
       }catch(error){await created.end();throw error;}
@@ -127,13 +130,13 @@ export function makeMatchStore({databaseUrl=process.env.DATABASE_URL,loadDriver=
         const db=await ensure();
         await db.query(
           `INSERT INTO last_light_matches
-           (match_id,room_name,outcome,floors_cleared,elapsed_seconds,players,competitive,achievements,is_developer_run,profile_hashes,floor_times)
-           VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7,$8::jsonb,$9,$10::jsonb,$11::jsonb)
+           (match_id,room_name,outcome,floors_cleared,elapsed_seconds,players,competitive,achievements,is_developer_run,profile_hashes,floor_times,floor_times_version)
+           VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7,$8::jsonb,$9,$10::jsonb,$11::jsonb,$12)
            ON CONFLICT (match_id) DO NOTHING`,
           [result.matchId,result.roomName,result.outcome,result.floorsCleared,
             result.elapsedSeconds,JSON.stringify(result.players),result.competitive,
             JSON.stringify(result.achievements||[]),result.isDeveloperRun===true,
-            JSON.stringify(result.profileHashes||[]),JSON.stringify(result.floorTimes||[])]
+            JSON.stringify(result.profileHashes||[]),JSON.stringify(result.floorTimes||[]),1]
         );
         return true;
       }catch(error){
@@ -207,7 +210,8 @@ export function makeMatchStore({databaseUrl=process.env.DATABASE_URL,loadDriver=
             CROSS JOIN LATERAL jsonb_array_elements(
               CASE WHEN jsonb_typeof(m.floor_times)='array' THEN m.floor_times ELSE '[]'::jsonb END
             ) AS entry(item)
-            WHERE entry.item ? 'floor' AND entry.item ? 'seconds'
+            WHERE m.floor_times_version=1
+              AND entry.item ? 'floor' AND entry.item ? 'seconds'
               AND (entry.item->>'floor')::int <= m.floors_cleared
           ),
           role_list(role) AS (
@@ -266,11 +270,12 @@ export function makeMatchStore({databaseUrl=process.env.DATABASE_URL,loadDriver=
                 'stage',floor_list.stage,
                 'floorInStage',floor_list.floor_in_stage,
                 'stageName',floor_list.stage_name,
-                'averageSeconds',floor_stats.average_seconds
+                'averageSeconds',floor_stats.average_seconds,
+                'highestSeconds',floor_stats.highest_seconds
               ) ORDER BY floor_list.global_floor)
               FROM floor_list
               LEFT JOIN LATERAL (
-                SELECT AVG(seconds) AS average_seconds
+                SELECT AVG(seconds) AS average_seconds,MAX(seconds) AS highest_seconds
                 FROM floor_time_rows
                 WHERE floor=floor_list.global_floor
               ) AS floor_stats ON TRUE
