@@ -192,6 +192,7 @@ function publishFloorProgress(room){
       void profileStore.award(ws.profileKey,{eventId:room.matchId+':'+ws.playerId+':floor:'+progress.floorsCleared,
         floorsCleared:progress.floorsCleared,achievements:progress.achievements});
   }
+  persistActiveMatch(room);
 }
 function recordFloorTime(room){
   const snapshot=room.engine.snapshot(false);
@@ -239,6 +240,17 @@ function persistCompletedMatch(room,incomplete=false){
     if(saved)room.matchRecorded=true;
     else room.matchRetryAt=Date.now()+30000;
   }).finally(()=>{room.matchRecording=false;});
+}
+function persistActiveMatch(room){
+  if(!room.started||room.unranked||!matchStore.enabled)return;
+  const result=buildMatchResult(room,{incomplete:true});
+  if(!result)return;
+  result.outcome='active';
+  result.competitive=false;
+  result.profileHashes=[...(room.matchParticipants||new Map()).entries()]
+    .filter(([,member])=>typeof member.profileHash==='string')
+    .map(([slot,member])=>({slot,hash:member.profileHash}));
+  void matchStore.saveActive(result);
 }
 function createRoom(name){
   const room={code:makeCode(),name:safeRoomName(name),engine:createRoomEngine(),
@@ -545,7 +557,8 @@ wss.on('connection',(ws,req)=>{
             [slot,{name:member.name,profileHash:profileHash(room.clients.get(slot)?.profileKey)}]));
           room.chatCountdown=null;
           syncCountdownChat(room);
-          room.matchId=randomUUID();room.matchRecorded=false;room.matchRetryAt=0;room.matchAnnounced=false;room.progressLastFloor=0;room.unranked=false;
+          room.matchId=randomUUID();room.matchRecorded=false;room.matchRetryAt=0;room.matchAnnounced=false;room.progressLastFloor=0;room.unranked=false;room.floorTimes=new Map();
+          persistActiveMatch(room);
         }
         publish(room,true);broadcastLobby();
       }
@@ -558,4 +571,6 @@ wss.on('connection',(ws,req)=>{
   ws.on('close',()=>{lobbyClients.delete(ws);leave(ws,true);});
   ws.on('error',()=>{lobbyClients.delete(ws);leave(ws,true);});
 });
-server.listen(PORT,HOST,()=>console.log('Last Light lobby: '+MAX_PLAYERS+' players/room on '+HOST+':'+PORT));
+void matchStore.abandonInterrupted().finally(()=>
+  server.listen(PORT,HOST,()=>console.log('Last Light lobby: '+MAX_PLAYERS+' players/room on '+HOST+':'+PORT))
+);
