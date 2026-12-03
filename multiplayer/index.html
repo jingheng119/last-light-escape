@@ -755,7 +755,7 @@
       averageLabel.textContent='AVERAGE';
       const highestLabel=document.createElement('span');
       highestLabel.className='analytics-floor-columns';
-      highestLabel.textContent='HIGHEST';
+      highestLabel.textContent='FASTEST';
       columns.append(spacer,averageLabel,highestLabel);
       floorTimeList.append(columns);
       for(let stage=1;stage<=4;stage++){
@@ -778,7 +778,7 @@
           average.textContent=item.averageSeconds==null?'—':durationLabel(item.averageSeconds);
           const highest=document.createElement('span');
           highest.className='analytics-floor-value';
-          highest.textContent=item.highestSeconds==null?'—':durationLabel(item.highestSeconds);
+          highest.textContent=item.fastestSeconds==null?'—':durationLabel(item.fastestSeconds);
           row.append(name,average,highest);
           group.append(row);
         }
