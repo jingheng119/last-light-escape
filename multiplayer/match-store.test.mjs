@@ -208,7 +208,7 @@ assert(queries[4].sql.includes('BETWEEN 0 AND 27'));
 assert(queries[7].sql.includes('is_developer_run BOOLEAN NOT NULL DEFAULT FALSE'));
 assert(queries[9].sql.includes('floor_times JSONB NOT NULL DEFAULT'));
 assert(queries[10].sql.includes('floor_times_version SMALLINT NOT NULL DEFAULT 0'));
-assert(queries[10].sql.includes('ON CONFLICT (match_id) DO NOTHING'));
+assert(queries[11].sql.includes('ON CONFLICT (match_id) DO NOTHING'));
 assert(queries[10].sql.includes('is_developer_run'));
 assert(queries[11].sql.includes('floor_times'));
 assert(queries[11].sql.includes('floor_times_version'));
@@ -235,6 +235,9 @@ assert.deepEqual(analytics.floorTimes,[{
 }]);
 assert(queries.at(-1).sql.includes('floor_time_rows'));
 assert(queries.at(-1).sql.includes('averageSeconds'));
+assert(queries.at(-1).sql.includes('highestSeconds'));
+assert(queries.at(-1).sql.includes('MAX(seconds) AS highest_seconds'));
+assert(queries.at(-1).sql.includes('m.floor_times_version=1'), 'Legacy timing records are excluded');
 assert(queries.at(-1).sql.includes('highestSeconds'));
 assert(queries.at(-1).sql.includes('MAX(seconds) AS highest_seconds'));
 assert(queries.at(-1).sql.includes('m.floor_times_version=1'), 'Ignore legacy timing records from the earlier partial-attempt metric');
