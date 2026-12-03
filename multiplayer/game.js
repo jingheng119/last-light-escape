@@ -4876,7 +4876,7 @@ undefined
         date.textContent=(Number.isNaN(stamp.getTime())?'Recorded match':stamp.toLocaleString())+
           ' · '+(entry.partySize>1?'TEAM':'SOLO')+' · '+String(entry.role||'scout').toUpperCase();
         const floors=Math.max(0,Number(entry.floorsCleared)||0);
-        const stage=floors>=7?'STAGE 3 · THE LOST SIGNAL':floors>=3?'STAGE 2 · THE COPPER ENGINE':'STAGE 1 · HOLLOW WARD';
+        const stage=floors>=13?'STAGE 4 · THE WHITE ROOM':floors>=8?'STAGE 3 · THE LOST SIGNAL':floors>=4?'STAGE 2 · THE COPPER ENGINE':'STAGE 1 · THE HOLLOW WARD';
         const duration=Math.max(0,Math.floor(Number(entry.elapsedSeconds)||0));
         const time=Math.floor(duration/60)+'m '+String(duration%60).padStart(2,'0')+'s';
         const progress=document.createElement('small');
