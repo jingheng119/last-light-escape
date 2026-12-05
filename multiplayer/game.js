@@ -1978,7 +1978,7 @@
     // A phasing Ghost can freeze even an invincible or dashing survivor.
     // There is no Ghost retrapping grace after teammate rescue.
     // Shadows can damage only after their separate 1.5-second grace period.
-    const shadow=streetlightShadows.find(s=>(s.damageAge||0)>=1.5&&
+    const shadow=streetlightShadows.find(s=>(s.damageAge||0)>=2&&
       s.targetSlot===player.slot&&dist(player,s)<.80&&clearLine(player,s));
     if(shadow){damage('streetlight-shadow');return;}
     const ghost=hollows.find(h=>h.variant==='ghost'&&dist(player,h)<.80);
@@ -2311,7 +2311,7 @@
       if(shadow.life<=0)return false;
       shadow.wobble=(shadow.wobble||0)+dt*5;
       shadow.spawnAge=Math.min(2,(shadow.spawnAge||0)+dt);
-      shadow.damageAge=Math.min(1.5,(shadow.damageAge||0)+dt);
+      shadow.damageAge=Math.min(2,(shadow.damageAge||0)+dt);
       shadow.moveAge=Math.min(2,(shadow.moveAge||0)+dt);
       shadow.stunned=Math.max(0,(shadow.stunned||0)-dt);
       if(shadow.stunned>0)return true;
