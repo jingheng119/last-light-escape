@@ -695,8 +695,14 @@
       }
     }
     for(let i=0;i<totalEnemies;i++) {
-      const p=cfg.stage===4&&i<15&&streetlightSpots[i]
-        ?streetlightSpots[i]:selectSpot(reserved,cfg.stage>=2?8:5,distances,false,{x:start.x,y:start.y,radius:7});
+      const isStageTwoHunter=cfg.stage===2&&i===0;
+      const hunterCorner={x:COLS-2,y:ROWS-2};
+      const hunterSpot=isStageTwoHunter
+        ?cells.filter(q=>Math.hypot(q.x-start.x,q.y-start.y)>7&&reserved.every(a=>Math.abs(a.x-q.x)+Math.abs(a.y-q.y)>=8))
+          .sort((a,b)=>Math.hypot(a.x-hunterCorner.x,a.y-hunterCorner.y)-Math.hypot(b.x-hunterCorner.x,b.y-hunterCorner.y))[0]
+        :null;
+      const p=hunterSpot||(cfg.stage===4&&i<15&&streetlightSpots[i]
+        ?streetlightSpots[i]:selectSpot(reserved,cfg.stage>=2?8:5,distances,false,{x:start.x,y:start.y,radius:7}));
       // If the map has no remaining valid tile, skip the spawn rather than
       // violating the seven-tile safe zone around the player's start.
       if(!p)continue;
@@ -706,7 +712,7 @@
         cfg.stage===4?(i<15?'streetlight':i<18?'prism':'standard'):(cfg.enemyVariant||'standard');
       hollows.push({x:p.x+.5,y:p.y+.5,variant,home:{x:p.x,y:p.y},speed:cfg.speed*(.9+rand()*.18)*(variant==='hunter' ? 1.15 : variant==='streetlight' ? 0.4 : 1),
         path:[],pathIndex:0,repath:0,mode:'patrol',chaseUntil:0,target:null,angle:rand()*6.28,
-        wobble:rand()*10,patrolWait:rand()*1.6,searchPoints:0,heardAt:-100,stunned:0,
+        wobble:rand()*10,patrolWait:rand()*1.6,searchPoints:0,heardAt:-100,stunned:0,hunterPauseTimer:0,
         dashCooldown:variant==='dasher'?2+rand()*1.5:0,dashTime:0,dashDir:{x:0,y:0},
         invisibilityCycle:variant==='invisible'?rand()*6:0,
         ghostAngle:variant==='ghost'?rand()*Math.PI*2:0,
@@ -1843,6 +1849,11 @@
     // Symbiote at the impact position before that happens, including final death.
     releaseSymbiotesFor(player);
     player.hp--;
+    // A Stage II Hunter freezes for five seconds whenever any survivor loses a heart.
+    if(cfg.stage===2){
+      const hunter=hollows.find(h=>h.variant==='hunter');
+      if(hunter)hunter.hunterPauseTimer=5;
+    }
     // Any accepted hit that removes a heart ends every shadow chase,
     // whether the survivor respawns or reaches zero hearts.
     dissolveChasingShadows(player);
@@ -2578,6 +2589,11 @@
         h.chaseUntil=clock;h.repath=0;
       }
       if(h.variant==='invisible')h.invisibilityCycle=(h.invisibilityCycle+dt)%6;
+      if(h.variant==='hunter'&&h.hunterPauseTimer>0){
+        h.hunterPauseTimer=Math.max(0,h.hunterPauseTimer-dt);
+        h.dashTime=0;
+        continue;
+      }
       if(h.variant==='ghost'){
         // Slow looping wall-phasing patrol, independent of players.
         h.ghostAngle=(h.ghostAngle+dt*.32)%(Math.PI*2);
