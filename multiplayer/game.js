@@ -39,7 +39,7 @@
     classSelect: $('#classSelect'), classStatus: $('#classStatus'), survivorStatus: $('#survivorStatus'), abilityStatus: $('#abilityStatus'),
     allyLabel: $('#allyStatusLabel'), rescueObjective: $('#rescueObjective'),
     button: $('#primaryBtn'), hint: $('#overlayHint'), toast: $('#toast'), flash: $('#screenFlash'),
-    roleOptions: $('#roleOptions'), roleLocked: $('#roleLocked'), lockedRoleText: $('#lockedRoleText'), roleLabel: $('#roleChoiceLabel')
+    roleOptions: $('#roleOptions'), roleLocked: $('#roleLocked'), lockedRoleText: $('#lockedRoleText'), roleLabel: $('#roleChoiceLabel'), roleSelection: $('#roleSelection')
   };
   // A pointer click on <summary> can leave a persistent neon focus outline
   // in some browsers. Keep focus indicators for keyboard users only.
@@ -1194,8 +1194,7 @@
   }
   function setOverlay(title,text,button,hint='WASD / ARROWS TO MOVE · SPACE TO DASH') {
     refreshRoleSelection();
-    const roleSelection=document.getElementById('roleSelection');
-    if(roleSelection)roleSelection.hidden=title==='FLOOR CLEARED';
+    if(ui.roleSelection)ui.roleSelection.hidden=title==='FLOOR CLEARED';
     ui.title.textContent=title;ui.text.textContent=text;ui.button.firstChild.textContent=button+' ';if(ui.hint)ui.hint.textContent=hint;
     ui.overlay.classList.remove('hidden');
   }
