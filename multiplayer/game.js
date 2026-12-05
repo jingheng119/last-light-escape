@@ -349,7 +349,7 @@
     medic:{label:'MEDIC',skill:'HEALING BURST',ready:'HEAL READY'},
     invisibler:{label:'INVISIBLER',skill:'VANISH · 4 SECONDS',ready:'VANISH READY'},
     teleporter:{label:'TELEPORTER',skill:'PHASE GUARD · 16 SECONDS',ready:'GUARD READY'},
-    illusioner:{label:'ILLUSIONER',skill:'PHANTOM DOUBLE · 5 SECONDS',ready:'PHANTOM READY'},
+    illusioner:{label:'ILLUSIONER',skill:'PHANTOM DOUBLE · 6 SECONDS',ready:'PHANTOM READY'},
     rewinder:{label:'REWINDER',skill:'TARGET REWIND · 5.5 TILES',ready:'REWIND READY'},
     anchor:{label:'ANCHOR',skill:'TARGET ANCHOR · RETURN',ready:'ANCHOR READY'},
     symbiote:{label:'SYMBIOTE',skill:'ATTACH TO TEAMMATE · SPEED BOOST',ready:'BOND READY'}
