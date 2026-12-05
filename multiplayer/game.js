@@ -1977,8 +1977,8 @@
     if(state!=='playing'||player.hp<=0||player.disconnected||player.bondedOn||player.ghostTrapped>0||player.phaseEchoTime>0)return;
     // A phasing Ghost can freeze even an invincible or dashing survivor.
     // There is no Ghost retrapping grace after teammate rescue.
-    // Shadows are harmless while their 1.5-second materialisation finishes.
-    const shadow=streetlightShadows.find(s=>s.spawnAge>=1.5&&
+    // Shadows can damage only after their separate 1.5-second grace period.
+    const shadow=streetlightShadows.find(s=>(s.damageAge||0)>=1.5&&
       s.targetSlot===player.slot&&dist(player,s)<.80&&clearLine(player,s));
     if(shadow){damage('streetlight-shadow');return;}
     const ghost=hollows.find(h=>h.variant==='ghost'&&dist(player,h)<.80);
@@ -2255,7 +2255,7 @@
         if(!spawn)continue;
         monster.streetTargetSlot=survivor.slot;
         streetlightShadows.push({x:spawn.x,y:spawn.y,targetSlot:survivor.slot,
-          life:7,spawnAge:0,moveAge:0,path:[],pathIndex:0,repath:0,wobble:0,stunned:0,facing:{x:away.x,y:away.y}});
+          life:7,spawnAge:0,damageAge:0,moveAge:0,path:[],pathIndex:0,repath:0,wobble:0,stunned:0,facing:{x:away.x,y:away.y}});
         monster.streetShadowCooldowns[slotKey]=1;
       }
       // An illuminated normal Hollow creates the same shadow object used
@@ -2283,7 +2283,7 @@
         const spawn=beside.find(point=>canStand(point.x,point.y,.21));
         if(!spawn)continue;
         streetlightShadows.push({x:spawn.x,y:spawn.y,targetSlot:null,
-          life:7,spawnAge:0,moveAge:0,path:[],pathIndex:0,repath:0,wobble:rand()*6,
+          life:7,spawnAge:0,damageAge:0,moveAge:0,path:[],pathIndex:0,repath:0,wobble:rand()*6,
           stunned:0,facing:{x:Math.cos(source.angle),y:Math.sin(source.angle)},
           angle:source.angle,speed:source.speed,home:{x:spawn.x,y:spawn.y},
           mode:'patrol',target:null,chaseUntil:0,searchPoints:0,source:'hollow'});
@@ -2310,7 +2310,8 @@
       shadow.life-=dt;
       if(shadow.life<=0)return false;
       shadow.wobble=(shadow.wobble||0)+dt*5;
-      shadow.spawnAge=Math.min(1.5,(shadow.spawnAge||0)+dt);
+      shadow.spawnAge=Math.min(2,(shadow.spawnAge||0)+dt);
+      shadow.damageAge=Math.min(1.5,(shadow.damageAge||0)+dt);
       shadow.moveAge=Math.min(2,(shadow.moveAge||0)+dt);
       shadow.stunned=Math.max(0,(shadow.stunned||0)-dt);
       if(shadow.stunned>0)return true;
@@ -3715,7 +3716,7 @@ undefined
       const facing=streetlightShadow.facing||{x:0,y:-1};
       ctx.save();
       ctx.translate(x,y);
-      const materialize=Math.max(0,Math.min(1,(streetlightShadow.spawnAge||0)/1.5));
+      const materialize=Math.max(0,Math.min(1,(streetlightShadow.spawnAge||0)/2));
       const appearEase=materialize*materialize*(3-2*materialize);
       const fadeOut=Math.max(0,Math.min(1,streetlightShadow.life/2));
       const dissolveProgress=streetlightShadow.dissolving
