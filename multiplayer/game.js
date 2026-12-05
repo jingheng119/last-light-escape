@@ -342,12 +342,12 @@
   }
   const SCOUT_STUN_RADIUS = 5.5;
   const MEDIC_HEAL_RADIUS = 5.5;
-  const SKILL_COOLDOWN = {scout:13,medic:26,invisibler:14,teleporter:16,illusioner:27,rewinder:13,anchor:10,symbiote:13};
+  const SKILL_COOLDOWN = {scout:13,medic:26,invisibler:14,teleporter:16,illusioner:20,rewinder:13,anchor:10,symbiote:13};
   const SKILL_MAX_CHARGES = {scout:1,medic:2,invisibler:1,teleporter:1,illusioner:2,rewinder:2,anchor:1,symbiote:1};
   const ROLE_DETAILS={
     scout:{label:'SCOUT',skill:'STUN SHOCKWAVE',ready:'PULSE READY'},
     medic:{label:'MEDIC',skill:'HEALING BURST',ready:'HEAL READY'},
-    invisibler:{label:'INVISIBLER',skill:'VANISH · 3 SECONDS',ready:'VANISH READY'},
+    invisibler:{label:'INVISIBLER',skill:'VANISH · 4 SECONDS',ready:'VANISH READY'},
     teleporter:{label:'TELEPORTER',skill:'PHASE GUARD · 16 SECONDS',ready:'GUARD READY'},
     illusioner:{label:'ILLUSIONER',skill:'PHANTOM DOUBLE · 5 SECONDS',ready:'PHANTOM READY'},
     rewinder:{label:'REWINDER',skill:'TARGET REWIND · 5.5 TILES',ready:'REWIND READY'},
@@ -357,7 +357,7 @@
   const ROLE_DESCRIPTIONS={
     scout: "Release a shockwave that stuns Hollows and Streetlight shadows within 5.5 tiles for 2.5 seconds.",
     medic: "Restore 1 heart to yourself. At full health, heal one randomly chosen injured teammate within 5.5 tiles. No charge is spent if nobody needs healing.",
-    invisibler: "Become invisible for 3 seconds, breaking Hollow pursuit and hiding your trail.",
+    invisibler: "Become invisible for 4 seconds, breaking Hollow pursuit and hiding your trail.",
     teleporter: "Activate Phase Guard for 16 seconds. If a Hollow strikes during this period, teleport to safety.",
     illusioner: "Summon an invincible roaming phantom that distracts Hollows and draws Streetlight shadows for 5 seconds. Two phantoms can roam at once without replacing each other.",
     rewinder: "Choose yourself, a teammate, a Hollow, or a Streetlight shadow within 5.5 tiles; return that target to its position 3 seconds ago. Players gain 2 seconds of protection.",
@@ -1491,7 +1491,7 @@
         'MEDIC — teammate healed for one heart!');
       beep(880,.25);
     }else if(classChoice==='invisibler'){
-      player.invisibleTime=3;
+      player.invisibleTime=4;
       consumeSkillCharge();
       // Break pursuit immediately: Hollows must not retain the caster's
       // prior position as a target while invisibility is active.
@@ -1503,7 +1503,7 @@
           if(h.variant==='dasher')h.dashTime=0;
         }
       }
-      notify('INVISIBLER — Hollows lost your trail for 3 seconds!');
+      notify('INVISIBLER — Hollows lost your trail for 4 seconds!');
       beep(1040,.24,'triangle',.024);
     }else if(classChoice==='teleporter'){
       player.phaseGuardTime=16;
