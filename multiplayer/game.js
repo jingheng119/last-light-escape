@@ -2328,9 +2328,49 @@
       if(shadow.stunned>0)return true;
       if(shadow.source==='hollow')recordShadowRewindPosition(shadow);
 
-      // Hollow-born shadows use normal Hollow awareness: they start without
-      // a target and only acquire a survivor in their forward field of view.
+      // Hollow-born shadows prioritise the nearest Illusioner phantom,
+      // using the same 8-tile attraction rule as normal Hollows.
       if(shadow.source==='hollow'){
+        const phantom=illusions.filter(illusion=>dist(shadow,illusion)<=8)
+          .sort((a,b)=>dist(shadow,a)-dist(shadow,b))[0]||null;
+        if(phantom){
+          shadow.mode='illusion';shadow.targetSlot=null;
+          shadow.target={x:phantom.x,y:phantom.y};
+          const targetTile=tileAt(phantom),prior=shadow.targetTile;
+          const changed=!prior||prior.x!==targetTile.x||prior.y!==targetTile.y;
+          if(changed)shadow.repath=0;
+          shadow.targetTile=targetTile;
+          if(dist(shadow,phantom)<1.5&&clearLine(shadow,phantom)){
+            const distance=dist(shadow,phantom);
+            if(distance>.13){
+              shadow.angle=Math.atan2(phantom.y-shadow.y,phantom.x-shadow.x);
+              const step=Math.min(shadow.speed*1.55*dt,distance-.13);
+              moveEntity(shadow,Math.cos(shadow.angle)*step,Math.sin(shadow.angle)*step,.13);
+            }
+            return true;
+          }
+          if(shadow.repath<=0){
+            shadow.path=pathTo(shadow,phantom);shadow.pathIndex=0;shadow.repath=.23;
+          }else shadow.repath=Math.max(0,shadow.repath-dt);
+          let waypoint=shadow.path?.[shadow.pathIndex];
+          if(waypoint&&dist(shadow,waypoint)<.07){shadow.pathIndex++;waypoint=shadow.path[shadow.pathIndex];}
+          if(waypoint){
+            const distance=dist(shadow,waypoint);
+            if(distance>.001){
+              shadow.angle=Math.atan2(waypoint.y-shadow.y,waypoint.x-shadow.x);
+              const step=Math.min(shadow.speed*1.55*dt,distance);
+              moveEntity(shadow,Math.cos(shadow.angle)*step,Math.sin(shadow.angle)*step,.13);
+            }
+          }
+          return true;
+        }
+        if(shadow.mode==='illusion'){
+          shadow.mode='patrol';shadow.target=null;shadow.targetSlot=null;
+          shadow.targetTile=null;shadow.path=[];shadow.pathIndex=0;
+          shadow.repath=0;shadow.searchPoints=0;
+        }
+        // Without a nearby illusion, retain the existing forward-vision
+        // survivor detection and pursuit behaviour.
         let target=allPlayers().find(p=>p.slot===shadow.targetSlot&&p.hp>0&&
           !p.disconnected&&!p.bondedOn&&!(p.invisibleTime>0)&&
           !(p.ghostTrapped>0)&&!(p.phaseEchoTime>0))||null;
