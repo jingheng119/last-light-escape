@@ -1194,6 +1194,8 @@
   }
   function setOverlay(title,text,button,hint='WASD / ARROWS TO MOVE · SPACE TO DASH') {
     refreshRoleSelection();
+    const roleSelection=document.getElementById('roleSelection');
+    if(roleSelection)roleSelection.hidden=title==='FLOOR CLEARED';
     ui.title.textContent=title;ui.text.textContent=text;ui.button.firstChild.textContent=button+' ';if(ui.hint)ui.hint.textContent=hint;
     ui.overlay.classList.remove('hidden');
   }
