@@ -1977,8 +1977,8 @@
     if(state!=='playing'||player.hp<=0||player.disconnected||player.bondedOn||player.ghostTrapped>0||player.phaseEchoTime>0)return;
     // A phasing Ghost can freeze even an invincible or dashing survivor.
     // There is no Ghost retrapping grace after teammate rescue.
-    // Shadows are harmless while their 2-second materialisation finishes.
-    const shadow=streetlightShadows.find(s=>s.spawnAge>=2&&
+    // Shadows are harmless while their 1.5-second materialisation finishes.
+    const shadow=streetlightShadows.find(s=>s.spawnAge>=1.5&&
       s.targetSlot===player.slot&&dist(player,s)<.80&&clearLine(player,s));
     if(shadow){damage('streetlight-shadow');return;}
     const ghost=hollows.find(h=>h.variant==='ghost'&&dist(player,h)<.80);
@@ -2310,7 +2310,7 @@
       shadow.life-=dt;
       if(shadow.life<=0)return false;
       shadow.wobble=(shadow.wobble||0)+dt*5;
-      shadow.spawnAge=Math.min(2,(shadow.spawnAge||0)+dt);
+      shadow.spawnAge=Math.min(1.5,(shadow.spawnAge||0)+dt);
       shadow.moveAge=Math.min(2,(shadow.moveAge||0)+dt);
       shadow.stunned=Math.max(0,(shadow.stunned||0)-dt);
       if(shadow.stunned>0)return true;
@@ -3715,7 +3715,7 @@ undefined
       const facing=streetlightShadow.facing||{x:0,y:-1};
       ctx.save();
       ctx.translate(x,y);
-      const materialize=Math.max(0,Math.min(1,(streetlightShadow.spawnAge||0)/2));
+      const materialize=Math.max(0,Math.min(1,(streetlightShadow.spawnAge||0)/1.5));
       const appearEase=materialize*materialize*(3-2*materialize);
       const fadeOut=Math.max(0,Math.min(1,streetlightShadow.life/2));
       const dissolveProgress=streetlightShadow.dissolving
