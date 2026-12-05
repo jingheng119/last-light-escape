@@ -1188,7 +1188,7 @@
   }
   function setOverlay(title,text,button,hint='WASD / ARROWS TO MOVE · SPACE TO DASH') {
     refreshRoleSelection();
-    ui.title.textContent=title;ui.text.textContent=text;ui.button.firstChild.textContent=button+' ';ui.hint.textContent=hint;
+    ui.title.textContent=title;ui.text.textContent=text;ui.button.firstChild.textContent=button+' ';if(ui.hint)ui.hint.textContent=hint;
     ui.overlay.classList.remove('hidden');
   }
   function hideOverlay(){ui.overlay.classList.add('hidden');}
