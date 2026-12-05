@@ -352,7 +352,7 @@
     illusioner:{label:'ILLUSIONER',skill:'PHANTOM DOUBLE',ready:'PHANTOM READY'},
     rewinder:{label:'REWINDER',skill:'TARGET REWIND',ready:'REWIND READY'},
     anchor:{label:'ANCHOR',skill:'TARGET ANCHOR RETURN',ready:'ANCHOR READY'},
-    symbiote:{label:'SYMBIOTE',skill:'ATTACH TO TEAMMATE SPEED BOOST',ready:'BOND READY'}
+    symbiote:{label:'SYMBIOTE',skill:'ATTACH TO TEAMMATE',ready:'BOND READY'}
   };
   const ROLE_DESCRIPTIONS={
     scout: "Release a shockwave that stuns Hollows and Streetlight shadows within 5.5 tiles for 2.5 seconds.",
