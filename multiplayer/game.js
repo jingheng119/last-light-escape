@@ -1850,7 +1850,7 @@
     releaseSymbiotesFor(player);
     player.hp--;
     // A Stage II Hunter freezes for five seconds whenever any survivor loses a heart.
-    if(cfg.stage===2){
+    if(CONFIGS[levelIndex].stage===2){
       const hunter=hollows.find(h=>h.variant==='hunter');
       if(hunter)hunter.hunterPauseTimer=5;
     }
