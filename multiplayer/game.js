@@ -361,7 +361,7 @@
     teleporter: "Activate Phase Guard for 16 seconds. If a Hollow strikes during this period, teleport to safety.",
     illusioner: "Summon an invincible roaming phantom that distracts Hollows and draws Streetlight shadows for 5 seconds. Two phantoms can roam at once without replacing each other.",
     rewinder: "Choose yourself, a teammate, a Hollow, or a Streetlight shadow within 5.5 tiles; return that target to its position 3 seconds ago. Players gain 2 seconds of protection.",
-    anchor: "Choose yourself or a living teammate within 5.5 tiles. Marking yourself leaves a fixed anchor at your location; marking a teammate attaches the anchor to them as they move. Press Skill again to teleport to the anchor, or automatically return there when hit by damage. The hit still removes one heart; returning grants 2 seconds of protection and consumes the mark. Hollows cannot be marked.",
+    anchor: "Choose yourself or a living teammate within 5.5 tiles. Marking yourself leaves a fixed anchor at your location; marking a teammate attaches the anchor to them as they move. Press Skill again to teleport to the anchor, or automatically return there when hit by damage without losing a heart. Returning grants 2 seconds of protection and consumes the mark. Hollows cannot be marked.",
     symbiote: "Bond with a teammate within 5.5 tiles to boost their walking speed by 30%. Press Skill again to emerge freely, or emerge automatically at the hit location when the teammate loses a heart (including their final heart). Gain 2 seconds of invincibility and start the 13-second cooldown only on emergence."
 };
   function skillDescription(role){
@@ -1835,17 +1835,6 @@
       updateUI();
       return;
     }
-    if(player.phaseEchoCharge>0){
-      dissolveChasingShadows(player);
-      player.phaseEchoCharge=0;player.phaseEchoTime=5;
-      player.dashTime=0;player.ghostTrapped=0;
-      // Phase Echo cleanses all active player debuffs on transformation.
-      player.prismSlowTimer=0;player.prismSlowStacks=0;
-      // Damage is negated: hearts remain unchanged for the whole transformation.
-      notify('PHASE ECHO — 5 SECONDS OF GHOST FORM!',3);
-      skillWaves.push({x:player.x,y:player.y,radius:1.6,age:0,duration:.65,color:'teleporter'});
-      beep(1180,.3,'triangle',.034);updateUI();return;
-    }
     // An active Anchor mark is an automatic escape on the next accepted hit.
     // Teammate-bound marks resolve to that teammate's current position.
     let anchorReturn=null;
@@ -1871,6 +1860,17 @@
       beep(1040,.23,'triangle',.03);
       updateUI();
       return;
+    }
+    if(player.phaseEchoCharge>0){
+      dissolveChasingShadows(player);
+      player.phaseEchoCharge=0;player.phaseEchoTime=5;
+      player.dashTime=0;player.ghostTrapped=0;
+      // Phase Echo cleanses all active player debuffs on transformation.
+      player.prismSlowTimer=0;player.prismSlowStacks=0;
+      // Damage is negated: hearts remain unchanged for the whole transformation.
+      notify('PHASE ECHO — 5 SECONDS OF GHOST FORM!',3);
+      skillWaves.push({x:player.x,y:player.y,radius:1.6,age:0,duration:.65,color:'teleporter'});
+      beep(1180,.3,'triangle',.034);updateUI();return;
     }
     // Release the attached Symbiote at the impact position before taking damage.
     releaseSymbiotesFor(player);
