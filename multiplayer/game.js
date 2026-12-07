@@ -2161,7 +2161,10 @@
       trace(mirrorTile,outgoing.x,outgoing.y,firstVisited,1);
     }
     monster.lightSegments=segments;
-    monster.lightRecalc=.35;
+    // A Lumen remains stationary throughout its sustained shine, so the
+    // reflected beam geometry stays valid until the next shine begins.
+    // Avoid rebuilding the same mirror paths every 0.35 seconds.
+    monster.lightRecalc=999;
     return segments;
   }
   function streetlightLineClear(from,to){
