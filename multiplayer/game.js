@@ -361,7 +361,7 @@
     teleporter: "Activate Phase Guard for 16 seconds. If a Hollow strikes during this period, teleport to safety.",
     illusioner: "Summon an invincible roaming phantom that distracts Hollows and draws Streetlight shadows for 5 seconds. Two phantoms can roam at once without replacing each other.",
     rewinder: "Choose yourself, a teammate, a Hollow, or a Streetlight shadow within 5.5 tiles; return that target to its position 3 seconds ago. Players gain 2 seconds of protection.",
-    anchor: "Choose yourself or a living teammate within 5.5 tiles. Marking yourself leaves a fixed anchor at your location; marking a teammate attaches the anchor to them as they move. Press Skill again to teleport to the anchor with 2 seconds of protection. Hollows cannot be marked.",
+    anchor: "Choose yourself or a living teammate within 5.5 tiles. Marking yourself leaves a fixed anchor at your location; marking a teammate attaches the anchor to them as they move. Press Skill again to teleport to the anchor, or automatically return there when hit by damage. The hit still removes one heart; returning grants 2 seconds of protection and consumes the mark. Hollows cannot be marked.",
     symbiote: "Bond with a teammate within 5.5 tiles to boost their walking speed by 30%. Press Skill again to emerge freely, or emerge automatically at the hit location when the teammate loses a heart (including their final heart). Gain 2 seconds of invincibility and start the 13-second cooldown only on emergence."
 };
   function skillDescription(role){
@@ -1846,8 +1846,19 @@
       skillWaves.push({x:player.x,y:player.y,radius:1.6,age:0,duration:.65,color:'teleporter'});
       beep(1180,.3,'triangle',.034);updateUI();return;
     }
-    // Losing even one heart sends the carrier to spawn. Release the attached
-    // Symbiote at the impact position before that happens, including final death.
+    // An active Anchor mark is an automatic escape on the next accepted hit.
+    // Teammate-bound marks resolve to that teammate's current position.
+    let anchorReturn=null;
+    if(classChoice==='anchor'&&player.anchor){
+      let destination=player.anchor;
+      if(Number.isInteger(destination.slot)){
+        const teammate=allPlayers().find(p=>p!==player&&p.slot===destination.slot&&p.hp>0&&!p.disconnected);
+        destination=teammate?{x:teammate.x,y:teammate.y}:null;
+      }
+      if(destination&&canStand(destination.x,destination.y,.18))
+        anchorReturn={x:destination.x,y:destination.y};
+    }
+    // Release the attached Symbiote at the impact position before any return.
     releaseSymbiotesFor(player);
     player.hp--;
     // A Stage II Hunter freezes for five seconds whenever any survivor loses a heart.
@@ -1863,11 +1874,19 @@
     player.ghostTrapped=0;
     player.prismSlowTimer=0;
     player.prismSlowStacks=0;
-    player.invincible=1.8;hitFlash=.45;beep(100,.3,'sawtooth',.048);notify('A Hollow touched you! Keep moving.',1.5);
+    player.invincible=anchorReturn?2:1.8;hitFlash=.45;beep(100,.3,'sawtooth',.048);
+    if(anchorReturn){
+      player.x=anchorReturn.x;player.y=anchorReturn.y;
+      player.anchor=null;
+      consumeSkillCharge();
+      skillWaves.push({x:player.x,y:player.y,radius:1.6,age:0,duration:.6,color:'teleporter'});
+      notify('ANCHOR — automatic return triggered! 2 seconds of protection.',2.5);
+      beep(1040,.23,'triangle',.03);
+    }else notify('A Hollow touched you! Keep moving.',1.5);
     // On the final hit, keep the soul at the exact place the player fell.
     // Surviving players are still teleported to start as in the original game.
     player.dashTime=0;
-    if(player.hp>0){
+    if(player.hp>0&&!anchorReturn){
       player.x=1.5;player.y=1.5;
       hollows.forEach(h=>{h.mode='patrol';h.chaseUntil=0;h.path=[];h.repath=0;h.target=null;h.searchPoints=0;});
       noiseEvents=[];
