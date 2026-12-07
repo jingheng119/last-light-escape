@@ -124,6 +124,7 @@ const bridge=`
     },
     restart(){if(state==='playing')buildLevel(levelIndex);},
     status(){return state;},
+    countdownRemaining(){return state==='countdown'?countdownRemaining:0;},
     skip(fullStage=false){
       if(state==='playing'||state==='paused'||state==='leveldone')developerSkip(fullStage);
     },
