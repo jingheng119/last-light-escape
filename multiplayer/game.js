@@ -1858,7 +1858,21 @@
       if(destination&&canStand(destination.x,destination.y,.18))
         anchorReturn={x:destination.x,y:destination.y};
     }
-    // Release the attached Symbiote at the impact position before any return.
+    // Anchor automatically prevents this hit by returning to its active mark.
+    // The hit does not remove a heart; the mark is consumed and protection is granted.
+    if(anchorReturn){
+      player.x=anchorReturn.x;player.y=anchorReturn.y;
+      player.anchor=null;
+      player.dashTime=0;
+      player.invincible=Math.max(player.invincible,2);
+      consumeSkillCharge();
+      skillWaves.push({x:player.x,y:player.y,radius:1.6,age:0,duration:.6,color:'teleporter'});
+      notify('ANCHOR — damage avoided! Automatically returned with 2 seconds of protection.',2.5);
+      beep(1040,.23,'triangle',.03);
+      updateUI();
+      return;
+    }
+    // Release the attached Symbiote at the impact position before taking damage.
     releaseSymbiotesFor(player);
     player.hp--;
     // A Stage II Hunter freezes for five seconds whenever any survivor loses a heart.
@@ -1874,19 +1888,12 @@
     player.ghostTrapped=0;
     player.prismSlowTimer=0;
     player.prismSlowStacks=0;
-    player.invincible=anchorReturn?2:1.8;hitFlash=.45;beep(100,.3,'sawtooth',.048);
-    if(anchorReturn){
-      player.x=anchorReturn.x;player.y=anchorReturn.y;
-      player.anchor=null;
-      consumeSkillCharge();
-      skillWaves.push({x:player.x,y:player.y,radius:1.6,age:0,duration:.6,color:'teleporter'});
-      notify('ANCHOR — automatic return triggered! 2 seconds of protection.',2.5);
-      beep(1040,.23,'triangle',.03);
-    }else notify('A Hollow touched you! Keep moving.',1.5);
+    player.invincible=1.8;hitFlash=.45;beep(100,.3,'sawtooth',.048);
+    notify('A Hollow touched you! Keep moving.',1.5);
     // On the final hit, keep the soul at the exact place the player fell.
     // Surviving players are still teleported to start as in the original game.
     player.dashTime=0;
-    if(player.hp>0&&!anchorReturn){
+    if(player.hp>0){
       player.x=1.5;player.y=1.5;
       hollows.forEach(h=>{h.mode='patrol';h.chaseUntil=0;h.path=[];h.repath=0;h.target=null;h.searchPoints=0;});
       noiseEvents=[];
