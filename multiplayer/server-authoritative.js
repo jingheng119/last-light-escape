@@ -197,17 +197,20 @@ function publishFloorProgress(room){
 function recordFloorTime(room){
   const status=room.engine.status();
   if(status!=='leveldone'&&status!=='victory')return;
-  const snapshot=room.engine.snapshot(false);
-  const floor=Number(snapshot.levelIndex)+1;
+  const progress=room.engine.floorTimeStatus();
+  const floor=Number(progress.levelIndex)+1;
   const cleared=status==='leveldone'||(status==='victory'&&floor===13);
-  if(!cleared)return;
-  const seconds=Number(snapshot.elapsed);
+  if(!cleared||room.floorTimes.has(floor))return;
+  const seconds=Number(progress.elapsed);
   if(!Number.isInteger(floor)||floor<1||floor>13||!Number.isFinite(seconds)||seconds<0)return;
   if(!room.floorTimes.has(floor))room.floorTimes.set(floor,seconds);
 }
 function persistCompletedMatch(room,incomplete=false){
   const status=room.engine.status();
   if(!incomplete&&status!=='victory'&&status!=='dead')return;
+  if(!incomplete&&room.matchAnnounced&&
+    (room.unranked||!matchStore.enabled||room.matchRecorded||room.matchRecording||
+      Date.now()<(room.matchRetryAt||0)))return;
   recordFloorTime(room);
   const result=buildMatchResult(room,{incomplete});
   if(!result)return;
