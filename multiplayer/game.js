@@ -29,14 +29,6 @@
   ];
   const $ = s => document.querySelector(s);
   const canvas = $('#game'), ctx = canvas.getContext('2d');
-  // Cache the subtle horizontal scanline overlay once instead of issuing
-  // one canvas draw call for every fourth screen row on every frame.
-  const scanlineCanvas=document.createElement('canvas');
-  scanlineCanvas.width=1;scanlineCanvas.height=4;
-  const scanlineCtx=scanlineCanvas.getContext('2d');
-  scanlineCtx.fillStyle='#0000000a';
-  scanlineCtx.fillRect(0,0,1,1);
-  const scanlinePattern=ctx.createPattern(scanlineCanvas,'repeat');
   const darknessCanvas = document.createElement('canvas');
   darknessCanvas.width = W; darknessCanvas.height = H;
   const darkCtx = darknessCanvas.getContext('2d');
@@ -4135,9 +4127,8 @@ undefined
       ctx.fillStyle=alertLevel===2?'#e44d6411':'#ffc17c07';
       ctx.fillRect(0,0,W,H);
     }
-    // One cached pattern draw preserves the original 1px-in-4 scanlines.
-    ctx.fillStyle=scanlinePattern;
-    ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#0000000a';
+    for(let y=0;y<H;y+=4)ctx.fillRect(0,y,W,1);
   }
   // Simulation must not depend on requestAnimationFrame: browsers throttle
   // inactive tabs, which previously froze the host whenever the guest tab
