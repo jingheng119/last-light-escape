@@ -127,16 +127,16 @@ function postSystemChat(room,text){
     send(ws,{type:'chat-message',message});
 }
 function syncCountdownChat(room){
-  const snapshot=room.engine.snapshot(false);
-  if(snapshot.state==='countdown'){
-    const number=Math.max(1,Math.min(5,Math.ceil(snapshot.countdownRemaining||0)));
+  const status=room.engine.status();
+  if(status==='countdown'){
+    const number=Math.max(1,Math.min(5,Math.ceil(room.engine.countdownRemaining()||0)));
     if(room.chatCountdown!==number){
       const first=room.chatCountdown===null?5:room.chatCountdown-1;
       for(let n=first;n>=number;n--)postSystemChat(room,'GAME STARTS IN '+n+'…');
       room.chatCountdown=number;
     }
   }else if(room.chatCountdown!==null){
-    if(snapshot.state==='playing')postSystemChat(room,'GAME START!');
+    if(status==='playing')postSystemChat(room,'GAME START!');
     room.chatCountdown=null;
   }
 }
@@ -182,7 +182,7 @@ function notifyRoom(room){
   broadcastLobby();
 }
 function publishFloorProgress(room){
-  if(!room.started)return;
+  if(!room.started||room.engine.status()!=='leveldone')return;
   const progress=buildFloorProgress(room);
   if(!progress||progress.floorsCleared<=room.progressLastFloor)return;
   room.progressLastFloor=progress.floorsCleared;
@@ -195,16 +195,19 @@ function publishFloorProgress(room){
   persistActiveMatch(room,true);
 }
 function recordFloorTime(room){
+  const status=room.engine.status();
+  if(status!=='leveldone'&&status!=='victory')return;
   const snapshot=room.engine.snapshot(false);
   const floor=Number(snapshot.levelIndex)+1;
-  const cleared=snapshot.state==='leveldone'||
-    (snapshot.state==='victory'&&floor===13);
+  const cleared=status==='leveldone'||(status==='victory'&&floor===13);
   if(!cleared)return;
   const seconds=Number(snapshot.elapsed);
   if(!Number.isInteger(floor)||floor<1||floor>13||!Number.isFinite(seconds)||seconds<0)return;
   if(!room.floorTimes.has(floor))room.floorTimes.set(floor,seconds);
 }
 function persistCompletedMatch(room,incomplete=false){
+  const status=room.engine.status();
+  if(!incomplete&&status!=='victory'&&status!=='dead')return;
   recordFloorTime(room);
   const result=buildMatchResult(room,{incomplete});
   if(!result)return;
@@ -259,12 +262,13 @@ function createRoom(name){
   const room={code:makeCode(),name:safeRoomName(name),engine:createRoomEngine(),
     clients:new Map(),members:new Map(),spectators:new Set(),started:false,hostId:1,ticks:0,
     chatHistory:[],chatSerial:0,chatCountdown:null,matchParticipants:null,
-    matchId:randomUUID(),matchRecorded:false,matchRecording:false,matchRetryAt:0,matchAnnounced:false,progressLastFloor:0,
+    matchId:randomUUID(),matchRecorded:false,matchRecording:false,matchRetryAt:0,matchAnnounced:false,progressLastFloor:0,slowTickLogAt:0,
     floorTimes:new Map(),unranked:false};
   rooms.set(room.code,room);
   let last=performance.now();
   room.timer=setInterval(()=>{
-    const now=performance.now(),dt=Math.min(.05,(now-last)/1000);
+    const tickStarted=performance.now();
+    const now=tickStarted,dt=Math.min(.05,(now-last)/1000);
     last=now;
     try{
       if(!room.clients.size)return;
@@ -275,6 +279,12 @@ function createRoom(name){
       persistActiveMatch(room);
       persistCompletedMatch(room);
       if(++room.ticks%2===0)publish(room,room.ticks%150===0);
+      const tickDuration=performance.now()-tickStarted;
+      if(tickDuration>25&&Date.now()-room.slowTickLogAt>10000){
+        room.slowTickLogAt=Date.now();
+        console.warn('Slow room tick',room.code,Math.round(tickDuration)+'ms',
+          'status='+room.engine.status(),'players='+room.clients.size);
+      }
     }catch(error){
       console.error('Room simulation failed',room.code,error);
       for(const ws of [...room.clients.values(),...room.spectators]){
