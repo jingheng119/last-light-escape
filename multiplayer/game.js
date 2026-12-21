@@ -188,8 +188,11 @@
   function captureVisualSnapshot(snapshot){
     const players=Array.isArray(snapshot.players)
       ?snapshot.players:[snapshot.player,snapshot.guestPlayer];
+    const at=performance.now();
+    if(visualSnapshots.length&&at-visualSnapshots[visualSnapshots.length-1].at>250)
+      visualSnapshots=[];
     visualSnapshots.push({
-      at:performance.now(),
+      at,
       players:players.map(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?{x:p.x,y:p.y}:null),
       hollows:Array.isArray(snapshot.hollows)?snapshot.hollows.map(p=>({x:p.x,y:p.y})):[],
       shadows:Array.isArray(snapshot.streetlightShadows)?snapshot.streetlightShadows.map(p=>({x:p.x,y:p.y})):[],
@@ -198,7 +201,8 @@
     if(visualSnapshots.length>VISUAL_SNAPSHOT_LIMIT)visualSnapshots.shift();
   }
   function interpolateVisualArray(a,b,t){
-    const length=Math.max(a?.length||0,b?.length||0);
+    if(!a||!b||a.length!==b.length)return b||a||[];
+    const length=a.length;
     return Array.from({length},(_,i)=>{
       const from=a?.[i],to=b?.[i];
       if(from&&to)return {x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t};
@@ -5301,6 +5305,7 @@ undefined
       reconnectAttempts=0;
       snapshotWindowStart=0;snapshotWindowCount=0;snapshotRate=null;
       lastSnapshotArrival=0;maxSnapshotGap=0;reportedSnapshotGap=0;
+      visualSnapshots=[];smoothedLocalPosition=null;
       showNetworkStatus();
       sendRoom({type:'list'});sendRoom({type:'ping',at:performance.now()});
       syncProfile();
@@ -5322,6 +5327,7 @@ undefined
       status.textContent='Connection interrupted. Reconnecting automatically…';
       remotePingMs=null;snapshotRate=null;lastSnapshotArrival=0;
       snapshotWindowStart=0;snapshotWindowCount=0;reportedSnapshotGap=0;
+      visualSnapshots=[];smoothedLocalPosition=null;
       showNetworkStatus();
       $('#gameRoomCount').textContent='RECONNECTING…';
       const delay=Math.min(8000,600*Math.pow(2,Math.min(4,reconnectAttempts++)));
