@@ -299,7 +299,7 @@
     const t=span>0?clamp((targetTime-before.at)/span,0,1):1;
     return {
       players:interpolatePlayerPositions(
-        visualSnapshots[i-2]||null,before.players,after.players,t),
+        visualSnapshots[i-2]||null,before,after,t),
       hollows:interpolateVisualArray(before.hollows,after.hollows,t),
       shadows:interpolateVisualArray(before.shadows,after.shadows,t),
       prismShots:interpolateVisualArray(before.prismShots,after.prismShots,t)
