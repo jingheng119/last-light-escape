@@ -181,17 +181,16 @@
   // Visual-only smoothing: authoritative coordinates remain untouched outside
   // the synchronous render pass, so collisions, abilities and objectives keep
   // using the exact server positions.
-  // Remote allies are rendered from a short timestamped history. Server
-  // snapshots arrive at roughly 15 Hz; adaptive buffering absorbs delivery
-  // jitter while a small, capped extrapolation prevents a visible hold when a
-  // packet arrives slightly later than the render timeline.
-  const VISUAL_INTERPOLATION_BASE_DELAY=90;
-  const VISUAL_INTERPOLATION_MIN_DELAY=90;
-  const VISUAL_INTERPOLATION_MAX_DELAY=145;
+  // Remote allies are rendered from a short timestamped history. The room
+  // server publishes at roughly 30 Hz; a compact adaptive buffer absorbs
+  // delivery jitter while capped extrapolation covers brief packet gaps.
+  const VISUAL_INTERPOLATION_BASE_DELAY=55;
+  const VISUAL_INTERPOLATION_MIN_DELAY=50;
+  const VISUAL_INTERPOLATION_MAX_DELAY=110;
   const VISUAL_SNAPSHOT_LIMIT=8;
   const VISUAL_MAX_EXTRAPOLATION_MS=50;
   let visualSnapshots=[];
-  let visualSnapshotInterval=1000/15;
+  let visualSnapshotInterval=1000/30;
   let visualSnapshotJitter=0;
   let visualLastSnapshotAt=0;
   let smoothedLocalPosition=null;
