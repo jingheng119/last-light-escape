@@ -201,7 +201,8 @@
     if(visualSnapshots.length>VISUAL_SNAPSHOT_LIMIT)visualSnapshots.shift();
   }
   function interpolateVisualArray(a,b,t){
-    if(!a||!b||a.length!==b.length)return b||a||[];
+    if(!a||!b)return b||a||[];
+    if(a.length!==b.length)return t<.5?a:b;
     const length=a.length;
     return Array.from({length},(_,i)=>{
       const from=a?.[i],to=b?.[i];
