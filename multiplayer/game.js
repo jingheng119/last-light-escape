@@ -4317,9 +4317,9 @@ undefined
   function tick(timestamp){
     const dt=Math.min(.045,Math.max(0,(timestamp-lastFrame)/1000||0));
     lastFrame=timestamp;frameIndex++;
-    // Rendering follows the authoritative server positions. Client prediction
-    // is intentionally disabled to avoid walking/dashing through the server's
-    // true walls or away from the real Hollow collision hitbox.
+    // Predict only this browser's movement between server snapshots.
+    // The server still validates the real position, collisions and all actions.
+    if(roomRole!=='none'&&state==='playing')predictGuestMovement(dt);
     if(roomRole!=='none'){
       const now=performance.now();
       if(clientToastUntil&&now>=clientToastUntil){
