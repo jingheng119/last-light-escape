@@ -237,7 +237,7 @@
     });
   }
   function extrapolateVisualPlayers(previous,latest,elapsedMs){
-    if(!previous||!latest||previous.length!==latest.length||elapsedMs<=0)
+    if(!previous||!latest||previous.players.length!==latest.players.length||elapsedMs<=0)
       return latest||previous||[];
     const interval=Math.max(1,latest.at-previous.at);
     const factor=elapsedMs/interval;
