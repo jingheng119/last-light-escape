@@ -181,16 +181,42 @@
   // Visual-only smoothing: authoritative coordinates remain untouched outside
   // the synchronous render pass, so collisions, abilities and objectives keep
   // using the exact server positions.
-  const VISUAL_INTERPOLATION_DELAY=90;
+  // Remote allies are rendered from a short timestamped history. Server
+  // snapshots arrive at roughly 15 Hz; adaptive buffering absorbs delivery
+  // jitter while a small, capped extrapolation prevents a visible hold when a
+  // packet arrives slightly later than the render timeline.
+  const VISUAL_INTERPOLATION_BASE_DELAY=90;
+  const VISUAL_INTERPOLATION_MIN_DELAY=90;
+  const VISUAL_INTERPOLATION_MAX_DELAY=145;
   const VISUAL_SNAPSHOT_LIMIT=8;
+  const VISUAL_MAX_EXTRAPOLATION_MS=50;
   let visualSnapshots=[];
+  let visualSnapshotInterval=1000/15;
+  let visualSnapshotJitter=0;
+  let visualLastSnapshotAt=0;
   let smoothedLocalPosition=null;
+  function visualInterpolationDelay(){
+    const adaptive=visualSnapshotInterval*1.25+visualSnapshotJitter*2;
+    return clamp(Math.max(VISUAL_INTERPOLATION_BASE_DELAY,adaptive),
+      VISUAL_INTERPOLATION_MIN_DELAY,VISUAL_INTERPOLATION_MAX_DELAY);
+  }
   function captureVisualSnapshot(snapshot){
     const players=Array.isArray(snapshot.players)
       ?snapshot.players:[snapshot.player,snapshot.guestPlayer];
     const at=performance.now();
-    if(visualSnapshots.length&&at-visualSnapshots[visualSnapshots.length-1].at>250)
-      visualSnapshots=[];
+    if(visualLastSnapshotAt){
+      const interval=at-visualLastSnapshotAt;
+      if(interval>250){
+        visualSnapshots=[];
+        visualSnapshotInterval=1000/15;
+        visualSnapshotJitter=0;
+      }else if(interval>0){
+        const deviation=Math.abs(interval-visualSnapshotInterval);
+        visualSnapshotInterval+=(interval-visualSnapshotInterval)*.12;
+        visualSnapshotJitter+=(deviation-visualSnapshotJitter)*.12;
+      }
+    }
+    visualLastSnapshotAt=at;
     visualSnapshots.push({
       at,
       players:players.map(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?{x:p.x,y:p.y}:null),
@@ -210,9 +236,37 @@
       return to||from||null;
     });
   }
+  function extrapolateVisualPlayers(previous,latest,elapsedMs){
+    if(!previous||!latest||previous.length!==latest.length||elapsedMs<=0)
+      return latest||previous||[];
+    const interval=Math.max(1,latest.at-previous.at);
+    const factor=elapsedMs/interval;
+    return latest.players.map((to,i)=>{
+      const from=previous.players[i];
+      if(!from||!to)return to||from||null;
+      return {
+        x:to.x+(to.x-from.x)*factor,
+        y:to.y+(to.y-from.y)*factor
+      };
+    });
+  }
   function sampleVisualSnapshot(targetTime){
     if(!visualSnapshots.length)return null;
-    let before=visualSnapshots[0],after=visualSnapshots[visualSnapshots.length-1];
+    const latest=visualSnapshots[visualSnapshots.length-1];
+    if(targetTime>=latest.at){
+      const previous=visualSnapshots.length>1?visualSnapshots[visualSnapshots.length-2]:null;
+      const elapsed=Math.min(VISUAL_MAX_EXTRAPOLATION_MS,targetTime-latest.at);
+      return {
+        players:extrapolateVisualPlayers(previous,latest,elapsed),
+        hollows:latest.hollows,
+        shadows:latest.shadows,
+        prismShots:latest.prismShots
+      };
+    }
+    let before=visualSnapshots[0],after=latest;
+    if(targetTime<=before.at){
+      return {players:before.players,hollows:before.hollows,shadows:before.shadows,prismShots:before.prismShots};
+    }
     for(let i=1;i<visualSnapshots.length;i++){
       if(visualSnapshots[i].at>=targetTime){
         before=visualSnapshots[i-1];after=visualSnapshots[i];break;
@@ -229,7 +283,7 @@
   }
   function renderWithVisualSmoothing(dt,render){
     if(roomRole==='none'||!visualSnapshots.length){render();return;}
-    const sample=sampleVisualSnapshot(performance.now()-VISUAL_INTERPOLATION_DELAY);
+    const sample=sampleVisualSnapshot(performance.now()-visualInterpolationDelay());
     const restore=[];
     const setVisualPosition=(entity,position)=>{
       if(!entity||!position||!Number.isFinite(position.x)||!Number.isFinite(position.y))return;
