@@ -902,19 +902,53 @@
     gameShell.style.setProperty('--stage-accent',cfg.theme?.glow||'#7ae3c5');
     updateUI();
   }
+  // Reuse path-search memory across calls. Many active Stage 4 shadows can
+  // request paths in the same simulation window; allocating and clearing a
+  // full maze-sized array and queue for every request creates avoidable GC work.
+  let pathSearchVisited=null,pathSearchPrevious=null,pathSearchQueue=null;
+  let pathSearchSize=0,pathSearchStamp=0;
   function pathTo(from,to) {
     const start=tileAt(from), end=tileAt(to);
     if(!floorAt(end.x,end.y) || !floorAt(start.x,start.y))return [];
-    const previous = new Int32Array(COLS*ROWS).fill(-1), startKey=keyOf(start.x,start.y), endKey=keyOf(end.x,end.y);
-    const queue=[startKey];previous[startKey]=startKey;
-    for(let head=0;head<queue.length;head++){
-      const k=queue[head];if(k===endKey)break;
-      const x=k%COLS,y=Math.floor(k/COLS);
-      for(const n of neighbors(x,y)) {const nk=keyOf(n.x,n.y);if(previous[nk]!==-1)continue;previous[nk]=k;queue.push(nk);}
+    const size=COLS*ROWS;
+    if(pathSearchSize!==size||!pathSearchVisited){
+      pathSearchSize=size;
+      pathSearchVisited=new Uint32Array(size);
+      pathSearchPrevious=new Int32Array(size);
+      pathSearchQueue=new Int32Array(size);
+      pathSearchStamp=0;
     }
-    if(previous[endKey]===-1)return [];
+    pathSearchStamp=(pathSearchStamp+1)>>>0;
+    if(pathSearchStamp===0){
+      pathSearchVisited.fill(0);
+      pathSearchStamp=1;
+    }
+    const stamp=pathSearchStamp;
+    const startKey=keyOf(start.x,start.y),endKey=keyOf(end.x,end.y);
+    let head=0,tail=0;
+    pathSearchQueue[tail++]=startKey;
+    pathSearchVisited[startKey]=stamp;
+    pathSearchPrevious[startKey]=startKey;
+    while(head<tail){
+      const k=pathSearchQueue[head++];
+      if(k===endKey)break;
+      const x=k%COLS,y=Math.floor(k/COLS);
+      for(const [dx,dy] of dirs){
+        const nx=x+dx,ny=y+dy;
+        if(!floorAt(nx,ny))continue;
+        const nextKey=keyOf(nx,ny);
+        if(pathSearchVisited[nextKey]===stamp)continue;
+        pathSearchVisited[nextKey]=stamp;
+        pathSearchPrevious[nextKey]=k;
+        pathSearchQueue[tail++]=nextKey;
+      }
+    }
+    if(pathSearchVisited[endKey]!==stamp)return [];
     const result=[];let current=endKey;
-    while(current!==startKey) {result.push(TILE_CENTER(current%COLS,Math.floor(current/COLS)));current=previous[current];}
+    while(current!==startKey){
+      result.push(TILE_CENTER(current%COLS,Math.floor(current/COLS)));
+      current=pathSearchPrevious[current];
+    }
     return result.reverse();
   }
   function canStand(x,y,r=.26) {
