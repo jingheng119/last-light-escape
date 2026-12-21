@@ -51,7 +51,7 @@
   let state = 'menu', levelIndex = 0, grid, cells, player, cores, relay, exit, hollows, decoys, mirrors=[], particles = [];
   let roomTiles = new Set(), noiseEvents = [], illusions = [], survivor = null, technician = null, echoAlly = null, streetlightShadows = [], prismShots = [], prismFields = [];
   // Stable identity lets visual interpolation track the same shadow across snapshots.
-  let nextStreetlightShadowId=1;
+  let nextStreetlightShadowId=1,nextPrismShotId=1;
   // Slots 3–5 are simulated on the server, with the same original rules.
   // Browser snapshots use remotePlayers to render every teammate.
   let extraPlayers=[null,null,null],remotePlayers=[],roomPlayerId=0;
@@ -224,7 +224,7 @@
       allies:[snapshot.survivor,snapshot.technician,snapshot.echoAlly].map(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?{x:p.x,y:p.y}:null),
       hollows:Array.isArray(snapshot.hollows)?snapshot.hollows.map(p=>({x:p.x,y:p.y})):[],
       shadows:Array.isArray(snapshot.streetlightShadows)?snapshot.streetlightShadows.map(p=>({id:p.id,x:p.x,y:p.y})):[],
-      prismShots:Array.isArray(snapshot.prismShots)?snapshot.prismShots.map(p=>({x:p.x,y:p.y})):[],
+      prismShots:Array.isArray(snapshot.prismShots)?snapshot.prismShots.map(p=>({id:p.id,x:p.x,y:p.y})):[],
     });
     if(visualSnapshots.length>VISUAL_SNAPSHOT_LIMIT)visualSnapshots.shift();
   }
@@ -237,6 +237,17 @@
       const previous=previousById.get(shadow?.id);
       if(!previous||!Number.isFinite(previous.x)||!Number.isFinite(previous.y))return shadow;
       return {id:shadow.id,x:previous.x+(shadow.x-previous.x)*t,y:previous.y+(shadow.y-previous.y)*t};
+    });
+  }
+  function interpolatePrismShotsById(before,after,t){
+    if(!Array.isArray(after))return [];
+    if(!Array.isArray(before)||!before.length)return after;
+    const previousById=new Map();
+    for(const shot of before)if(Number.isInteger(shot?.id))previousById.set(shot.id,shot);
+    return after.map(shot=>{
+      const previous=previousById.get(shot?.id);
+      if(!previous||!Number.isFinite(previous.x)||!Number.isFinite(previous.y))return shot;
+      return {id:shot.id,x:previous.x+(shot.x-previous.x)*t,y:previous.y+(shot.y-previous.y)*t};
     });
   }
   function interpolateVisualArray(a,b,t){
@@ -319,7 +330,7 @@
       allies:interpolateVisualArray(before.allies,after.allies,t),
       hollows:interpolateVisualArray(before.hollows,after.hollows,t),
       shadows:interpolateStreetlightShadowsById(before.shadows,after.shadows,t),
-      prismShots:interpolateVisualArray(before.prismShots,after.prismShots,t)
+      prismShots:interpolatePrismShotsById(before.prismShots,after.prismShots,t)
     };
   }
   function renderWithVisualSmoothing(dt,render){
@@ -348,7 +359,8 @@
     hollows.forEach((h,i)=>setVisualPosition(h,sample.hollows?.[i]));
     const shadowPositions=new Map((sample.shadows||[]).filter(shadow=>Number.isInteger(shadow?.id)).map(shadow=>[shadow.id,shadow]));
     streetlightShadows.forEach(shadow=>setVisualPosition(shadow,shadowPositions.get(shadow.id)));
-    prismShots.forEach((shot,i)=>setVisualPosition(shot,sample.prismShots?.[i]));
+    const prismShotPositions=new Map((sample.prismShots||[]).filter(shot=>Number.isInteger(shot?.id)).map(shot=>[shot.id,shot]));
+    prismShots.forEach(shot=>setVisualPosition(shot,prismShotPositions.get(shot.id)));
     try{render();}
     finally{
       for(let i=restore.length-1;i>=0;i--){
@@ -2851,7 +2863,7 @@
     const shotAngle=Math.atan2(ty-h.y,tx-h.x);
     const shotDistance=Math.hypot(tx-h.x,ty-h.y);
     const projectileSpeed=14;
-    prismShots.push({x:h.x+Math.cos(shotAngle)*.25,y:h.y+Math.sin(shotAngle)*.25,
+    prismShots.push({id:nextPrismShotId++,x:h.x+Math.cos(shotAngle)*.25,y:h.y+Math.sin(shotAngle)*.25,
       tx,ty,speed:projectileSpeed,life:Math.max(1.2,shotDistance/projectileSpeed+.35),angle:shotAngle});
     h.prismFlashTimer=.48;
     h.prismBurstRemaining--;
