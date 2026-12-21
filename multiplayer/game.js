@@ -50,6 +50,8 @@
   }
   let state = 'menu', levelIndex = 0, grid, cells, player, cores, relay, exit, hollows, decoys, mirrors=[], particles = [];
   let roomTiles = new Set(), noiseEvents = [], illusions = [], survivor = null, technician = null, echoAlly = null, streetlightShadows = [], prismShots = [], prismFields = [];
+  // Stable identity lets visual interpolation track the same shadow across snapshots.
+  let nextStreetlightShadowId=1;
   // Slots 3–5 are simulated on the server, with the same original rules.
   // Browser snapshots use remotePlayers to render every teammate.
   let extraPlayers=[null,null,null],remotePlayers=[],roomPlayerId=0;
@@ -221,10 +223,21 @@
       players:players.map(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?{x:p.x,y:p.y}:null),
       allies:[snapshot.survivor,snapshot.technician,snapshot.echoAlly].map(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?{x:p.x,y:p.y}:null),
       hollows:Array.isArray(snapshot.hollows)?snapshot.hollows.map(p=>({x:p.x,y:p.y})):[],
-      shadows:Array.isArray(snapshot.streetlightShadows)?snapshot.streetlightShadows.map(p=>({x:p.x,y:p.y})):[],
+      shadows:Array.isArray(snapshot.streetlightShadows)?snapshot.streetlightShadows.map(p=>({id:p.id,x:p.x,y:p.y})):[],
       prismShots:Array.isArray(snapshot.prismShots)?snapshot.prismShots.map(p=>({x:p.x,y:p.y})):[],
     });
     if(visualSnapshots.length>VISUAL_SNAPSHOT_LIMIT)visualSnapshots.shift();
+  }
+  function interpolateStreetlightShadowsById(before,after,t){
+    if(!Array.isArray(after))return [];
+    if(!Array.isArray(before)||!before.length)return after;
+    const previousById=new Map();
+    for(const shadow of before)if(Number.isInteger(shadow?.id))previousById.set(shadow.id,shadow);
+    return after.map(shadow=>{
+      const previous=previousById.get(shadow?.id);
+      if(!previous||!Number.isFinite(previous.x)||!Number.isFinite(previous.y))return shadow;
+      return {id:shadow.id,x:previous.x+(shadow.x-previous.x)*t,y:previous.y+(shadow.y-previous.y)*t};
+    });
   }
   function interpolateVisualArray(a,b,t){
     if(!a||!b)return b||a||[];
@@ -305,7 +318,7 @@
       players:interpolatePlayerPositions(previous,before,after,t),
       allies:interpolateVisualArray(before.allies,after.allies,t),
       hollows:interpolateVisualArray(before.hollows,after.hollows,t),
-      shadows:interpolateVisualArray(before.shadows,after.shadows,t),
+      shadows:interpolateStreetlightShadowsById(before.shadows,after.shadows,t),
       prismShots:interpolateVisualArray(before.prismShots,after.prismShots,t)
     };
   }
@@ -333,7 +346,8 @@
       setVisualPosition(teammate,sample.players?.[teammate.slot-1]);
     [survivor,technician,echoAlly].forEach((ally,i)=>setVisualPosition(ally,sample.allies?.[i]));
     hollows.forEach((h,i)=>setVisualPosition(h,sample.hollows?.[i]));
-    streetlightShadows.forEach((shadow,i)=>setVisualPosition(shadow,sample.shadows?.[i]));
+    const shadowPositions=new Map((sample.shadows||[]).filter(shadow=>Number.isInteger(shadow?.id)).map(shadow=>[shadow.id,shadow]));
+    streetlightShadows.forEach(shadow=>setVisualPosition(shadow,shadowPositions.get(shadow.id)));
     prismShots.forEach((shot,i)=>setVisualPosition(shot,sample.prismShots?.[i]));
     try{render();}
     finally{
@@ -2494,7 +2508,7 @@
         const spawn=beside.find(point=>canStand(point.x,point.y,.21));
         if(!spawn)continue;
         monster.streetTargetSlot=survivor.slot;
-        streetlightShadows.push({x:spawn.x,y:spawn.y,targetSlot:survivor.slot,
+        streetlightShadows.push({id:nextStreetlightShadowId++,source:'player',x:spawn.x,y:spawn.y,targetSlot:survivor.slot,
           life:7,spawnAge:0,damageAge:0,moveAge:0,path:[],pathIndex:0,repath:0,wobble:0,stunned:0,facing:{x:away.x,y:away.y}});
         monster.streetShadowCooldowns[slotKey]=1;
       }
@@ -2522,7 +2536,7 @@
         ];
         const spawn=beside.find(point=>canStand(point.x,point.y,.21));
         if(!spawn)continue;
-        streetlightShadows.push({x:spawn.x,y:spawn.y,targetSlot:null,
+        streetlightShadows.push({id:nextStreetlightShadowId++,x:spawn.x,y:spawn.y,targetSlot:null,
           life:7,spawnAge:0,damageAge:0,moveAge:0,path:[],pathIndex:0,repath:0,wobble:rand()*6,
           stunned:0,facing:{x:Math.cos(source.angle),y:Math.sin(source.angle)},
           angle:source.angle,speed:source.speed,home:{x:spawn.x,y:spawn.y},
