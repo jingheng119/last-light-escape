@@ -437,7 +437,8 @@
       if(hitWall)player.dashTime=0;
     }else if(vx||vy){
       const touchSteering=Math.hypot(joystickMove.x,joystickMove.y)>.08;
-      const speed=3.5*(allPlayers().some(p=>p.hp>0&&!p.disconnected&&p.bondedOn===player.slot)?BOND_WALK_MULTIPLIER:1)*dt;
+      const prismSlow=Math.min(5,player.prismSlowStacks||0)*.2;
+      const speed=3.5*(1-prismSlow)*(allPlayers().some(p=>p.hp>0&&!p.disconnected&&p.bondedOn===player.slot)?BOND_WALK_MULTIPLIER:1)*dt;
       if(player.phaseEchoTime>0)movePhaseEcho(player,vx*speed,vy*speed);
       else moveEntity(player,vx*speed,vy*speed,touchSteering?.18:.21,.30);
     }
