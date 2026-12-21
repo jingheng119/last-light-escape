@@ -2505,7 +2505,18 @@
       }
     }
   }
+  function nearestStreetlightShadowIllusion(shadow){
+    let nearest=null,nearestDistance=8.000001;
+    for(const illusion of illusions){
+      const distance=dist(shadow,illusion);
+      if(distance<nearestDistance){nearest=illusion;nearestDistance=distance;}
+    }
+    return nearest;
+  }
   function updateStreetlightShadow(dt){
+    // Reuse the same participant list for every shadow in this simulation tick.
+    // Avoid allocating and sorting fresh target arrays once per shadow.
+    const activePlayers=allPlayers();
     streetlightShadows=streetlightShadows.filter(shadow=>{
       // A killed target triggers a short dissolve, including after the match ends.
       if(shadow.dissolving){
@@ -2526,8 +2537,7 @@
       // Hollow-born shadows prioritise the nearest Illusioner phantom,
       // using the same 8-tile attraction rule as normal Hollows.
       if(shadow.source==='hollow'){
-        const phantom=illusions.filter(illusion=>dist(shadow,illusion)<=8)
-          .sort((a,b)=>dist(shadow,a)-dist(shadow,b))[0]||null;
+        const phantom=nearestStreetlightShadowIllusion(shadow);
         if(phantom){
           shadow.mode='illusion';shadow.targetSlot=null;
           shadow.target={x:phantom.x,y:phantom.y};
@@ -2566,7 +2576,7 @@
         }
         // Without a nearby illusion, retain the existing forward-vision
         // survivor detection and pursuit behaviour.
-        let target=allPlayers().find(p=>p.slot===shadow.targetSlot&&p.hp>0&&
+        let target=activePlayers.find(p=>p.slot===shadow.targetSlot&&p.hp>0&&
           !p.disconnected&&!p.bondedOn&&!(p.invisibleTime>0)&&
           !(p.ghostTrapped>0)&&!(p.phaseEchoTime>0))||null;
         if(!target){
@@ -2576,16 +2586,19 @@
             shadow.path=[];shadow.pathIndex=0;shadow.repath=0;
           }
         }
-        const visibleTargets=allPlayers().filter(p=>p&&p.hp>0&&!p.disconnected&&
-          !p.bondedOn&&!(p.invisibleTime>0)&&!(p.ghostTrapped>0)&&
-          !(p.phaseEchoTime>0)).map(p=>{
-            const distance=dist(shadow,p);
-            const dx=p.x-shadow.x,dy=p.y-shadow.y;
-            const dot=distance>0?(dx*Math.cos(shadow.angle)+dy*Math.sin(shadow.angle))/distance:0;
-            return {player:p,distance,dot};
-          }).filter(item=>item.distance<6.6&&item.dot>.12&&clearLine(shadow,item.player))
-          .sort((a,b)=>a.distance-b.distance);
-        const seen=visibleTargets[0]?.player||null;
+        let seen=null,nearestVisibleDistance=6.6;
+        const facingX=Math.cos(shadow.angle),facingY=Math.sin(shadow.angle);
+        for(const candidate of activePlayers){
+          if(!candidate||candidate.hp<=0||candidate.disconnected||candidate.bondedOn||
+             candidate.invisibleTime>0||candidate.ghostTrapped>0||candidate.phaseEchoTime>0)continue;
+          const distance=dist(shadow,candidate);
+          if(distance>=nearestVisibleDistance)continue;
+          const dx=candidate.x-shadow.x,dy=candidate.y-shadow.y;
+          const dot=distance>0?(dx*facingX+dy*facingY)/distance:0;
+          if(dot>.12&&clearLine(shadow,candidate)){
+            seen=candidate;nearestVisibleDistance=distance;
+          }
+        }
         const currentlyVisible=!!seen;
         if(seen){
           const changed=shadow.targetSlot!==seen.slot;
@@ -2653,7 +2666,7 @@
       }
 
       // Survivor-born shadows retain their existing direct pursuit behaviour.
-      const target=allPlayers().find(p=>p.slot===shadow.targetSlot&&p.hp>0&&!p.disconnected);
+      const target=activePlayers.find(p=>p.slot===shadow.targetSlot&&p.hp>0&&!p.disconnected);
       if(!target){
         shadow.dissolving=true;
         shadow.dissolveRemaining=Math.max(0,(shadow.dissolveRemaining??1.5)-dt);
@@ -2664,8 +2677,7 @@
         return true;
       }
       recordShadowRewindPosition(shadow);
-      const phantom=illusions.filter(illusion=>dist(shadow,illusion)<=8)
-        .sort((a,b)=>dist(shadow,a)-dist(shadow,b))[0]||null;
+      const phantom=nearestStreetlightShadowIllusion(shadow);
       const destinationTarget=phantom||target;
       if(dist(shadow,destinationTarget)<=.72)return true;
       if(shadow.repath<=0||!shadow.path?.length||shadow.pathIndex>=shadow.path.length){
