@@ -178,6 +178,82 @@
   let spectatorReconnectCode=null;
   let clientToastUntil=0,clientHitFlashUntil=0;
   let hollowVisualSample=0,hollowVisualVelocity=[];
+  // Visual-only smoothing: authoritative coordinates remain untouched outside
+  // the synchronous render pass, so collisions, abilities and objectives keep
+  // using the exact server positions.
+  const VISUAL_INTERPOLATION_DELAY=90;
+  const VISUAL_SNAPSHOT_LIMIT=8;
+  let visualSnapshots=[];
+  let smoothedLocalPosition=null;
+  function captureVisualSnapshot(snapshot){
+    const players=Array.isArray(snapshot.players)
+      ?snapshot.players:[snapshot.player,snapshot.guestPlayer];
+    visualSnapshots.push({
+      at:performance.now(),
+      players:players.map(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?{x:p.x,y:p.y}:null),
+      hollows:Array.isArray(snapshot.hollows)?snapshot.hollows.map(p=>({x:p.x,y:p.y})):[],
+      shadows:Array.isArray(snapshot.streetlightShadows)?snapshot.streetlightShadows.map(p=>({x:p.x,y:p.y})):[],
+      prismShots:Array.isArray(snapshot.prismShots)?snapshot.prismShots.map(p=>({x:p.x,y:p.y})):[],
+    });
+    if(visualSnapshots.length>VISUAL_SNAPSHOT_LIMIT)visualSnapshots.shift();
+  }
+  function interpolateVisualArray(a,b,t){
+    const length=Math.max(a?.length||0,b?.length||0);
+    return Array.from({length},(_,i)=>{
+      const from=a?.[i],to=b?.[i];
+      if(from&&to)return {x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t};
+      return to||from||null;
+    });
+  }
+  function sampleVisualSnapshot(targetTime){
+    if(!visualSnapshots.length)return null;
+    let before=visualSnapshots[0],after=visualSnapshots[visualSnapshots.length-1];
+    for(let i=1;i<visualSnapshots.length;i++){
+      if(visualSnapshots[i].at>=targetTime){
+        before=visualSnapshots[i-1];after=visualSnapshots[i];break;
+      }
+    }
+    const span=after.at-before.at;
+    const t=span>0?clamp((targetTime-before.at)/span,0,1):1;
+    return {
+      players:interpolateVisualArray(before.players,after.players,t),
+      hollows:interpolateVisualArray(before.hollows,after.hollows,t),
+      shadows:interpolateVisualArray(before.shadows,after.shadows,t),
+      prismShots:interpolateVisualArray(before.prismShots,after.prismShots,t)
+    };
+  }
+  function renderWithVisualSmoothing(dt,render){
+    if(roomRole==='none'||!visualSnapshots.length){render();return;}
+    const sample=sampleVisualSnapshot(performance.now()-VISUAL_INTERPOLATION_DELAY);
+    const restore=[];
+    const setVisualPosition=(entity,position)=>{
+      if(!entity||!position||!Number.isFinite(position.x)||!Number.isFinite(position.y))return;
+      restore.push([entity,entity.x,entity.y]);
+      entity.x=position.x;entity.y=position.y;
+    };
+    if(player&&roomRole!=='spectator'&&Number.isFinite(player.x)&&Number.isFinite(player.y)){
+      const target={x:player.x,y:player.y};
+      if(!smoothedLocalPosition||Math.hypot(target.x-smoothedLocalPosition.x,target.y-smoothedLocalPosition.y)>2.25){
+        smoothedLocalPosition=target;
+      }else{
+        const blend=1-Math.exp(-Math.max(0,dt)/.045);
+        smoothedLocalPosition.x+=(target.x-smoothedLocalPosition.x)*blend;
+        smoothedLocalPosition.y+=(target.y-smoothedLocalPosition.y)*blend;
+      }
+      setVisualPosition(player,smoothedLocalPosition);
+    }
+    for(const teammate of remotePlayers)
+      setVisualPosition(teammate,sample.players?.[teammate.slot-1]);
+    hollows.forEach((h,i)=>setVisualPosition(h,sample.hollows?.[i]));
+    streetlightShadows.forEach((shadow,i)=>setVisualPosition(shadow,sample.shadows?.[i]));
+    prismShots.forEach((shot,i)=>setVisualPosition(shot,sample.prismShots?.[i]));
+    try{render();}
+    finally{
+      for(let i=restore.length-1;i>=0;i--){
+        const [entity,x,y]=restore[i];entity.x=x;entity.y=y;
+      }
+    }
+  }
   function guestInputPacket(){
     const packet={type:'input',keys:moveHeld,joystick:joystickMove};
     if(player&&roomRole!=='none'&&state==='playing')
@@ -4177,8 +4253,10 @@ undefined
       sizeGameViewport();
       updateMusic();
       if(roomRole!=='none')ambientAudio();
-      if(state==='playing')updateCamera(dt);
-      draw();
+      renderWithVisualSmoothing(dt,()=>{
+        if(state==='playing')updateCamera(dt);
+        draw();
+      });
     }
     requestAnimationFrame(tick);
   }
@@ -4473,6 +4551,7 @@ undefined
       // Do not apply movement or objectives until the matching map arrives.
       if(!Array.isArray(d.grid)||!Array.isArray(d.cells))return;
       lastLevel=d.levelIndex;runSeed=d.runSeed;buildLevel(d.levelIndex);
+      visualSnapshots=[];smoothedLocalPosition=null;
     }
     const previous=state;
     const priorAudioPlayer=previous==='playing'&&player&&
@@ -4488,6 +4567,7 @@ undefined
       ?{...player,slot:0,hp:0,invincible:0,disconnected:true,bondedOn:null}
       :occupants[roomPlayerId-1];
     if(!authoritative)return;
+    captureVisualSnapshot(d);
     if(guestPreviousHP!==null&&authoritative.hp<guestPreviousHP){
       clientHitFlashUntil=performance.now()+450;
       beep(100,.24,'sawtooth',.038);
