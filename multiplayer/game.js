@@ -219,6 +219,7 @@
     visualSnapshots.push({
       at,
       players:players.map(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?{x:p.x,y:p.y}:null),
+      allies:[snapshot.survivor,snapshot.technician,snapshot.echoAlly].map(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?{x:p.x,y:p.y}:null),
       hollows:Array.isArray(snapshot.hollows)?snapshot.hollows.map(p=>({x:p.x,y:p.y})):[],
       shadows:Array.isArray(snapshot.streetlightShadows)?snapshot.streetlightShadows.map(p=>({x:p.x,y:p.y})):[],
       prismShots:Array.isArray(snapshot.prismShots)?snapshot.prismShots.map(p=>({x:p.x,y:p.y})):[],
@@ -282,6 +283,7 @@
       const elapsed=Math.min(VISUAL_MAX_EXTRAPOLATION_MS,targetTime-latest.at);
       return {
         players:extrapolateVisualPlayers(previous,latest,elapsed),
+        allies:latest.allies,
         hollows:latest.hollows,
         shadows:latest.shadows,
         prismShots:latest.prismShots
@@ -289,7 +291,7 @@
     }
     let before=visualSnapshots[0],after=latest,previous=null;
     if(targetTime<=before.at){
-      return {players:before.players,hollows:before.hollows,shadows:before.shadows,prismShots:before.prismShots};
+      return {players:before.players,allies:before.allies,hollows:before.hollows,shadows:before.shadows,prismShots:before.prismShots};
     }
     for(let i=1;i<visualSnapshots.length;i++){
       if(visualSnapshots[i].at>=targetTime){
@@ -301,6 +303,7 @@
     const t=span>0?clamp((targetTime-before.at)/span,0,1):1;
     return {
       players:interpolatePlayerPositions(previous,before,after,t),
+      allies:interpolateVisualArray(before.allies,after.allies,t),
       hollows:interpolateVisualArray(before.hollows,after.hollows,t),
       shadows:interpolateVisualArray(before.shadows,after.shadows,t),
       prismShots:interpolateVisualArray(before.prismShots,after.prismShots,t)
@@ -328,6 +331,7 @@
     }
     for(const teammate of remotePlayers)
       setVisualPosition(teammate,sample.players?.[teammate.slot-1]);
+    [survivor,technician,echoAlly].forEach((ally,i)=>setVisualPosition(ally,sample.allies?.[i]));
     hollows.forEach((h,i)=>setVisualPosition(h,sample.hollows?.[i]));
     streetlightShadows.forEach((shadow,i)=>setVisualPosition(shadow,sample.shadows?.[i]));
     prismShots.forEach((shot,i)=>setVisualPosition(shot,sample.prismShots?.[i]));
