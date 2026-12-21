@@ -281,7 +281,8 @@ function createRoom(name){
       publishFloorProgress(room);
       persistActiveMatch(room);
       persistCompletedMatch(room);
-      if(++room.ticks>0)publish(room,room.ticks%150===0);
+      room.ticks++;
+      publish(room,room.ticks%150===0);
       const tickDuration=performance.now()-tickStarted;
       if(tickDuration>25&&Date.now()-room.slowTickLogAt>10000){
         room.slowTickLogAt=Date.now();
