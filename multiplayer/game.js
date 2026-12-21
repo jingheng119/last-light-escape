@@ -236,14 +236,15 @@
     });
   }
   function interpolatePlayerPositions(previous,before,after,t){
-    if(!before||!after||before.length!==after.length)
-      return interpolateVisualArray(before,after,t);
+    const fromPlayers=before?.players, toPlayers=after?.players;
+    if(!Array.isArray(fromPlayers)||!Array.isArray(toPlayers)||fromPlayers.length!==toPlayers.length)
+      return interpolateVisualArray(fromPlayers,toPlayers,t);
     const span=Math.max(1,after.at-before.at);
     const t2=t*t,t3=t2*t;
     const h00=2*t3-3*t2+1,h10=t3-2*t2+t;
     const h01=-2*t3+3*t2,h11=t3-t2;
-    return before.map((from,i)=>{
-      const to=after[i];
+    return fromPlayers.map((from,i)=>{
+      const to=toPlayers[i];
       if(!from||!to)return to||from||null;
       const prior=previous?.players?.[i];
       const priorSpan=prior?Math.max(1,before.at-previous.at):span;
@@ -286,20 +287,20 @@
         prismShots:latest.prismShots
       };
     }
-    let before=visualSnapshots[0],after=latest;
+    let before=visualSnapshots[0],after=latest,previous=null;
     if(targetTime<=before.at){
       return {players:before.players,hollows:before.hollows,shadows:before.shadows,prismShots:before.prismShots};
     }
     for(let i=1;i<visualSnapshots.length;i++){
       if(visualSnapshots[i].at>=targetTime){
+        previous=visualSnapshots[i-2]||null;
         before=visualSnapshots[i-1];after=visualSnapshots[i];break;
       }
     }
     const span=after.at-before.at;
     const t=span>0?clamp((targetTime-before.at)/span,0,1):1;
     return {
-      players:interpolatePlayerPositions(
-        visualSnapshots[i-2]||null,before,after,t),
+      players:interpolatePlayerPositions(previous,before,after,t),
       hollows:interpolateVisualArray(before.hollows,after.hollows,t),
       shadows:interpolateVisualArray(before.shadows,after.shadows,t),
       prismShots:interpolateVisualArray(before.prismShots,after.prismShots,t)
