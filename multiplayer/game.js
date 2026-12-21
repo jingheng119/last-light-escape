@@ -235,6 +235,29 @@
       return to||from||null;
     });
   }
+  function interpolatePlayerPositions(previous,before,after,t){
+    if(!before||!after||before.length!==after.length)
+      return interpolateVisualArray(before,after,t);
+    const span=Math.max(1,after.at-before.at);
+    const t2=t*t,t3=t2*t;
+    const h00=2*t3-3*t2+1,h10=t3-2*t2+t;
+    const h01=-2*t3+3*t2,h11=t3-t2;
+    return before.map((from,i)=>{
+      const to=after[i];
+      if(!from||!to)return to||from||null;
+      const prior=previous?.players?.[i];
+      const priorSpan=prior?Math.max(1,before.at-previous.at):span;
+      const vx0=prior?(from.x-prior.x)/priorSpan:(to.x-from.x)/span;
+      const vy0=prior?(from.y-prior.y)/priorSpan:(to.y-from.y)/span;
+      // Match the segment's ending velocity to extrapolation beyond the
+      // newest snapshot, avoiding a small speed change at the buffer edge.
+      const vx1=(to.x-from.x)/span,vy1=(to.y-from.y)/span;
+      const x=h00*from.x+h10*span*vx0+h01*to.x+h11*span*vx1;
+      const y=h00*from.y+h10*span*vy0+h01*to.y+h11*span*vy1;
+      return {x:clamp(x,Math.min(from.x,to.x),Math.max(from.x,to.x)),
+        y:clamp(y,Math.min(from.y,to.y),Math.max(from.y,to.y))};
+    });
+  }
   function extrapolateVisualPlayers(previous,latest,elapsedMs){
     if(!latest)return previous?.players||[];
     if(!previous||previous.players.length!==latest.players.length||elapsedMs<=0)
@@ -275,7 +298,8 @@
     const span=after.at-before.at;
     const t=span>0?clamp((targetTime-before.at)/span,0,1):1;
     return {
-      players:interpolateVisualArray(before.players,after.players,t),
+      players:interpolatePlayerPositions(
+        visualSnapshots[i-2]||null,before.players,after.players,t),
       hollows:interpolateVisualArray(before.hollows,after.hollows,t),
       shadows:interpolateVisualArray(before.shadows,after.shadows,t),
       prismShots:interpolateVisualArray(before.prismShots,after.prismShots,t)
