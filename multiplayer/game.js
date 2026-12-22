@@ -3497,7 +3497,8 @@
     }
     const streetExposure=Math.max(0,...Object.values(player.streetlightExposureByLamp||{}).map(value=>Math.min(2,Number(value)||0)));
     const streetGlow=streetExposure>0?streetExposure/2:0;
-    const streetPulse=streetGlow>0?.82+.18*Math.sin(clock*10):0;
+    // Keep the survivor's exposure glow steady; the old 10 Hz pulse caused visible flicker.
+    const streetPulse=streetGlow>0?1:0;
     halo(x,y,70,color+'25');
     ctx.save();
     if(streetGlow>0){
@@ -3922,18 +3923,25 @@ undefined
       ctx.restore();
     }
   }
+  // The walkable-floor layout is static for a floor. Reuse its clipping
+  // geometry instead of rebuilding thousands of tile rectangles every frame.
+  const streetlightFloorClipCache=new WeakMap();
+  function getStreetlightFloorClipPath(){
+    let path=streetlightFloorClipCache.get(grid);
+    if(path)return path;
+    path=new Path2D();
+    for(let gy=0;gy<ROWS;gy++)for(let gx=0;gx<COLS;gx++){
+      if(grid[gy][gx]===0)path.rect(gx*TILE,gy*TILE,TILE,TILE);
+    }
+    streetlightFloorClipCache.set(grid,path);
+    return path;
+  }
   function drawStreetlightEffects(){
     const activeStreetlights=hollows.filter(h=>h.variant==='streetlight');
-    // Build the walkable-floor clip once per frame, not once per lamp.
-    // Stage 4 has 15 Streetlights, so repeating this full-grid path for each
-    // illuminated monster was needlessly expensive.
-    let floorClipPath=null;
-    if(activeStreetlights.some(monster=>monster.streetlightLightOn===true&&monster.streetPhase!=='warning')){
-      floorClipPath=new Path2D();
-      for(let gy=0;gy<ROWS;gy++)for(let gx=0;gx<COLS;gx++){
-        if(grid[gy][gx]===0)floorClipPath.rect(gx*TILE,gy*TILE,TILE,TILE);
-      }
-    }
+    // Build the static floor clip only once per generated floor.
+    const needsFloorClip=activeStreetlights.some(monster=>
+      monster.streetlightLightOn===true&&monster.streetPhase!=='warning');
+    const floorClipPath=needsFloorClip?getStreetlightFloorClipPath():null;
     activeStreetlights.forEach((monster,index)=>{
         const x=monster.x*TILE,y=monster.y*TILE;
         const phase=clock*3.2+index*.81;
