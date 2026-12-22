@@ -4678,10 +4678,17 @@ undefined
   const joystick=$('#joystick'),stick=$('#joystickKnob');
   let joystickPointer=null;
   function resetJoystick(){
+    const hadInput=joystickPointer!==null||joystickMove.x!==0||joystickMove.y!==0;
     joystickPointer=null;joystickMove.x=0;joystickMove.y=0;
     spectatorStickLatch=false;
     stick.style.transform='translate(0px,0px)';
     joystick.classList.remove('is-active');
+    // Send the neutral state immediately so a multiplayer host cannot keep
+    // applying the last joystick direction while waiting for the next tick.
+    if(hadInput&&roomRole!=='none'&&roomRole!=='spectator'){
+      lastControlPacket='';
+      sendRoom(guestInputPacket());
+    }
   }
   function moveJoystick(e){
     if(e.pointerId!==joystickPointer)return;
@@ -4692,13 +4699,14 @@ undefined
     const factor=length>maxRange?maxRange/length:1;
     const x=dx*factor,y=dy*factor;
     stick.style.transform=`translate(${x}px,${y}px)`;
-    // Keep the dead zone small so short, gentle thumb movements register.
-    // A large axis snap made shallow left/down movements unexpectedly turn
-    // into a different direction; retain the actual analog direction instead.
-    const deadZone=.06;
+    // Restore the previously stable thumb filtering: ignore tiny drift and
+    // keep near-cardinal pushes on their intended axis.
+    const deadZone=.12;
     const strength=Math.hypot(x,y)/maxRange;
     const amount=strength<deadZone?0:(strength-deadZone)/(1-deadZone);
-    const ux=length?dx/length:0,uy=length?dy/length:0;
+    let ux=length?dx/length:0,uy=length?dy/length:0;
+    if(Math.abs(ux)<.30){ux=0;uy=Math.sign(uy);}
+    else if(Math.abs(uy)<.30){uy=0;ux=Math.sign(ux);}
     if((player?.hp<=0||roomRole==='spectator')&&state==='playing'){
       // Each deliberate stick push switches one living teammate. Returning
       // toward the center resets the latch; no rapid cycling while held.
