@@ -486,7 +486,7 @@
       const prismSlow=Math.min(5,player.prismSlowStacks||0)*.2;
       const speed=3.5*(1-prismSlow)*(allPlayers().some(p=>p.hp>0&&!p.disconnected&&p.bondedOn===player.slot)?BOND_WALK_MULTIPLIER:1)*dt;
       if(player.phaseEchoTime>0)movePhaseEcho(player,vx*speed,vy*speed);
-      else moveEntity(player,vx*speed,vy*speed,touchSteering?.18:.21,touchSteering?0:.30);
+      else moveEntity(player,vx*speed,vy*speed,touchSteering?.18:.21,.30);
     }
   }
   function guestAction(name,touch=false,target=null){
@@ -1046,7 +1046,10 @@
       // Only help when forward motion is blocked, and no strong steering
       // toward a different corridor was requested.
       const secondary=alongX?sy:sx;
-      if(Math.abs(secondary)>Math.abs(forward)*.70)return false;
+      // Do not choose an arbitrary side when the player is steering straight.
+      // Doorway assistance is only allowed when the player supplies a clear
+      // lateral direction, preventing release-time sideways/backward nudges.
+      if(Math.abs(secondary)<.008||Math.abs(secondary)>Math.abs(forward)*.70)return false;
       const initial=e[sideAxis],ahead=Math.sign(forward)*.12;
       let target=null;
       for(let offset=.04;offset<=assist+.0001;offset+=.04){
@@ -2278,7 +2281,7 @@
       if(player.phaseEchoTime>0)
         movePhaseEcho(player,vx*moveSpeed,vy*moveSpeed);
       else
-        moveEntity(player,vx*moveSpeed,vy*moveSpeed,touchSteering?.18:.21,touchSteering?0:.30);
+        moveEntity(player,vx*moveSpeed,vy*moveSpeed,touchSteering?.18:.21,.30);
     }
     player.trail=player.trail.filter(p=>(p.life-=dt)>0);
     recordRewindPosition(player);
