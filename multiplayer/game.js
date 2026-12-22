@@ -486,7 +486,7 @@
       const prismSlow=Math.min(5,player.prismSlowStacks||0)*.2;
       const speed=3.5*(1-prismSlow)*(allPlayers().some(p=>p.hp>0&&!p.disconnected&&p.bondedOn===player.slot)?BOND_WALK_MULTIPLIER:1)*dt;
       if(player.phaseEchoTime>0)movePhaseEcho(player,vx*speed,vy*speed);
-      else moveEntity(player,vx*speed,vy*speed,touchSteering?.18:.21,.30);
+      else moveEntity(player,vx*speed,vy*speed,touchSteering?.18:.21,touchSteering?0:.30);
     }
   }
   function guestAction(name,touch=false,target=null){
@@ -1010,19 +1010,7 @@
     return result.reverse();
   }
   function canStand(x,y,r=.26) {
-    // Test the player's circular footprint against each solid tile.
-    // Checking only the four corners of a square footprint can snag the
-    // player on convex wall corners during diagonal movement.
-    const minX=Math.floor(x-r),maxX=Math.floor(x+r);
-    const minY=Math.floor(y-r),maxY=Math.floor(y+r);
-    const radiusSq=r*r;
-    for(let ty=minY;ty<=maxY;ty++)for(let tx=minX;tx<=maxX;tx++){
-      if(floorAt(tx,ty))continue;
-      const nearestX=Math.max(tx,Math.min(x,tx+1));
-      const nearestY=Math.max(ty,Math.min(y,ty+1));
-      const dx=x-nearestX,dy=y-nearestY;
-      if(dx*dx+dy*dy<radiusSq-1e-9)return false;
-    }
+    for(const dx of [-r,r])for(const dy of [-r,r])if(!floorAt(Math.floor(x+dx),Math.floor(y+dy)))return false;
     return true;
   }
   function moveEntity(e,dx,dy,r=.26,assist=0) {
@@ -1058,10 +1046,7 @@
       // Only help when forward motion is blocked, and no strong steering
       // toward a different corridor was requested.
       const secondary=alongX?sy:sx;
-      // Do not choose an arbitrary side when the player is steering straight.
-      // Doorway assistance is only allowed when the player supplies a clear
-      // lateral direction, preventing release-time sideways/backward nudges.
-      if(Math.abs(secondary)<.008||Math.abs(secondary)>Math.abs(forward)*.70)return false;
+      if(Math.abs(secondary)>Math.abs(forward)*.70)return false;
       const initial=e[sideAxis],ahead=Math.sign(forward)*.12;
       let target=null;
       for(let offset=.04;offset<=assist+.0001;offset+=.04){
@@ -2293,7 +2278,7 @@
       if(player.phaseEchoTime>0)
         movePhaseEcho(player,vx*moveSpeed,vy*moveSpeed);
       else
-        moveEntity(player,vx*moveSpeed,vy*moveSpeed,touchSteering?.18:.21,.30);
+        moveEntity(player,vx*moveSpeed,vy*moveSpeed,touchSteering?.18:.21,touchSteering?0:.30);
     }
     player.trail=player.trail.filter(p=>(p.life-=dt)>0);
     recordRewindPosition(player);
