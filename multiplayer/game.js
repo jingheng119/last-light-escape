@@ -482,7 +482,6 @@
         :moveEntity(player,player.dashDir.x*9*step,player.dashDir.y*9*step,.21,.32);
       if(hitWall)player.dashTime=0;
     }else if(vx||vy){
-      const touchSteering=Math.hypot(joystickMove.x,joystickMove.y)>.08;
       const prismSlow=Math.min(5,player.prismSlowStacks||0)*.2;
       const speed=3.5*(1-prismSlow)*(allPlayers().some(p=>p.hp>0&&!p.disconnected&&p.bondedOn===player.slot)?BOND_WALK_MULTIPLIER:1)*dt;
       if(player.phaseEchoTime>0)movePhaseEcho(player,vx*speed,vy*speed);
@@ -2255,7 +2254,6 @@
     if(magnitude>.08)player.facing={x:vx/magnitude,y:vy/magnitude};
     if(player.dashTime>0){
       player.dashTime=Math.max(0,player.dashTime-dt);
-      const touchDash=Math.hypot(joystickMove.x,joystickMove.y)>.08;
       const beforeX=player.x,beforeY=player.y;
       const hitWall=player.phaseEchoTime>0
         ?(movePhaseEcho(player,player.dashDir.x*9*dt,player.dashDir.y*9*dt),false)
@@ -2271,7 +2269,6 @@
     else if(vx||vy){
       // A slightly smaller mobile hitbox eases narrow passages. The verified
       // v3.11 keyboard/desktop wall-slide parameters are preserved.
-      const touchSteering=Math.hypot(joystickMove.x,joystickMove.y)>.08;
       const prismSlow=Math.min(5,player.prismSlowStacks||0)*.2;
       const moveSpeed=3.5*(1-prismSlow)*(allPlayers().some(p=>p.hp>0&&!p.disconnected&&p.bondedOn===player.slot)?BOND_WALK_MULTIPLIER:1)*dt;
       if(player.phaseEchoTime>0)
