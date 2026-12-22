@@ -1802,13 +1802,9 @@
       }else{
         // A teammate-bound mark follows their current authoritative location.
         // Self marks remain fixed at the original position.
-        let destination=player.anchor;
-        if(Number.isInteger(destination.slot)){
-          const teammate=allPlayers().find(p=>p.slot===destination.slot&&p!==player);
-          if(!teammate||teammate.hp<=0||teammate.disconnected){
-            notify('ANCHOR — marked teammate is unavailable.');return;
-          }
-          destination={x:teammate.x,y:teammate.y};
+        const destination=resolveAnchorDestination(player.anchor,player);
+        if(!destination){
+          notify('ANCHOR — marked teammate is unavailable.');return;
         }
         // The mark was placed at an already-valid player coordinate.
         // Use the same 0.18 movement clearance for return as for placement,
@@ -1906,6 +1902,23 @@
       return preferred(da)-preferred(db);
     });
     return candidates[0]||center;
+  }
+  function resolveAnchorDestination(anchor,owner){
+    if(!anchor)return null;
+    if(!Number.isInteger(anchor.slot))return {x:anchor.x,y:anchor.y};
+    const players=allPlayers();
+    let target=players.find(p=>p!==owner&&p.slot===anchor.slot&&p.hp>0&&!p.disconnected);
+    if(!target)return null;
+    // If the marked Symbiote is inside another player, follow the carrier
+    // directly instead of the passenger's separately synchronised position.
+    const visited=new Set();
+    while(target?.bondedOn&&!visited.has(target.slot)){
+      visited.add(target.slot);
+      const carrier=players.find(p=>p.slot===target.bondedOn&&p.hp>0&&!p.disconnected);
+      if(!carrier)return null;
+      target=carrier;
+    }
+    return target?{x:target.x,y:target.y}:null;
   }
   function releaseSymbiote(passenger,carrier=null){
     if(!passenger?.bondedOn)return false;
@@ -2064,11 +2077,7 @@
     // Teammate-bound marks resolve to that teammate's current position.
     let anchorReturn=null;
     if(classChoice==='anchor'&&player.anchor){
-      let destination=player.anchor;
-      if(Number.isInteger(destination.slot)){
-        const teammate=allPlayers().find(p=>p!==player&&p.slot===destination.slot&&p.hp>0&&!p.disconnected);
-        destination=teammate?{x:teammate.x,y:teammate.y}:null;
-      }
+      const destination=resolveAnchorDestination(player.anchor,player);
       if(destination&&canStand(destination.x,destination.y,.18))
         anchorReturn={x:destination.x,y:destination.y};
     }
