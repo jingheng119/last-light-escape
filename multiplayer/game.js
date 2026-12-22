@@ -4676,10 +4676,10 @@ undefined
       commitRewindTarget(closest);
   });
   const joystick=$('#joystick'),stick=$('#joystickKnob');
-  let joystickPointer=null;
+  let joystickPointer=null,joystickOrigin=null;
   function resetJoystick(){
     const hadInput=joystickPointer!==null||joystickMove.x!==0||joystickMove.y!==0;
-    joystickPointer=null;joystickMove.x=0;joystickMove.y=0;
+    joystickPointer=null;joystickOrigin=null;joystickMove.x=0;joystickMove.y=0;
     spectatorStickLatch=false;
     stick.style.transform='translate(0px,0px)';
     joystick.classList.remove('is-active');
@@ -4694,7 +4694,11 @@ undefined
     if(e.pointerId!==joystickPointer)return;
     const bounds=joystick.getBoundingClientRect();
     const maxRange=Math.max(1,(Math.min(bounds.width,bounds.height)-stick.offsetWidth)/2-5);
-    const dx=e.clientX-(bounds.left+bounds.width/2),dy=e.clientY-(bounds.top+bounds.height/2);
+    // Measure thumb travel from where the finger first touched the pad.
+    // Touches commonly begin off-centre; measuring from the pad centre makes
+    // a tiny drag inherit the initial touch offset and steer in the wrong way.
+    const origin=joystickOrigin||{x:bounds.left+bounds.width/2,y:bounds.top+bounds.height/2};
+    const dx=e.clientX-origin.x,dy=e.clientY-origin.y;
     const length=Math.hypot(dx,dy);
     const factor=length>maxRange?maxRange/length:1;
     const x=dx*factor,y=dy*factor;
@@ -4726,6 +4730,7 @@ undefined
   joystick.addEventListener('pointerdown',e=>{
     if(joystickPointer!==null)return;
     e.preventDefault();joystickPointer=e.pointerId;
+    joystickOrigin={x:e.clientX,y:e.clientY};
     joystick.classList.add('is-active');
     joystick.setPointerCapture(e.pointerId);
     moveJoystick(e);
