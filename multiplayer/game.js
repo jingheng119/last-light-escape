@@ -4708,12 +4708,14 @@ undefined
     stick.style.transform=`translate(${x}px,${y}px)`;
     // Restore the previously stable thumb filtering: ignore tiny drift and
     // keep near-cardinal pushes on their intended axis.
-    const deadZone=.12;
+    // Keep the joystick responsive to short, deliberate movements while
+    // filtering only the small amount of touch jitter around its origin.
+    const deadZone=.04;
     const strength=Math.hypot(x,y)/maxRange;
     const amount=strength<deadZone?0:(strength-deadZone)/(1-deadZone);
     let ux=length?dx/length:0,uy=length?dy/length:0;
-    if(Math.abs(ux)<.30){ux=0;uy=Math.sign(uy);}
-    else if(Math.abs(uy)<.30){uy=0;ux=Math.sign(ux);}
+    if(Math.abs(ux)<.18){ux=0;uy=Math.sign(uy);}
+    else if(Math.abs(uy)<.18){uy=0;ux=Math.sign(ux);}
     if((player?.hp<=0||roomRole==='spectator')&&state==='playing'){
       // Each deliberate stick push switches one living teammate. Returning
       // toward the center resets the latch; no rapid cycling while held.
