@@ -2875,6 +2875,7 @@
   }
   function updateHollows(dt){
     let danger=0;
+    const activePlayers=allPlayers();
     for(const h of hollows){
       if(h.variant==='prism'){
         updatePrismEnemy(h,dt);
@@ -2884,13 +2885,33 @@
         updateStreetlight(h,dt);
         continue;
       }
-      // Illusions are decoys that take precedence over real survivors
-      // within their attraction radius. A Hollow cannot destroy one.
-      const phantom=illusions.filter(i=>dist(h,i)<=8)
-        .sort((a,b)=>dist(h,a)-dist(h,b))[0]||null;
-      // Ignore downed or invisible survivors as regular chase targets.
-      const nearest=allPlayers().filter(p=>p.hp>0&&!p.bondedOn&&!(p.invisibleTime>0)&&!(p.ghostTrapped>0)&&!(p.phaseEchoTime>0))
-        .sort((a,b)=>dist(h,a)-dist(h,b))[0]||null;
+      // Ghost Hollows only follow their own looping patrol. Skip player,
+      // illusion and noise target searches that they never use.
+      if(h.variant==='ghost'){
+        h.ghostAngle=(h.ghostAngle+dt*.32)%(Math.PI*2);
+        h.x=Math.max(.5,Math.min(COLS-.5,h.home.x+.5+Math.cos(h.ghostAngle)*3.3));
+        h.y=Math.max(.5,Math.min(ROWS-.5,h.home.y+.5+Math.sin(h.ghostAngle)*2.3));
+        h.angle=h.ghostAngle+Math.PI/2;
+        h.mode='patrol';h.target=null;h.path=[];h.wobble+=dt*2;
+        continue;
+      }
+      // Find the closest eligible illusion and survivor without allocating
+      // and sorting temporary arrays for every Hollow on every frame.
+      let phantom=null,phantomDistance=Infinity;
+      for(const illusion of illusions){
+        const distance=dist(h,illusion);
+        if(distance<=8&&distance<phantomDistance){
+          phantom=illusion;phantomDistance=distance;
+        }
+      }
+      let nearest=null,nearestDistance=Infinity;
+      for(const candidate of activePlayers){
+        if(!candidate||candidate.hp<=0||candidate.bondedOn||
+           candidate.invisibleTime>0||candidate.ghostTrapped>0||
+           candidate.phaseEchoTime>0)continue;
+        const distance=dist(h,candidate);
+        if(distance<nearestDistance){nearest=candidate;nearestDistance=distance;}
+      }
       if(!phantom&&h.mode==='illusion'){
         h.mode='search';h.target=null;h.path=[];h.pathIndex=0;
         h.chaseUntil=clock;h.repath=0;
@@ -2899,15 +2920,6 @@
       if(h.variant==='hunter'&&h.hunterPauseTimer>0){
         h.hunterPauseTimer=Math.max(0,h.hunterPauseTimer-dt);
         h.dashTime=0;
-        continue;
-      }
-      if(h.variant==='ghost'){
-        // Slow looping wall-phasing patrol, independent of players.
-        h.ghostAngle=(h.ghostAngle+dt*.32)%(Math.PI*2);
-        h.x=Math.max(.5,Math.min(COLS-.5,h.home.x+.5+Math.cos(h.ghostAngle)*3.3));
-        h.y=Math.max(.5,Math.min(ROWS-.5,h.home.y+.5+Math.sin(h.ghostAngle)*2.3));
-        h.angle=h.ghostAngle+Math.PI/2;
-        h.mode='patrol';h.target=null;h.path=[];h.wobble+=dt*2;
         continue;
       }
       if(h.stunned>0){h.stunned=Math.max(0,h.stunned-dt);h.dashTime=0;h.wobble+=dt*5;continue;}
@@ -2938,8 +2950,14 @@
       // A Hollow can notice a nearby nearest in any direction, but sees further ahead.
       const visible=!!nearest&&(h.variant==='hunter'||distance<1.7||
         (distance<(h.mode==='chase'?8:6.6)&&dot>.12&&clearLine(h,nearest)));
-      const heard=noiseEvents.filter(n=>n.expires>clock&&dist(h,n)<n.radius)
-        .sort((a,b)=>dist(h,a)-dist(h,b))[0];
+      let heard=null,heardDistance=Infinity;
+      for(const noise of noiseEvents){
+        if(noise.expires<=clock)continue;
+        const distance=dist(h,noise);
+        if(distance<noise.radius&&distance<heardDistance){
+          heard=noise;heardDistance=distance;
+        }
+      }
       if(phantom){
         const prior=h.target;
         const tileChanged=!prior||Math.floor(prior.x)!==Math.floor(phantom.x)||
