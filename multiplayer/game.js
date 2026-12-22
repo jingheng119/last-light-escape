@@ -361,7 +361,7 @@
       if(!smoothedLocalPosition||Math.hypot(target.x-smoothedLocalPosition.x,target.y-smoothedLocalPosition.y)>2.25){
         smoothedLocalPosition=target;
       }else{
-        const blend=1-Math.exp(-Math.max(0,dt)/.045);
+        const blend=1-Math.exp(-Math.max(0,dt)/.03);
         smoothedLocalPosition.x+=(target.x-smoothedLocalPosition.x)*blend;
         smoothedLocalPosition.y+=(target.y-smoothedLocalPosition.y)*blend;
       }
