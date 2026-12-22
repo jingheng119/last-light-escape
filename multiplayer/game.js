@@ -2267,8 +2267,7 @@
       if(Math.random()<.8)player.trail.push({x:player.x,y:player.y,life:.36});
     }
     else if(vx||vy){
-      // A slightly smaller mobile hitbox eases narrow passages. The verified
-      // v3.11 keyboard/desktop wall-slide parameters are preserved.
+      // Use the same collision radius and corner assistance on touch and keyboard.
       const prismSlow=Math.min(5,player.prismSlowStacks||0)*.2;
       const moveSpeed=3.5*(1-prismSlow)*(allPlayers().some(p=>p.hp>0&&!p.disconnected&&p.bondedOn===player.slot)?BOND_WALK_MULTIPLIER:1)*dt;
       if(player.phaseEchoTime>0)
