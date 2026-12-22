@@ -4452,7 +4452,7 @@ undefined
     if(roomRole!=='none'&&now-remotePingAt>2000){
       remotePingAt=now;sendRoom({type:'ping',at:now});
     }
-    if(roomRole!=='none'&&roomRole!=='spectator'&&now-lastInput>=35){
+    if(roomRole!=='none'&&roomRole!=='spectator'&&now-lastInput>=20){
       lastInput=now;
       // Send a changed joystick/key state immediately. Keep an occasional
       // control heartbeat; do not transmit identical held input ~29 times/s.
@@ -4464,7 +4464,7 @@ undefined
         sendRoom(packet);
       }
     }
-  },35);
+  },20);
   function tick(timestamp){
     const dt=Math.min(.045,Math.max(0,(timestamp-lastFrame)/1000||0));
     lastFrame=timestamp;frameIndex++;
@@ -4707,7 +4707,7 @@ undefined
     // filtering only the small amount of touch jitter around its origin.
     const deadZone=.04;
     const strength=Math.hypot(x,y)/maxRange;
-    const amount=Math.min(1,(strength<deadZone?0:(strength-deadZone)/(1-deadZone))*1.2);
+    const amount=strength<deadZone?0:(strength-deadZone)/(1-deadZone);
     let ux=length?dx/length:0,uy=length?dy/length:0;
     if(Math.abs(ux)<.18){ux=0;uy=Math.sign(uy);}
     else if(Math.abs(uy)<.18){uy=0;ux=Math.sign(ux);}
