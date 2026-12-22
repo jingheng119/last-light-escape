@@ -4473,9 +4473,9 @@ undefined
   function tick(timestamp){
     const dt=Math.min(.045,Math.max(0,(timestamp-lastFrame)/1000||0));
     lastFrame=timestamp;frameIndex++;
-    // Predict only this browser's movement between server snapshots.
-    // The server still validates the real position, collisions and all actions.
-    if(roomRole!=='none'&&state==='playing')predictGuestMovement(dt);
+    // Keep the local player on the authoritative server position.
+    // Re-applying client prediction before each snapshot caused visible rollback
+    // and forward correction on short press-and-release inputs.
     if(roomRole!=='none'){
       const now=performance.now();
       if(clientToastUntil&&now>=clientToastUntil){
