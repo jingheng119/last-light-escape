@@ -2624,7 +2624,7 @@
             return true;
           }
           if(shadow.repath<=0){
-            shadow.path=pathTo(shadow,phantom);shadow.pathIndex=0;shadow.repath=.23;
+            shadow.path=pathTo(shadow,phantom);shadow.pathIndex=0;shadow.repath=.42;
           }else shadow.repath=Math.max(0,shadow.repath-dt);
           let waypoint=shadow.path?.[shadow.pathIndex];
           if(waypoint&&dist(shadow,waypoint)<.07){shadow.pathIndex++;waypoint=shadow.path[shadow.pathIndex];}
@@ -2718,7 +2718,7 @@
         if(shadow.repath<=0){
           if(shadow.target)shadow.path=pathTo(shadow,shadow.target);
           shadow.pathIndex=0;
-          shadow.repath=shadow.mode==='chase'?.23:shadow.mode==='search'?.65:1.25;
+          shadow.repath=shadow.mode==='chase'?.42:shadow.mode==='search'?.65:1.25;
         }else shadow.repath=Math.max(0,shadow.repath-dt);
         let waypoint=shadow.path?.[shadow.pathIndex];
         if(waypoint&&dist(shadow,waypoint)<.07){shadow.pathIndex++;waypoint=shadow.path[shadow.pathIndex];}
