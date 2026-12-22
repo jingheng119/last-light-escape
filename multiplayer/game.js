@@ -521,7 +521,13 @@
   let musicBus=null,musicNextAt=0,musicStep=0,musicStage=0,musicMuted=false;
   let nextAmbientAt = 0, nextWarningAt = 0, previousThreat = 0;
   let CAMERA_ZOOM = 1.65;
+  let viewportResizePending=true;
   function sizeGameViewport(){
+    // Layout measurements are needed only after a real viewport/container
+    // resize. Reading getBoundingClientRect on every animation frame can
+    // repeatedly force synchronous layout and slow every stage in solo play.
+    if(!viewportResizePending)return;
+    viewportResizePending=false;
     // The multiplayer headless engine has no real browser layout; leave its
     // original fixed simulation viewport untouched.
     if(typeof window==='undefined'||typeof window.matchMedia!=='function')return;
@@ -546,6 +552,15 @@
     canvas.width=W;canvas.height=H;
     darknessCanvas.width=W;darknessCanvas.height=H;
     if(player&&grid)updateCamera(0,true);
+  }
+  if(typeof window!=='undefined'){
+    const markViewportResize=()=>{viewportResizePending=true;};
+    window.addEventListener('resize',markViewportResize,{passive:true});
+    window.addEventListener('orientationchange',markViewportResize,{passive:true});
+    if(typeof ResizeObserver!=='undefined'){
+      const gameWrapper=$('#gameWrapper');
+      if(gameWrapper)new ResizeObserver(markViewportResize).observe(gameWrapper);
+    }
   }
   const SCOUT_STUN_RADIUS = 5.5;
   const MEDIC_HEAL_RADIUS = 5.5;
