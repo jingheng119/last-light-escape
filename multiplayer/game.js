@@ -3357,9 +3357,11 @@
     const people=roomRole==='none'?[player]:[player,...remotePlayers];
     for(const p of people){
       if(!p?.anchor||p.hp<=0)continue;
-      const teammate=Number.isInteger(p.anchor.slot)?
-        people.find(person=>person?.slot===p.anchor.slot&&person.hp>0&&!person.disconnected):null;
-      const point=Number.isInteger(p.anchor.slot)?teammate:p.anchor;
+      // Draw teammate-bound marks at the same resolved position used by
+      // manual and automatic Anchor returns. This also follows a Symbiote's
+      // carrier after the marked player becomes bonded.
+      const point=Number.isInteger(p.anchor.slot)?
+        resolveAnchorDestination(p.anchor,p):p.anchor;
       if(!point)continue;
       const x=point.x*TILE,y=point.y*TILE;
       const pulse=1+Math.sin(clock*4)*.12;
