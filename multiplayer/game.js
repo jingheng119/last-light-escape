@@ -1010,7 +1010,19 @@
     return result.reverse();
   }
   function canStand(x,y,r=.26) {
-    for(const dx of [-r,r])for(const dy of [-r,r])if(!floorAt(Math.floor(x+dx),Math.floor(y+dy)))return false;
+    // Test the player's circular footprint against each solid tile.
+    // Checking only the four corners of a square footprint can snag the
+    // player on convex wall corners during diagonal movement.
+    const minX=Math.floor(x-r),maxX=Math.floor(x+r);
+    const minY=Math.floor(y-r),maxY=Math.floor(y+r);
+    const radiusSq=r*r;
+    for(let ty=minY;ty<=maxY;ty++)for(let tx=minX;tx<=maxX;tx++){
+      if(floorAt(tx,ty))continue;
+      const nearestX=Math.max(tx,Math.min(x,tx+1));
+      const nearestY=Math.max(ty,Math.min(y,ty+1));
+      const dx=x-nearestX,dy=y-nearestY;
+      if(dx*dx+dy*dy<radiusSq-1e-9)return false;
+    }
     return true;
   }
   function moveEntity(e,dx,dy,r=.26,assist=0) {
