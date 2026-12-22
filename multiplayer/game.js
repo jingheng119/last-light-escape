@@ -4692,14 +4692,13 @@ undefined
     const factor=length>maxRange?maxRange/length:1;
     const x=dx*factor,y=dy*factor;
     stick.style.transform=`translate(${x}px,${y}px)`;
-    const deadZone=.12;
+    // Keep the dead zone small so short, gentle thumb movements register.
+    // A large axis snap made shallow left/down movements unexpectedly turn
+    // into a different direction; retain the actual analog direction instead.
+    const deadZone=.06;
     const strength=Math.hypot(x,y)/maxRange;
     const amount=strength<deadZone?0:(strength-deadZone)/(1-deadZone);
-    let ux=length?dx/length:0,uy=length?dy/length:0;
-    // Small off-axis thumb movements should not steer the player into a wall.
-    // Preserve deliberate diagonal movement and the joystick's analog speed.
-    if(Math.abs(ux)<.30){ux=0;uy=Math.sign(uy);}
-    else if(Math.abs(uy)<.30){uy=0;ux=Math.sign(ux);}
+    const ux=length?dx/length:0,uy=length?dy/length:0;
     if((player?.hp<=0||roomRole==='spectator')&&state==='playing'){
       // Each deliberate stick push switches one living teammate. Returning
       // toward the center resets the latch; no rapid cycling while held.
