@@ -1535,7 +1535,14 @@
       samples.shift();
   }
   function recordRewindPosition(p){recordPosition(rewindHistory,p);}
-  function recordShadowRewindPosition(shadow){recordPosition(shadowRewindHistory,shadow);}
+  function recordShadowRewindPosition(shadow){
+    // Shadow rewind history is only needed for a short recent-position trail.
+    // Sampling at 10 Hz avoids allocating a new history object for every
+    // shadow on every 30 Hz simulation tick when many shadows are active.
+    if(clock-(shadow.rewindRecordAt??-Infinity)<.1)return;
+    shadow.rewindRecordAt=clock;
+    recordPosition(shadowRewindHistory,shadow);
+  }
   function rewindDestination(p,historyMap=rewindHistory){
     const history=historyMap.get(p)||[];
     const cutoff=clock-REWIND_SECONDS;
