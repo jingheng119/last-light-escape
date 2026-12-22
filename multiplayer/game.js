@@ -2424,7 +2424,7 @@
     return (monster.lightSegments||[]).some(segment=>
       pointSegmentDistance(hollow,segment.a,segment.b)<1.15);
   }
-  function updateStreetlight(monster,dt){
+  function updateStreetlight(monster,dt,activePlayers){
     monster.wobble+=dt*2.4;
     if(monster.streetPhase==='move'){
       monster.streetTimer-=dt;
@@ -2502,7 +2502,7 @@
       monster.streetExposure ||= {};
       monster.streetShadowSpawnedSlots ||= [];
       monster.streetShadowCooldowns ||= {};
-      for(const survivor of allPlayers()){
+      for(const survivor of activePlayers){
         const slotKey=String(survivor.slot);
         const exposureKey=`${monster.x.toFixed(2)},${monster.y.toFixed(2)}`;
         survivor.streetlightExposureByLamp ||= {};
@@ -2566,7 +2566,7 @@
       }
       if(monster.streetTimer<=0){
         const exposureKey=`${monster.x.toFixed(2)},${monster.y.toFixed(2)}`;
-        for(const survivor of allPlayers()){
+        for(const survivor of activePlayers){
           if(survivor.streetlightExposureByLamp)survivor.streetlightExposureByLamp[exposureKey]=0;
         }
         monster.streetPhase='pause';monster.streetlightLightOn=false;monster.streetTimer=2;
@@ -2891,7 +2891,7 @@
         continue;
       }
       if(h.variant==='streetlight'){
-        updateStreetlight(h,dt);
+        updateStreetlight(h,dt,activePlayers);
         continue;
       }
       // Ghost Hollows only follow their own looping patrol. Skip player,
