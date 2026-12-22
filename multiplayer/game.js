@@ -486,7 +486,7 @@
       const prismSlow=Math.min(5,player.prismSlowStacks||0)*.2;
       const speed=3.5*(1-prismSlow)*(allPlayers().some(p=>p.hp>0&&!p.disconnected&&p.bondedOn===player.slot)?BOND_WALK_MULTIPLIER:1)*dt;
       if(player.phaseEchoTime>0)movePhaseEcho(player,vx*speed,vy*speed);
-      else moveEntity(player,vx*speed,vy*speed,touchSteering?.18:.21,.30);
+      else moveEntity(player,vx*speed,vy*speed,touchSteering?.18:.21,touchSteering?0:.30);
     }
   }
   function guestAction(name,touch=false,target=null){
@@ -2278,7 +2278,7 @@
       if(player.phaseEchoTime>0)
         movePhaseEcho(player,vx*moveSpeed,vy*moveSpeed);
       else
-        moveEntity(player,vx*moveSpeed,vy*moveSpeed,touchSteering?.18:.21,.30);
+        moveEntity(player,vx*moveSpeed,vy*moveSpeed,touchSteering?.18:.21,touchSteering?0:.30);
     }
     player.trail=player.trail.filter(p=>(p.life-=dt)>0);
     recordRewindPosition(player);
