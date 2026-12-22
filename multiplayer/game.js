@@ -553,7 +553,8 @@
     darknessCanvas.width=W;darknessCanvas.height=H;
     if(player&&grid)updateCamera(0,true);
   }
-  if(typeof window!=='undefined'){
+  // The headless server supplies an empty window stub; only install browser listeners when supported.
+  if(typeof window!=='undefined'&&typeof window.addEventListener==='function'){
     const markViewportResize=()=>{viewportResizePending=true;};
     window.addEventListener('resize',markViewportResize,{passive:true});
     window.addEventListener('orientationchange',markViewportResize,{passive:true});
