@@ -3740,16 +3740,8 @@ undefined
     ctx.drawImage(darknessCanvas,0,0,W,H,
       camera.x,camera.y,W/CAMERA_ZOOM,H/CAMERA_ZOOM);
   }
-  // Streetlight positions and maze walls are fixed for a floor, so reuse
-  // each wall-clipped visibility path instead of tracing 36 rays every frame.
-  const streetlightVisibilityCache=new WeakMap();
-  function streetlightVisibilityPath(originX,originY,radius){
-    let floorCache=streetlightVisibilityCache.get(grid);
-    if(!floorCache){floorCache=new Map();streetlightVisibilityCache.set(grid,floorCache);}
-    const key=originX+','+originY+','+radius;
-    let path=floorCache.get(key);
-    if(path)return path;
-    path=new Path2D();
+  function streetlightVisibilityPolygon(originX,originY,radius){
+    const points=[];
     const rays=36,step=.32;
     for(let i=0;i<rays;i++){
       const angle=i*Math.PI*2/rays,dx=Math.cos(angle),dy=Math.sin(angle);
@@ -3760,18 +3752,20 @@ undefined
         if(!floorAt(Math.floor(x),Math.floor(y)))break;
         distance=next;
       }
-      const x=(originX+dx*distance)*TILE,y=(originY+dy*distance)*TILE;
-      if(i===0)path.moveTo(x,y);else path.lineTo(x,y);
+      points.push({x:(originX+dx*distance)*TILE,y:(originY+dy*distance)*TILE});
     }
-    path.closePath();
-    floorCache.set(key,path);
-    return path;
+    return points;
   }
   function drawStreetlightPool(originX,originY,radius,brightness){
-    const visibilityPath=streetlightVisibilityPath(originX,originY,radius);
+    const points=streetlightVisibilityPolygon(originX,originY,radius);
+    if(points.length<3)return;
     const x=originX*TILE,y=originY*TILE,r=radius*TILE;
     ctx.save();
-    ctx.clip(visibilityPath);
+    ctx.beginPath();
+    ctx.moveTo(points[0].x,points[0].y);
+    for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y);
+    ctx.closePath();
+    ctx.clip();
     const glow=ctx.createRadialGradient(x,y,0,x,y,r);
     glow.addColorStop(0,`rgba(250,253,255,${.90*brightness})`);
     glow.addColorStop(.18,`rgba(244,250,255,${.68*brightness})`);
