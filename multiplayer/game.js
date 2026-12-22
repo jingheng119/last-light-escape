@@ -4289,7 +4289,10 @@ undefined
   function drawSkillWaves(){
     // Render in world space after darkness so the full skill radius is visible.
     for(const wave of skillWaves){
-      const t=Math.min(1,wave.age/wave.duration);
+      const renderAge=Number.isFinite(wave._renderReceivedAt)
+        ?wave._renderAge+Math.max(0,(performance.now()-wave._renderReceivedAt)/1000)
+        :wave.age;
+      const t=Math.min(1,renderAge/wave.duration);
       const x=wave.x*TILE,y=wave.y*TILE;
       if(wave.color==='medic'){
         // Show the full actual healing range around the Medic, with the
@@ -4880,7 +4883,13 @@ undefined
     illusions=Array.isArray(d.illusions)?d.illusions:[];
     decoys=d.decoys;
     noiseEvents=Array.isArray(d.noiseEvents)?d.noiseEvents:[];
-    skillWaves=d.skillWaves||[];survivor=d.survivor;technician=d.technician;echoAlly=d.echoAlly||null;
+    // Snapshots arrive at a capped network rate; locally advance visual-only
+    // wave age between packets so short skill effects still render at display FPS.
+    const waveReceivedAt=performance.now();
+    skillWaves=Array.isArray(d.skillWaves)?d.skillWaves.map(wave=>({
+      ...wave,_renderAge:Number(wave.age)||0,_renderReceivedAt:waveReceivedAt
+    })):[];
+    survivor=d.survivor;technician=d.technician;echoAlly=d.echoAlly||null;
     elapsed=d.elapsed;overallElapsed=d.overallElapsed;clock=d.clock;alertLevel=d.alertLevel;
     state=d.state;
     if(state==='countdown'){
