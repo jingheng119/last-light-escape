@@ -56,6 +56,25 @@ async function verifyStartup(port){
         ws.send(JSON.stringify({type:'list'}));
       });
       assert(Array.isArray(rooms.rooms));
+      // Creating a room initialises the shared game code inside the headless
+      // Node VM. This catches browser-only APIs leaking into server startup.
+      const joined=await new Promise((resolve,reject)=>{
+        const timeout=setTimeout(()=>reject(Error('Room creation timed out; logs: '+logs)),4000);
+        const onMessage=raw=>{
+          try{
+            const value=JSON.parse(raw);
+            if(value.type==='joined'){
+              clearTimeout(timeout);ws.off('message',onMessage);resolve(value);
+            }else if(value.type==='error'){
+              clearTimeout(timeout);ws.off('message',onMessage);
+              reject(Error('Room creation rejected: '+value.message));
+            }
+          }catch{}
+        };
+        ws.on('message',onMessage);
+        ws.send(JSON.stringify({type:'create',name:'Headless startup test',nickname:'Test'}));
+      });
+      assert.match(joined.code,/^[0-9A-F]{6}$/);
     }finally{ws.close();}
     console.log('STARTUP: /health and WebSocket ready in '+(Date.now()-started)+' ms');
   }finally{
