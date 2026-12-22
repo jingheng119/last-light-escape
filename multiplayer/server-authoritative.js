@@ -282,7 +282,10 @@ function createRoom(name){
       persistActiveMatch(room);
       persistCompletedMatch(room);
       room.ticks++;
-      publish(room,room.ticks%150===0);
+      // Keep the authoritative simulation at 30 Hz, but publish visual state
+      // at 15 Hz. This avoids serializing and broadcasting the full Stage IV
+      // shadow/light state on every simulation tick.
+      if(room.ticks%2===0)publish(room,room.ticks%150===0);
       const tickDuration=performance.now()-tickStarted;
       if(tickDuration>25&&Date.now()-room.slowTickLogAt>10000){
         room.slowTickLogAt=Date.now();
