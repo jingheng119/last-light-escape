@@ -199,10 +199,10 @@ function recordFloorTime(room){
   if(status!=='leveldone'&&status!=='victory')return;
   const progress=room.engine.floorTimeStatus();
   const floor=Number(progress.levelIndex)+1;
-  const cleared=status==='leveldone'||(status==='victory'&&floor===13);
+  const cleared=status==='leveldone'||(status==='victory'&&floor===15);
   if(!cleared||room.floorTimes.has(floor))return;
   const seconds=Number(progress.elapsed);
-  if(!Number.isInteger(floor)||floor<1||floor>13||!Number.isFinite(seconds)||seconds<0)return;
+  if(!Number.isInteger(floor)||floor<1||floor>15||!Number.isFinite(seconds)||seconds<0)return;
   if(!room.floorTimes.has(floor))room.floorTimes.set(floor,seconds);
 }
 function persistCompletedMatch(room,incomplete=false){
