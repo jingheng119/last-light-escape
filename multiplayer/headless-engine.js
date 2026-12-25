@@ -250,7 +250,7 @@ const bridge=`
         countdownRemaining:state==='countdown'?countdownRemaining:0,
         player,guestPlayer,players:[player.disconnected?null:player,guestPlayer?.disconnected?null:guestPlayer,...extraPlayers.map(p=>p?.disconnected?null:p)],
         playerRoles:[classChoice,guestClassChoice,...extraControls.map(c=>c.role)],
-        cores,relay,exit,decoys,illusions,noiseEvents,skillWaves,survivor,technician,echoAlly,
+        cores,relay,exit,decoys,illusions,noiseEvents,skillWaves,survivor,technician,echoAlly,sentinelAlly,
         classChoice,guestClassChoice,
         hollows:hollows.map(h=>({
           x:h.x,y:h.y,angle:h.angle,variant:h.variant,
