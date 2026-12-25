@@ -223,7 +223,7 @@
     visualSnapshots.push({
       at,
       players:players.map(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?{x:p.x,y:p.y}:null),
-      allies:[snapshot.survivor,snapshot.technician,snapshot.echoAlly].map(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?{x:p.x,y:p.y}:null),
+      allies:[snapshot.survivor,snapshot.technician,snapshot.echoAlly,snapshot.sentinelAlly].map(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?{x:p.x,y:p.y}:null),
       hollows:Array.isArray(snapshot.hollows)?snapshot.hollows.map(p=>({x:p.x,y:p.y})):[],
       shadows:Array.isArray(snapshot.streetlightShadows)?snapshot.streetlightShadows.map(p=>({id:p.id,x:p.x,y:p.y})):[],
       illusions:Array.isArray(snapshot.illusions)?snapshot.illusions.map(p=>({id:p.id,x:p.x,y:p.y})):[],
@@ -371,7 +371,7 @@
     }
     for(const teammate of remotePlayers)
       setVisualPosition(teammate,sample.players?.[teammate.slot-1]);
-    [survivor,technician,echoAlly].forEach((ally,i)=>setVisualPosition(ally,sample.allies?.[i]));
+    [survivor,technician,echoAlly,sentinelAlly].forEach((ally,i)=>setVisualPosition(ally,sample.allies?.[i]));
     hollows.forEach((h,i)=>setVisualPosition(h,sample.hollows?.[i]));
     const shadowPositions=new Map((sample.shadows||[]).filter(shadow=>Number.isInteger(shadow?.id)).map(shadow=>[shadow.id,shadow]));
     streetlightShadows.forEach(shadow=>setVisualPosition(shadow,shadowPositions.get(shadow.id)));
@@ -4929,7 +4929,7 @@ undefined
     skillWaves=Array.isArray(d.skillWaves)?d.skillWaves.map(wave=>({
       ...wave,_renderAge:Number(wave.age)||0,_renderReceivedAt:waveReceivedAt
     })):[];
-    survivor=d.survivor;technician=d.technician;echoAlly=d.echoAlly||null;
+    survivor=d.survivor;technician=d.technician;echoAlly=d.echoAlly||null;sentinelAlly=d.sentinelAlly||null;
     elapsed=d.elapsed;overallElapsed=d.overallElapsed;clock=d.clock;alertLevel=d.alertLevel;
     state=d.state;
     if(state==='countdown'){
