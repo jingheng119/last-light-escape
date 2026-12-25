@@ -10,7 +10,7 @@
   const MAX_HEARTS=9;
   let W=992,H=672;
   let COLS=31,ROWS=21;
-  const STAGE_ONE_FLOORS=3,STAGE_TWO_FLOORS=4,STAGE_THREE_FLOORS=5,STAGE_FOUR_FLOORS=1,STAGE_TWO_SIZE={cols:36,rows:26},STAGE_THREE_SIZE={cols:41,rows:31},STAGE_FOUR_SIZE={cols:46,rows:36};
+  const STAGE_ONE_FLOORS=3,STAGE_TWO_FLOORS=4,STAGE_THREE_FLOORS=5,STAGE_FOUR_FLOORS=3,STAGE_TWO_SIZE={cols:36,rows:26},STAGE_THREE_SIZE={cols:41,rows:31},STAGE_FOUR_SIZE={cols:46,rows:36};
   const CONFIGS = [
     // Retained original floors: Stage 1 (3, 6, 9), Stage 2 (3, 6, 7, 9), Stage 3 (3, 4, 6, 7, 9).
     { name: 'THE BROKEN WARD', seed: 4207, cores: 2, enemies: 5, loops: 0.21, speed: 1.34,stage:1,stageFloor:1,sourceFloor:3,note: 'The final normally lit floor. Learn to use cover and your class ability.' },
@@ -25,7 +25,9 @@
     { name:'THE FRACTURED CORE',seed:34566,cores:7,enemies:17,loops:0.270,speed:1.75,stage:3,architecture:'signal',enemyVariant:'standard',allyVariant:'survivor',theme:{floor:'#17232b',wall:'#0c151f',trim:'#36586b',line:'#4f798a',glow:'#6ca9bd'},stageFloor:3,sourceFloor:6,note:'STAGE III · The Lost Signal · Sector 06 / 09.' },
     { name:'THE LOST FREQUENCY',seed:36077,cores:7,enemies:18,loops:0.276,speed:1.77,stage:3,architecture:'signal',enemyVariant:'standard',allyVariant:'survivor',theme:{floor:'#17232b',wall:'#0c151f',trim:'#36586b',line:'#4f798a',glow:'#6ca9bd'},stageFloor:4,sourceFloor:7,note:'STAGE III · The Lost Signal · Sector 07 / 09.' },
     { name:'THE LAST SIGNAL',seed:39099,cores:8,enemies:19,loops:0.288,speed:1.81,stage:3,architecture:'signal',enemyVariant:'standard',allyVariant:'survivor',theme:{floor:'#17232b',wall:'#0c151f',trim:'#36586b',line:'#4f798a',glow:'#6ca9bd'},stageFloor:5,sourceFloor:9,note:'STAGE III · The Lost Signal · Sector 09 / 09.' },
-    { name:'THE WHITE ROOM',seed:42109,cores:8,enemies:21,loops:0.30,speed:1.82,stage:4,architecture:'signal',enemyVariant:'standard',allyVariant:'survivor',theme:{floor:'#d9dfe2',wall:'#68747c',trim:'#aab6bc',line:'#eef4f6',glow:'#f5fbff'},stageFloor:1,sourceFloor:10,note:'STAGE IV · The White Room · Final Floor.' },
+    { name:'THE WHITE ROOM',seed:42109,cores:8,enemies:21,loops:0.30,speed:1.82,stage:4,architecture:'signal',enemyVariant:'standard',allyVariant:'survivor',theme:{floor:'#d9dfe2',wall:'#68747c',trim:'#aab6bc',line:'#eef4f6',glow:'#f5fbff'},stageFloor:1,sourceFloor:10,note:'STAGE IV · The White Room · Floor 01 / 03.' },
+    { name:'THE WHITE ROOM',seed:43891,cores:9,enemies:22,loops:0.31,speed:1.84,stage:4,architecture:'signal',enemyVariant:'standard',allyVariant:'survivor',theme:{floor:'#d9dfe2',wall:'#68747c',trim:'#aab6bc',line:'#eef4f6',glow:'#f5fbff'},stageFloor:2,sourceFloor:11,note:'STAGE IV · The White Room · Floor 02 / 03.' },
+    { name:'THE WHITE ROOM',seed:45677,cores:10,enemies:23,loops:0.32,speed:1.86,stage:4,architecture:'signal',enemyVariant:'standard',allyVariant:'survivor',theme:{floor:'#d9dfe2',wall:'#68747c',trim:'#aab6bc',line:'#eef4f6',glow:'#f5fbff'},stageFloor:3,sourceFloor:12,note:'STAGE IV · The White Room · Floor 03 / 03.' },
   ];
   const $ = s => document.querySelector(s);
   const canvas = $('#game'), ctx = canvas.getContext('2d');
@@ -1909,7 +1911,7 @@
       }else if(levelIndex===STAGE_ONE_FLOORS+STAGE_TWO_FLOORS-1){
         setOverlay('STAGE TWO COMPLETE','You escaped all four sectors of The Copper Engine. Your remaining hearts carry into the Lost Signal.','ENTER STAGE THREE','FIVE NEW FLOORS AWAIT');
       }else if(levelIndex===STAGE_ONE_FLOORS+STAGE_TWO_FLOORS+STAGE_THREE_FLOORS-1){
-        setOverlay('STAGE THREE COMPLETE','You cleared The Lost Signal. Your remaining hearts carry into The White Room.','ENTER STAGE FOUR','ONE FINAL FLOOR AWAITS');
+        setOverlay('STAGE THREE COMPLETE','You cleared The Lost Signal. Your remaining hearts carry into The White Room.','ENTER STAGE FOUR','THREE FINAL FLOORS AWAIT');
       }else setOverlay('FLOOR CLEARED',`You restored the relay, collected every core, and escaped ${CONFIGS[levelIndex].name.toLowerCase()} in ${formatTime(elapsed)}.`,'DESCEND DEEPER','THE NEXT FLOOR IS MORE DANGEROUS');
     }
   }
