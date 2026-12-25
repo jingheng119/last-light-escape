@@ -4709,7 +4709,7 @@ undefined
     const strength=Math.hypot(x,y)/maxRange;
     const normalizedStrength=strength<deadZone?0:(strength-deadZone)/(1-deadZone);
     // Slightly soften mobile joystick sensitivity while preserving full-speed input.
-    const amount=Math.pow(normalizedStrength,1.15);
+    const amount=Math.pow(normalizedStrength,1.3225);
     let ux=length?dx/length:0,uy=length?dy/length:0;
     if(Math.abs(ux)<.18){ux=0;uy=Math.sign(uy);}
     else if(Math.abs(uy)<.18){uy=0;ux=Math.sign(ux);}
