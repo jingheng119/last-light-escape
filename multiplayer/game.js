@@ -51,7 +51,7 @@
     });
   }
   let state = 'menu', levelIndex = 0, grid, cells, player, cores, relay, exit, hollows, decoys, mirrors=[], particles = [];
-  let roomTiles = new Set(), noiseEvents = [], illusions = [], survivor = null, technician = null, echoAlly = null, streetlightShadows = [], prismShots = [], prismFields = [];
+  let roomTiles = new Set(), noiseEvents = [], illusions = [], survivor = null, technician = null, echoAlly = null, sentinelAlly = null, streetlightShadows = [], prismShots = [], prismFields = [];
   // Stable identity lets visual interpolation track the same shadow across snapshots.
   let nextStreetlightShadowId=1,nextPrismShotId=1,nextIllusionId=1;
   // Slots 3–5 are simulated on the server, with the same original rules.
@@ -619,7 +619,7 @@
   const validRole=role=>Object.hasOwn(ROLE_DETAILS,role)?role:'scout';
   const TECHNICIAN_COOLDOWN_FACTOR=.70;
   const cooldownFactor=()=>technician?.rescued?TECHNICIAN_COOLDOWN_FACTOR:1;
-  const alliesReady=()=>survivor.rescued&&dist(survivor,exit)<2.0&&(!technician||(technician.rescued&&dist(technician,exit)<2.0))&&(!echoAlly||(echoAlly.rescued&&dist(echoAlly,exit)<2.0));
+  const alliesReady=()=>survivor.rescued&&dist(survivor,exit)<2.0&&(!technician||(technician.rescued&&dist(technician,exit)<2.0))&&(!echoAlly||(echoAlly.rescued&&dist(echoAlly,exit)<2.0))&&(!sentinelAlly||(sentinelAlly.rescued&&dist(sentinelAlly,exit)<2.0));
   // A room with one player has one exit requirement; a room with two
   // players requires BOTH survivors to reach the elevator together.
   // All living players must reach the elevator; a downed player spectates.
@@ -850,7 +850,12 @@
       const echoSpot=selectSpot(reserved,13,distances,false);reserved.push(echoSpot);
       echoAlly={...TILE_CENTER(echoSpot.x,echoSpot.y),variant:'echo',rescued:false,extracted:false,followPath:[],followIndex:0,repath:0};
     }
-    player={slot:1,bondedOn:null,...TILE_CENTER(1,1),hp:hostDisconnected?0:carriedHealth,disconnected:hostDisconnected,invincible:0,phaseEchoCharge:0,phaseEchoTime:0,phaseEchoGranted:false,dashCooldown:0,dashTime:0,dashDir:{x:1,y:0},decoys:3,decoyCooldown:0,facing:{x:1,y:0},trail:[],abilityCooldown:0,abilityCharges:SKILL_MAX_CHARGES[classChoice],anchor:null};
+    sentinelAlly=null;
+    if(cfg.stage===4){
+      const sentinelSpot=selectSpot(reserved,13,distances,false);reserved.push(sentinelSpot);
+      sentinelAlly={...TILE_CENTER(sentinelSpot.x,sentinelSpot.y),variant:'sentinel',rescued:false,extracted:false,followPath:[],followIndex:0,repath:0};
+    }
+    player={slot:1,bondedOn:null,...TILE_CENTER(1,1),sanctuaryIdle:0,sanctuaryActive:false,hp:hostDisconnected?0:carriedHealth,disconnected:hostDisconnected,invincible:0,phaseEchoCharge:0,phaseEchoTime:0,phaseEchoGranted:false,dashCooldown:0,dashTime:0,dashDir:{x:1,y:0},decoys:3,decoyCooldown:0,facing:{x:1,y:0},trail:[],abilityCooldown:0,abilityCharges:SKILL_MAX_CHARGES[classChoice],anchor:null};
     if(roomRole==='host'&&guestPlayer){newGuest();guestPlayer.hp=guestCarriedHealth;}
     for(let i=0;i<3;i++){
       if(extraActive[i]){
@@ -956,7 +961,7 @@
     if(ui.mobileStage)ui.mobileStage.textContent=stageFloorLabel;
     if(ui.desktopStage)ui.desktopStage.textContent=stageFloorLabel;
     ui.allyLabel.textContent=cfg.stage>=2?'ALLIES':'SURVIVOR';
-    ui.rescueObjective.textContent=cfg.stage>=2?'✚ Rescue both allies':'✚ Rescue the survivor';
+    ui.rescueObjective.textContent=cfg.stage===4?'✚ Rescue all four allies':cfg.stage>=2?'✚ Rescue both allies':'✚ Rescue the survivor';
     const gameShell=$('.game-shell');
     gameShell.classList.toggle('stage-two',cfg.stage===2);
     gameShell.classList.toggle('stage-three',cfg.stage===3);
@@ -1017,7 +1022,12 @@
     for(const dx of [-r,r])for(const dy of [-r,r])if(!floorAt(Math.floor(x+dx),Math.floor(y+dy)))return false;
     return true;
   }
-  function moveEntity(e,dx,dy,r=.26,assist=0) {
+  function sanctuaryBlocksEnemyStep(entity,x,y){
+    const enemy=entity?.variant==='streetlight'||entity?.variant==='standard'||entity?.source==='player'||entity?.source==='hollow';
+    if(!enemy||CONFIGS[levelIndex]?.stage!==4||!sentinelAlly?.rescued)return false;
+    return allPlayers().some(p=>p&&p.hp>0&&!p.disconnected&&p.sanctuaryActive&&Math.hypot(entity.x-p.x,entity.y-p.y)>=3&&Math.hypot(x-p.x,y-p.y)<3);
+  }
+  function moveEntity(e,dx,dy,r=.26,assist=0){
     // Continuous short steps preserve solid-wall collision even at dash speed.
     // Sliding keeps the free axis moving; doorway assist smoothly centers the
     // player into an open lane instead of requiring pixel-perfect steering.
@@ -1028,14 +1038,14 @@
     let correctionBudget=Math.min(assist*.28,.075);
     function moveAxis(axis,delta) {
       if(!delta)return false;
-      if(canStand(e.x+(axis==='x'?delta:0),e.y+(axis==='y'?delta:0),r)){
+      if(canStand(e.x+(axis==='x'?delta:0),e.y+(axis==='y'?delta:0),r)&&!sanctuaryBlocksEnemyStep(e,e.x+(axis==='x'?delta:0),e.y+(axis==='y'?delta:0))){
         e[axis]+=delta;return true;
       }
       let lo=0,hi=1;
       for(let k=0;k<9;k++){
         const mid=(lo+hi)/2;
         if(canStand(e.x+(axis==='x'?delta*mid:0),
-                    e.y+(axis==='y'?delta*mid:0),r))lo=mid;
+                    e.y+(axis==='y'?delta*mid:0),r)&&!sanctuaryBlocksEnemyStep(e,e.x+(axis==='x'?delta*mid:0),e.y+(axis==='y'?delta*mid:0)))lo=mid;
         else hi=mid;
       }
       if(lo>.001){e[axis]+=delta*lo;return true;}
@@ -1080,7 +1090,7 @@
     }
     for(let i=0;i<steps;i++){
       const beforeX=e.x,beforeY=e.y;
-      if(canStand(e.x+sx,e.y+sy,r)){e.x+=sx;e.y+=sy;continue;}
+      if(canStand(e.x+sx,e.y+sy,r)&&!sanctuaryBlocksEnemyStep(e,e.x+sx,e.y+sy)){e.x+=sx;e.y+=sy;continue;}
       const majorX=Math.abs(sx)>=Math.abs(sy);
       const first=majorX?'x':'y',second=majorX?'y':'x';
       const forward=majorX?sx:sy;
@@ -1555,10 +1565,16 @@
       notify('ECHO RESCUED — EVERY SURVIVOR GAINS ONE PHASE ECHO!',3);
       beep(1160,.26);updateUI();return;
     }
+    if(sentinelAlly&&!sentinelAlly.rescued&&dist(player,sentinelAlly)<1.5){
+      sentinelAlly.rescued=true;sentinelAlly.repath=0;
+      for(const teammate of allPlayers())if(teammate){teammate.sanctuaryIdle=0;teammate.sanctuaryActive=false;}
+      notify('SENTINEL RESCUED — STOP FOR 1 SECOND TO CREATE A 3-TILE BARRIER!',3.2);
+      beep(1240,.28);updateUI();return;
+    }
     if(dist(player,relay)<1.55){if(!relay.active){relay.active=true;notify('Relay activated! Emergency elevator online if all cores are found.');beep(740,.21);beep(920,.23);}else notify('Relay already active.');updateUI();return;}
     if(dist(player,exit)<1.45){
       if(cores.every(c=>c.collected)&&relay.active&&alliesReady()&&playersAtExit())completeLevel();
-      else notify(!survivor.rescued?'RESCUE THE SURVIVOR FIRST':technician&&!technician.rescued?'RESCUE THE TECHNICIAN FIRST':echoAlly&&!echoAlly.rescued?'RESCUE THE ECHO FIRST':!alliesReady()?'WAIT FOR ALL ALLIES':!cores.every(c=>c.collected)||!relay.active?'ELEVATOR LOCKED — collect cores and activate the relay.':'WAIT FOR YOUR TEAMMATE AT THE ELEVATOR');
+      else notify(!survivor.rescued?'RESCUE THE SURVIVOR FIRST':technician&&!technician.rescued?'RESCUE THE TECHNICIAN FIRST':echoAlly&&!echoAlly.rescued?'RESCUE THE ECHO FIRST':sentinelAlly&&!sentinelAlly.rescued?'RESCUE THE SENTINEL FIRST':!alliesReady()?'WAIT FOR ALL ALLIES':!cores.every(c=>c.collected)||!relay.active?'ELEVATOR LOCKED — collect cores and activate the relay.':'WAIT FOR YOUR TEAMMATE AT THE ELEVATOR');
       return;
     }
     notify('Get closer to an ally, relay, or elevator.');
@@ -1904,7 +1920,7 @@
       else{const speed=Math.min(3.1*dt,d);moveEntity(ally,(stepTo.x-ally.x)/d*speed,(stepTo.y-ally.y)/d*speed,.22);}
     }
   }
-  function updateSurvivor(dt){followAlly(survivor,dt);followAlly(technician,dt);followAlly(echoAlly,dt);}
+  function updateSurvivor(dt){followAlly(survivor,dt);followAlly(technician,dt);followAlly(echoAlly,dt);followAlly(sentinelAlly,dt);}
   function completeLevel(){
     beep(950,.4,'sine',.06);beep(1180,.48,'sine',.03);
     if(levelIndex===CONFIGS.length-1){state='victory';if(!developerSkipped&&(best===0||overallElapsed<best)){best=overallElapsed;try{localStorage.setItem('last-light-best',String(best));}catch(e){}}setOverlay('YOU FOUND THE LIGHT',`All ${CONFIGS.length} floors escaped in ${formatTime(overallElapsed)}. The elevator doors close behind you. Best escape: ${formatTime(best)}.`,'PLAY AGAIN','THE WARD WILL BE WAITING');}
@@ -2208,6 +2224,7 @@
   }
   function updatePlayer(dt){
     if(player.hp<=0||player.disconnected)return;
+    const sanctuaryStartX=player.x,sanctuaryStartY=player.y;
     const ghostTrappedAtStart=player.ghostTrapped>0;
     if(ghostTrappedAtStart)
       player.ghostTrapped=Math.max(0,player.ghostTrapped-dt);
@@ -2238,6 +2255,7 @@
     player.phaseGuardTime=Math.max(0,(player.phaseGuardTime||0)-dt);
     player.decoyCooldown=Math.max(0,player.decoyCooldown-dt);
     if(ghostTrappedAtStart){
+      player.sanctuaryIdle=0;player.sanctuaryActive=false;
       // Ghost Curse immobilises the survivor, but cooldowns continue recharging.
       player.dashTime=0;player.trail=[];
       if(player.ghostTrapped===0){
@@ -2248,6 +2266,7 @@
       return;
     }
     if(player.bondedOn){
+      player.sanctuaryIdle=0;player.sanctuaryActive=false;
       player.dashTime=0;player.trail=[];
       recordRewindPosition(player);
       return;
@@ -2281,6 +2300,11 @@
         moveEntity(player,vx*moveSpeed,vy*moveSpeed,.21,.30);
     }
     player.trail=player.trail.filter(p=>(p.life-=dt)>0);
+    if(CONFIGS[levelIndex]?.stage===4&&sentinelAlly?.rescued&&player.hp>0){
+      const moved=Math.hypot(player.x-sanctuaryStartX,player.y-sanctuaryStartY)>.001;
+      player.sanctuaryIdle=moved?0:Math.min(1.05,(player.sanctuaryIdle||0)+dt);
+      player.sanctuaryActive=player.sanctuaryIdle>=1;
+    }else{player.sanctuaryIdle=0;player.sanctuaryActive=false;}
     recordRewindPosition(player);
     for(const c of cores)if(player.phaseEchoTime<=0&&!c.collected&&dist(player,c)<.58){c.collected=true;notify('POWER CORE RECOVERED');beep(660,.17);setTimeout(()=>beep(990,.19),90);updateUI();}
   }
@@ -3119,7 +3143,10 @@
             moveEntity(h,Math.cos(h.angle)*step,Math.sin(h.angle)*step,.13,.25);
             // Recover from a blocked waypoint instead of pushing into its wall.
             if(Math.hypot(h.x-x,h.y-y)<.001){h.repath=0;h.path=[];h.pathIndex=0;}
-          }else{h.x+=Math.cos(h.angle)*step;h.y+=Math.sin(h.angle)*step;}
+          }else{
+        const nextX=h.x+Math.cos(h.angle)*step,nextY=h.y+Math.sin(h.angle)*step;
+        if(!sanctuaryBlocksEnemyStep(h,nextX,nextY)){h.x=nextX;h.y=nextY;}
+      }
         }
       } else if(h.repath>.2&&h.mode==='patrol')h.repath=.2;
       h.wobble+=dt*5;
@@ -3135,13 +3162,11 @@
     ui.relay.textContent=relay.active?'ACTIVE':'OFFLINE';ui.relay.style.color=relay.active?'#78e8bc':'#d6f4ee';
     ui.decoys.textContent=`DECOYS × ${player.decoys}`;ui.timer.textContent=formatTime(elapsed);
     ui.classStatus.textContent=ROLE_DETAILS[classChoice].label;
-    ui.survivorStatus.textContent=echoAlly
-      ?`${Number(survivor.rescued)+Number(technician.rescued)+Number(echoAlly.rescued)} / 3 ALLIES`
-      :technician?`${Number(survivor.rescued)+Number(technician.rescued)} / 2 ALLIES`
-      :(survivor.rescued?'FOLLOWING':'TRAPPED');
+    const allyList=[survivor,technician,echoAlly,sentinelAlly].filter(Boolean);
+    ui.survivorStatus.textContent=allyList.length>1?`${allyList.filter(ally=>ally.rescued).length} / ${allyList.length} ALLIES`:(survivor.rescued?'FOLLOWING':'TRAPPED');
     // Glow the entire Objectives group only after every mission goal has
     // been completed. Stage 2 requires both rescued allies.
-    const allAlliesRescued=!!survivor?.rescued&&(!technician||!!technician.rescued)&&(!echoAlly||!!echoAlly.rescued);
+    const allAlliesRescued=!!survivor?.rescued&&(!technician||!!technician.rescued)&&(!echoAlly||!!echoAlly.rescued)&&(!sentinelAlly||!!sentinelAlly.rescued);
     const allCoresCollected=cores.length>0&&cores.every(core=>core.collected);
     const objectivesComplete=allAlliesRescued&&allCoresCollected&&!!relay.active;
     $('#objectivesPanel').classList.toggle('all-complete',objectivesComplete);
@@ -3390,7 +3415,17 @@
       ctx.fillStyle=echoAlly.rescued?'#93dfff':'#c4afff';ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fill();
       ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.fillText(echoAlly.rescued?'ECHO':'HELP',x,y-20);
     }
+    if(sentinelAlly){const x=sentinelAlly.x*TILE,y=sentinelAlly.y*TILE;halo(x,y,66,sentinelAlly.rescued?'#73e5d040':'#7fd8e638');ctx.strokeStyle='#8ce7df';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,12,0,Math.PI*2);ctx.stroke();ctx.fillStyle=sentinelAlly.rescued?'#a8fff0':'#78cfc9';ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fill();ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.fillText(sentinelAlly.rescued?'SENTINEL':'HELP',x,y-20);}
     for(const d of decoys){const x=d.x*TILE,y=d.y*TILE,rad=(d.age*50)%80;ctx.strokeStyle=`rgba(244,191,101,${Math.min(.7,d.life/5)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(x,y,Math.max(0,rad-24),0,Math.PI*2);ctx.stroke();diamond(x,y,7,'#ffd179');}
+  }
+  function drawSanctuaryBarriers(){
+    if(!sentinelAlly?.rescued||CONFIGS[levelIndex]?.stage!==4)return;
+    const people=roomRole==='none'?[player]:[player,...remotePlayers];
+    for(const p of people){if(!p||p.hp<=0||!p.sanctuaryActive)continue;
+      const x=p.x*TILE,y=p.y*TILE,r=3*TILE,pulse=1+Math.sin(clock*3+(p.slot||1))*.025;
+      ctx.save();ctx.fillStyle='rgba(94,218,207,.045)';ctx.beginPath();ctx.arc(x,y,r*pulse,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='rgba(127,239,225,.76)';ctx.lineWidth=2.2;ctx.setLineDash([9,6]);ctx.beginPath();ctx.arc(x,y,r*pulse,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.restore();
+    }
   }
   function drawAnchors(){
     const people=roomRole==='none'?[player]:[player,...remotePlayers];
@@ -4161,13 +4196,14 @@ undefined
     }
   }
   function drawMarker(x,y,clr,label){const a=clock*2;ctx.save();ctx.translate(x,y);ctx.strokeStyle=clr;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,12+Math.sin(a)*2,0,Math.PI*2);ctx.stroke();ctx.fillStyle=clr;ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.fillText(label,0,-19);ctx.restore();}
-  function objectiveDirection(){const candidates=[...cores.filter(c=>!c.collected),...(!survivor.rescued?[survivor]:[]),...(technician&&!technician.rescued?[technician]:[]),...(echoAlly&&!echoAlly.rescued?[echoAlly]:[]),...(!relay.active?[relay]:[])];return candidates.length?candidates.reduce((nearest,target)=>!nearest||dist(player,target)<dist(player,nearest)?target:nearest, null):exit;}
+  function objectiveDirection(){const candidates=[...cores.filter(c=>!c.collected),...(!survivor.rescued?[survivor]:[]),...(technician&&!technician.rescued?[technician]:[]),...(echoAlly&&!echoAlly.rescued?[echoAlly]:[]),...(sentinelAlly&&!sentinelAlly.rescued?[sentinelAlly]:[]),...(!relay.active?[relay]:[])];return candidates.length?candidates.reduce((nearest,target)=>!nearest||dist(player,target)<dist(player,nearest)?target:nearest, null):exit;}
   function directionLabel(){
     const target=objectiveDirection();
     if(cores.includes(target))return 'FIND THE CORES';
     if(target===survivor)return 'RESCUE THE ALLY';
     if(target===technician)return 'FIND TECHNICIAN';
     if(target===echoAlly)return 'RESCUE ECHO';
+    if(target===sentinelAlly)return 'RESCUE SENTINEL';
     return target===relay?'ACTIVATE RELAY':'REACH THE EXIT';
   }
   function drawDirectionalHUD(){
@@ -4282,7 +4318,7 @@ undefined
       message='REVIVING TEAMMATE · '+Math.max(0,REVIVE_SECONDS-(fallen.reviveProgress||0)).toFixed(1)+'s';
     if(player.hp<=0&&remotePlayers.some(p=>p.hp>0))
       message='SOUL DOWN · WAIT FOR TEAMMATE';
-    if(!message){if(!survivor.rescued&&dist(player,survivor)<1.5)message='[ E ] RESCUE SURVIVOR';else if(technician&&!technician.rescued&&dist(player,technician)<1.5)message='[ E ] RESCUE TECHNICIAN';else if(dist(player,relay)<1.55&&!relay.active)message='[ E ] ACTIVATE RELAY';else if(dist(player,exit)<1.5)message=relay.active&&cores.every(c=>c.collected)&&alliesReady()?(playersAtExit()?'[ E ] ESCAPE':'WAIT FOR TEAMMATE'):'ELEVATOR / ALLIES NOT READY';
+    if(!message){if(!survivor.rescued&&dist(player,survivor)<1.5)message='[ E ] RESCUE SURVIVOR';else if(technician&&!technician.rescued&&dist(player,technician)<1.5)message='[ E ] RESCUE TECHNICIAN';else if(echoAlly&&!echoAlly.rescued&&dist(player,echoAlly)<1.5)message='[ E ] RESCUE ECHO';else if(sentinelAlly&&!sentinelAlly.rescued&&dist(player,sentinelAlly)<1.5)message='[ E ] RESCUE SENTINEL';else if(dist(player,relay)<1.55&&!relay.active)message='[ E ] ACTIVATE RELAY';else if(dist(player,exit)<1.5)message=relay.active&&cores.every(c=>c.collected)&&alliesReady()?(playersAtExit()?'[ E ] ESCAPE':'WAIT FOR TEAMMATE'):'ELEVATOR / ALLIES NOT READY';
     }
     if(message){roundedRect(W/2-111,H-54,222,30,7,'#071c23e8');ctx.strokeStyle='#43786e';ctx.strokeRect(W/2-111,H-54,222,30);ctx.fillStyle='#d4fff2';ctx.fillText(message,W/2,H-35);}
   }
@@ -4388,7 +4424,7 @@ undefined
     const y1=Math.min(ROWS,Math.ceil((camera.y+H/CAMERA_ZOOM)/TILE)+1);
     for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)
       (grid[y][x]===1?drawWall:drawFloor)(x,y);
-    drawItems();drawAnchors();drawHollows();drawIllusions();drawPlayer();drawOtherPlayer();drawDarkness();drawPrismEnemy();drawPrismEffects();drawStreetlightEffects();drawPhaseEchoPlayers();drawSkillWaves();drawAtmosphere();drawNameplates();drawChatBubbles();
+    drawItems();drawAnchors();drawHollows();drawIllusions();drawPlayer();drawOtherPlayer();drawDarkness();drawSanctuaryBarriers();drawPrismEnemy();drawPrismEffects();drawStreetlightEffects();drawPhaseEchoPlayers();drawSkillWaves();drawAtmosphere();drawNameplates();drawChatBubbles();
     if(bondTargeting&&classChoice==='symbiote'){
       const selected=chosenBondTarget(),cx=player.x*TILE,cy=player.y*TILE;
       ctx.save();ctx.strokeStyle='rgba(152,245,183,.83)';ctx.lineWidth=2;
