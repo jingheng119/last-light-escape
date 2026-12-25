@@ -11,7 +11,7 @@ export function achievementsForResult(result){
   if(result.floorsCleared>=7)badges.push({id:'engine',title:'Copper Survivor',description:'Clear Stage 2'});
   if(result.floorsCleared>=12)
     badges.push({id:'signal',title:'The Lost Signal',description:'Clear Stage 3'});
-  if(result.outcome==='victory'&&result.floorsCleared===13)
+  if(result.outcome==='victory'&&result.floorsCleared===15)
     badges.push({id:'white_room',title:'White Room Survivor',description:'Clear Stage 4'});
   if(result.outcome==='victory'&&result.players.length===1)
     badges.push({id:'solo',title:'Lone Survivor',description:'Complete the game alone'});
@@ -29,7 +29,7 @@ export function buildFloorProgress(room){
   const snapshot=room.engine.snapshot(false);
   if(snapshot.state!=='leveldone')return null;
   const floorsCleared=snapshot.levelIndex+1;
-  if(!Number.isInteger(floorsCleared)||floorsCleared<1||floorsCleared>=13)return null;
+  if(!Number.isInteger(floorsCleared)||floorsCleared<1||floorsCleared>=15)return null;
   const eligible=!room.unranked;
   const achievements=eligible&&floorsCleared===3?
     [{id:'ward',title:'Ward Escape',description:'Clear Stage 1'}]:
@@ -56,14 +56,14 @@ export function buildMatchResult(room,{incomplete=false}={}){
     matchId:room.matchId,
     roomName:String(room.name||'Hollow Ward').slice(0,32),
     outcome:isIncomplete?'incomplete':snapshot.state,
-    floorsCleared:Math.max(0,Math.min(13,Number(snapshot.levelIndex)||0))+
+    floorsCleared:Math.max(0,Math.min(15,Number(snapshot.levelIndex)||0))+
       (snapshot.state==='victory'||snapshot.state==='leveldone'?1:0),
     elapsedSeconds:Math.max(0,Number(snapshot.overallElapsed)||0),
-    competitive:!room.unranked&&snapshot.state==='victory'&&snapshot.levelIndex===12,
+    competitive:!room.unranked&&snapshot.state==='victory'&&snapshot.levelIndex===14,
     isDeveloperRun:Boolean(room.unranked),
     players,
     floorTimes:[...(room.floorTimes||new Map()).entries()]
-      .filter(([floor,seconds])=>Number.isInteger(Number(floor))&&Number(floor)>=1&&Number(floor)<=13&&Number.isFinite(Number(seconds))&&Number(seconds)>=0)
+      .filter(([floor,seconds])=>Number.isInteger(Number(floor))&&Number(floor)>=1&&Number(floor)<=15&&Number.isFinite(Number(seconds))&&Number(seconds)>=0)
       .map(([floor,seconds])=>({floor:Number(floor),seconds:Number(seconds)}))
       .sort((a,b)=>a.floor-b.floor)
   };
@@ -280,7 +280,8 @@ export function makeMatchStore({databaseUrl=process.env.DATABASE_URL,loadDriver=
               (6,2,3,'The Copper Engine'),(7,2,4,'The Copper Engine'),
               (8,3,1,'The Lost Signal'),(9,3,2,'The Lost Signal'),
               (10,3,3,'The Lost Signal'),(11,3,4,'The Lost Signal'),
-              (12,3,5,'The Lost Signal'),(13,4,1,'The White Room')
+              (12,3,5,'The Lost Signal'),(13,4,1,'The White Room'),
+              (14,4,2,'The White Room'),(15,4,3,'The White Room')
           ),
           stage_list(stage,name,min_floors) AS (
             VALUES (1,'Hollow Ward',0),(2,'The Copper Engine',3),
@@ -359,7 +360,7 @@ export function makeMatchStore({databaseUrl=process.env.DATABASE_URL,loadDriver=
              floors_cleared,achievements,completed_at
           FROM last_light_matches
           WHERE competitive=TRUE AND is_developer_run=FALSE
-            AND outcome='victory' AND floors_cleared=13
+            AND outcome='victory' AND floors_cleared=15
             AND jsonb_typeof(players)='array'
             AND jsonb_array_length(players) ${condition}
           ORDER BY elapsed_seconds ASC,completed_at ASC LIMIT 20`);
