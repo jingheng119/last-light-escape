@@ -871,7 +871,10 @@
     const invisibleCount=cfg.stage===3?stageThreeInvisibleCounts[cfg.sourceFloor-1]:baseInvisibleCount;
     const stageThreeGhostCounts=[18,18,19,19,20];
     const ghostCount=cfg.stage===3?stageThreeGhostCounts[cfg.stageFloor-1]:0;
-    const totalEnemies=cfg.stage===3?standardCount+invisibleCount+ghostCount:cfg.stage===4?23:cfg.enemies;
+    const stageFourLumenCount=cfg.stage===4?[9,12,15][cfg.stageFloor-1]:0;
+    const stageFourWatcherCount=cfg.stage===4?3:0;
+    const stageFourNormalCount=cfg.stage===4?cfg.stageFloor+2:0;
+    const totalEnemies=cfg.stage===3?standardCount+invisibleCount+ghostCount:cfg.stage===4?stageFourLumenCount+stageFourWatcherCount+stageFourNormalCount:cfg.enemies;
     // Stage 4 streetlights use farthest-point placement so they cover the
     // maze instead of clustering around the same central region.
     const streetlightSpots=[];
@@ -879,7 +882,7 @@
       // Keep Streetlights outside the initial survivor spawn's 7-tile light radius.
       const available=cells.filter(p=>!reserved.some(a=>a.x===p.x&&a.y===p.y)
         &&Math.hypot(p.x-start.x,p.y-start.y)>7);
-      while(streetlightSpots.length<15&&available.length){
+      while(streetlightSpots.length<stageFourLumenCount&&available.length){
         let bestIndex=0,bestScore=-Infinity;
         for(let k=0;k<available.length;k++){
           const p=available[k];
@@ -925,7 +928,7 @@
         ?cells.filter(q=>Math.hypot(q.x-start.x,q.y-start.y)>7&&reserved.every(a=>Math.abs(a.x-q.x)+Math.abs(a.y-q.y)>=8))
           .sort((a,b)=>Math.hypot(a.x-hunterCorner.x,a.y-hunterCorner.y)-Math.hypot(b.x-hunterCorner.x,b.y-hunterCorner.y))[0]
         :null;
-      const p=hunterSpot||(cfg.stage===4&&i<15&&streetlightSpots[i]
+      const p=hunterSpot||(cfg.stage===4&&i<stageFourLumenCount&&streetlightSpots[i]
         ?streetlightSpots[i]:selectSpot(reserved,cfg.stage>=2?8:5,distances,false,{x:start.x,y:start.y,radius:7}));
       // If the map has no remaining valid tile, skip the spawn rather than
       // violating the seven-tile safe zone around the player's start.
@@ -933,7 +936,7 @@
       reserved.push(p);
       const variant=cfg.stage===3?(i<standardCount?'standard':i<standardCount+invisibleCount?'invisible':'ghost'):
         cfg.stage===2?(i===0?'hunter':i<=3?'dasher':'standard'):
-        cfg.stage===4?(i<15?'streetlight':i<18?'prism':'standard'):(cfg.enemyVariant||'standard');
+        cfg.stage===4?(i<stageFourLumenCount?'streetlight':i<stageFourLumenCount+stageFourWatcherCount?'prism':'standard'):(cfg.enemyVariant||'standard');
       hollows.push({x:p.x+.5,y:p.y+.5,variant,home:{x:p.x,y:p.y},speed:cfg.speed*(.9+rand()*.18)*(variant==='hunter' ? 1.15 : variant==='streetlight' ? 0.4 : 1),
         path:[],pathIndex:0,repath:0,mode:'patrol',chaseUntil:0,target:null,angle:rand()*6.28,
         wobble:rand()*10,patrolWait:rand()*1.6,searchPoints:0,heardAt:-100,stunned:0,hunterPauseTimer:0,
