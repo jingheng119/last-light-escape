@@ -1025,7 +1025,7 @@
   function sanctuaryBlocksEnemyStep(entity,x,y){
     const enemy=entity?.variant==='streetlight'||entity?.variant==='standard'||entity?.source==='player'||entity?.source==='hollow';
     if(!enemy||CONFIGS[levelIndex]?.stage!==4||!sentinelAlly?.rescued)return false;
-    return allPlayers().some(p=>p&&p.hp>0&&!p.disconnected&&p.sanctuaryActive&&Math.hypot(entity.x-p.x,entity.y-p.y)>=3&&Math.hypot(x-p.x,y-p.y)<3);
+    return allPlayers().some(p=>p&&p.hp>0&&!p.disconnected&&p.sanctuaryActive&&Math.hypot(entity.x-p.x,entity.y-p.y)>=1&&Math.hypot(x-p.x,y-p.y)<1);
   }
   function moveEntity(e,dx,dy,r=.26,assist=0){
     // Continuous short steps preserve solid-wall collision even at dash speed.
@@ -1568,7 +1568,7 @@
     if(sentinelAlly&&!sentinelAlly.rescued&&dist(player,sentinelAlly)<1.5){
       sentinelAlly.rescued=true;sentinelAlly.repath=0;
       for(const teammate of allPlayers())if(teammate){teammate.sanctuaryIdle=0;teammate.sanctuaryActive=false;}
-      notify('SENTINEL RESCUED — STOP FOR 1 SECOND TO CREATE A 3-TILE BARRIER!',3.2);
+      notify('SENTINEL RESCUED — STOP FOR 1 SECOND TO CREATE A 1-TILE BARRIER!',3.2);
       beep(1240,.28);updateUI();return;
     }
     if(dist(player,relay)<1.55){if(!relay.active){relay.active=true;notify('Relay activated! Emergency elevator online if all cores are found.');beep(740,.21);beep(920,.23);}else notify('Relay already active.');updateUI();return;}
@@ -3422,7 +3422,7 @@
     if(!sentinelAlly?.rescued||CONFIGS[levelIndex]?.stage!==4)return;
     const people=roomRole==='none'?[player]:[player,...remotePlayers];
     for(const p of people){if(!p||p.hp<=0||!p.sanctuaryActive)continue;
-      const x=p.x*TILE,y=p.y*TILE,r=3*TILE,pulse=1+Math.sin(clock*3+(p.slot||1))*.025;
+      const x=p.x*TILE,y=p.y*TILE,r=1*TILE,pulse=1+Math.sin(clock*3+(p.slot||1))*.025;
       ctx.save();ctx.fillStyle='rgba(94,218,207,.045)';ctx.beginPath();ctx.arc(x,y,r*pulse,0,Math.PI*2);ctx.fill();
       ctx.strokeStyle='rgba(127,239,225,.76)';ctx.lineWidth=2.2;ctx.setLineDash([9,6]);ctx.beginPath();ctx.arc(x,y,r*pulse,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.restore();
     }
