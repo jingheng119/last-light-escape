@@ -19,7 +19,7 @@ export function achievementsForResult(result){
     badges.push({id:'team',title:'Together Through Darkness',description:'Complete the game as a team'});
   if(result.outcome==='victory'&&result.players.every(p=>p.hearts>0))
     badges.push({id:'alive',title:'Everyone Made It',description:'Finish with every teammate alive'});
-  if(result.outcome==='victory'&&result.floorsCleared===13){
+  if(result.outcome==='victory'&&result.floorsCleared===15){
     for(const role of new Set(result.players.map(p=>p.role).filter(role=>VALID_ROLES.has(role))))
       badges.push({id:ROLE_ACHIEVEMENTS[role],title:ROLE_ACHIEVEMENT_TITLES[role],description:'Complete the full game as '+role});
   }
