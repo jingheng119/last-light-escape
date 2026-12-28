@@ -2314,7 +2314,8 @@
     // There is no Ghost retrapping grace after teammate rescue.
     // Shadows can damage only after their separate 1.5-second grace period.
     const shadow=streetlightShadows.find(s=>(s.damageAge||0)>=2&&
-      s.targetSlot===player.slot&&dist(player,s)<.80&&clearLine(player,s));
+      (s.source==='hollow'||s.targetSlot===player.slot)&&
+      dist(player,s)<.80&&clearLine(player,s));
     if(shadow){damage('streetlight-shadow');return;}
     const ghost=hollows.find(h=>h.variant==='ghost'&&dist(player,h)<.80);
     if(ghost){
