@@ -211,7 +211,7 @@
     messageCount:0,messageParseTotal:0,messageParseMax:0,
     messageHandlerTotal:0,messageHandlerMax:0,snapshotPayloadBytes:0
   };
-  if(typeof window!=='undefined'){
+  if(typeof window!=='undefined'&&typeof setInterval==='function'){
     let eventLoopExpectedAt=performance.now()+250;
     setInterval(()=>{
       const now=performance.now();
