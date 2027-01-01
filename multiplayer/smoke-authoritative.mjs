@@ -510,7 +510,7 @@ const game=createRoomEngine();
 let state=game.snapshot(true);
 assert.equal(state.state,'menu');
 assert.equal(state.grid.length,21);
-assert.equal(state.hollows.length,3);
+assert.equal(state.hollows.length,5,'Stage 1 floor one spawns five Hollows');
 game.role(1,'medic');
 game.start();
 state=game.snapshot(true);
