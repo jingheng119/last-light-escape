@@ -31,3 +31,25 @@ For a rough per-match estimate, sum the relevant 60-second windows for the test 
 - The diagnostics do not change snapshot frequency, game logic, cache headers, or gameplay behaviour.
 - Do not use these application counters as an exact substitute for Render's bandwidth dashboard. Compare trends and use Render's measured transfer for the final billable figure.
 - This is diagnostic code. After testing, remove it or replace it with a production-grade metrics system before using it indefinitely.
+
+
+## Run a separate Render test service
+
+Do not use the existing production Render service. The repository's current `render.yaml` points to the `main` branch, so do not create this test service by blindly applying that existing Blueprint.
+
+In Render, create a **new Web Service** manually:
+
+- Repository: `jingheng119/last-light-escape`
+- Branch: `bandwidth-diagnostics`
+- Root Directory: `multiplayer`
+- Runtime: Node
+- Build Command: `npm install --omit=dev`
+- Start Command: `npm start`
+- Health Check Path: `/health`
+- Instance type: Free, if available for the test
+
+Do not copy the production `DATABASE_URL` or any other production secrets into this test service. The game server can run without `DATABASE_URL`; persistent match history/analytics will be unavailable, but this avoids connecting the test deployment to the production database.
+
+After the service is live, open its URL in a fresh browser session. Check `/health` first. Then load the game, create a room and run the controlled test. Find the service's Logs in Render and copy the `[bandwidth]` lines.
+
+Keep this test service separate. Do not change the production service's branch, environment variables, or deployment settings. Delete the test service after measurement if you do not need it.
