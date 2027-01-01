@@ -267,7 +267,7 @@ function makeTeleporterRoom(){
 }
 
 // Vanish is owned by the authoritative simulation. It affects only the
-// caster, expires after three seconds, and prevents Hollows selecting them.
+// caster, expires after four seconds, and prevents Hollows selecting them.
 {
   const room=createRoomEngine();
   room.role(1,'invisibler');
@@ -277,18 +277,18 @@ function makeTeleporterRoom(){
   const caster=active.player;
   assert.equal(active.playerRoles[0],'invisibler');
   room.action(1,'ability');
-  assert.equal(caster.invisibleTime,3,'Vanish lasts exactly three seconds');
+  assert.equal(caster.invisibleTime,4,'Vanish lasts exactly four seconds');
   assert(caster.abilityCooldown>13&&caster.abilityCooldown<=14,'Vanish begins 14s cooldown');
   assert.equal(caster.hp,3,'Vanish does not heal the caster');
   room.action(1,'ability');
-  assert.equal(caster.invisibleTime,3,'Cannot refresh invisibility on cooldown');
+  assert.equal(caster.invisibleTime,4,'Cannot refresh invisibility on cooldown');
   for(let i=0;i<29;i++)room.tick(.033);
-  assert(caster.invisibleTime>1.9&&caster.invisibleTime<2.1,
-    'Vanish timer must advance using game simulation time');
+  assert(caster.invisibleTime>2.9&&caster.invisibleTime<3.1,
+    'Four-second Vanish timer must advance using game simulation time');
   assert.equal(room.snapshot(false).hollows.filter(h=>h.mode==='chase').length,0,
     'A solo invisible player cannot be acquired as a Hollow chase target');
-  for(let i=0;i<65;i++)room.tick(.033);
-  assert.equal(caster.invisibleTime,0,'Vanish must end automatically after three seconds');
+  for(let i=0;i<95;i++)room.tick(.033);
+  assert.equal(caster.invisibleTime,0,'Vanish must end automatically after four seconds');
   assert(caster.abilityCooldown>0,'Cooldown continues after Vanish expires');
 }
 {
