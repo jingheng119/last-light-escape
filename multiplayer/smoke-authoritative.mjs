@@ -602,8 +602,8 @@ assert.equal(state.players.filter(Boolean).length,5);
 game.skip(true);
 state=game.snapshot(true);
 assert.equal(state.levelIndex,12,'Stage III leads into Stage IV after five floors');
-assert.equal(state.grid.length,41);
-assert.equal(state.grid[0].length,51);
+assert.equal(state.grid.length,36,'Stage IV is 36 tiles tall');
+assert.equal(state.grid[0].length,46,'Stage IV is 46 tiles wide');
 // Five-player revival: a nearby teammate can restore a downed teammate.
 for(let slot=1;slot<=5;slot++)game.input(slot,{}, {x:0,y:0});
 for(const h of state.hollows)h.stunned=999;
