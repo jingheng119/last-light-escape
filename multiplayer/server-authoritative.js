@@ -1,6 +1,6 @@
 // Dedicated authoritative rooms + public five-player lobby.
 import http from 'node:http';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { WebSocketServer, WebSocket } from 'ws';
 import { createRoomEngine } from './headless-engine.js';
@@ -577,8 +577,15 @@ const server=http.createServer(async(req,res)=>{
   try{
     const data=await readFile(new URL(file,import.meta.url));
     const isVideo=file.endsWith('.mp4');
+    // Keep static assets in the browser cache, but revalidate every visit.
+    // Content-derived ETags ensure a deployment always invalidates changed files.
+    const etag='"'+createHash('sha1').update(data).digest('hex')+'"';
     const headers={'content-type':MIME[pathname]||(isVideo?'video/mp4':'application/octet-stream'),
-      'cache-control':'no-store','x-content-type-options':'nosniff'};
+      'cache-control':'no-cache','etag':etag,'x-content-type-options':'nosniff'};
+    const ifNoneMatch=req.headers['if-none-match'];
+    if(ifNoneMatch&&ifNoneMatch.split(',').some(value=>value.trim()==='*'||value.trim()===etag)){
+      res.writeHead(304,headers);res.end();recordTraffic(staticAssetTraffic,pathname,0);return;
+    }
     if(isVideo){
       headers['accept-ranges']='bytes';
       const range=req.headers.range;
