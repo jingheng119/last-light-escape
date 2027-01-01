@@ -56,6 +56,10 @@ try{
   assert.equal(unchanged.status,304,'Unchanged static assets return 304 without retransmitting the body');
   assert.equal(await unchanged.text(),'');
   const one=await open(),two=await open();
+  assert.match(one.extensions,/permessage-deflate/,
+    'Server and browser-compatible client negotiate WebSocket compression');
+  assert.match(two.extensions,/permessage-deflate/,
+    'Compression is negotiated independently for each connection');
   one.send(JSON.stringify({type:'create',nickname:'Captain Aurora'}));
   const joined=await waitFor(one,m=>m.type==='joined');
   assert.equal(joined.id,1);
