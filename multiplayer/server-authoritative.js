@@ -329,7 +329,9 @@ function createRoom(name){
       // Publish at 10 Hz while keeping the authoritative simulation at 30 Hz.
       // Full map snapshots remain available every 15 seconds as a recovery
       // path; room lifecycle events (join/start/next/reconnect) still force one.
-      if(room.ticks%3===0)publish(room,room.ticks%450===0);
+      // Restore 15 Hz visual updates while investigating server tick cost.
+      // Keep the existing 30 Hz authoritative simulation and 5-second full snapshot cadence.
+      if(room.ticks%2===0)publish(room,room.ticks%150===0);
       const tickDuration=performance.now()-tickStarted;
       if(tickDuration>25&&Date.now()-room.slowTickLogAt>10000){
         room.slowTickLogAt=Date.now();
