@@ -217,7 +217,9 @@ assert(queries[4].sql.includes('BETWEEN 0 AND 27'));
 assert(queries[7].sql.includes('is_developer_run BOOLEAN NOT NULL DEFAULT FALSE'));
 assert(queries[9].sql.includes('floor_times JSONB NOT NULL DEFAULT'));
 assert(queries[10].sql.includes('floor_times_version SMALLINT NOT NULL DEFAULT 0'));
-assert(queries[11].sql.includes('ON CONFLICT (match_id) DO NOTHING'));
+assert(queries[11].sql.includes('ON CONFLICT (match_id) DO UPDATE SET'));
+assert(queries[11].sql.includes("WHERE last_light_matches.outcome='active'"),
+  'A final result may replace only its own active checkpoint');
 assert(queries[10].sql.includes('is_developer_run'));
 assert(queries[11].sql.includes('floor_times'));
 assert(queries[11].sql.includes('floor_times_version'));
