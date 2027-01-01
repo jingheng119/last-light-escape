@@ -630,7 +630,7 @@ game.tick(.033);
 assert.equal(game.snapshot(false).state,'playing','Fifth player must be at elevator');
 state.players[4].x=exitSpot.x;state.players[4].y=exitSpot.y;
 game.tick(.033);
-assert.equal(game.snapshot(false).state,'victory','All five players should escape together');
+assert.equal(game.snapshot(false).state,'leveldone','All five players should clear the current Stage IV floor together');
 
 game.leave(1);
 state=game.snapshot(false);
