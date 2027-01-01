@@ -98,7 +98,7 @@ try{
   one.send(JSON.stringify({type:'action',name:'dash',direction:{x:1,y:0}}));
   await sleep(200);
   const starting=await waitFor(one,m=>m.type==='snapshot'&&m.snapshot.state==='countdown'&&m.snapshot.countdownRemaining<4.9);
-  assert.equal(starting.snapshot.player.dashCooldown,0);
+  assert.equal(starting.snapshot.players?.[0]?.dashCooldown,0);
   await waitFor(one,m=>m.type==='snapshot'&&m.snapshot.state==='playing',9000);
 
   // Five-player network performance smoke test. Measure *delivered* frames
@@ -141,12 +141,14 @@ try{
   const currentRoster=wsMessages.get(one).filter(m=>m.type==='roster').at(-1);
   assert.equal(currentRoster.players.find(p=>p.id===2).role,'scout');
   const snap=await waitFor(two,m=>m.type==='snapshot'&&
-    m.snapshot.state==='playing'&&m.snapshot.guestPlayer);
-  assert.equal(snap.snapshot.player.hp,9);
-  assert.equal(snap.snapshot.guestPlayer.hp,9);
+    m.snapshot.state==='playing'&&m.snapshot.players?.[1]);
+  assert.equal(snap.snapshot.players[0].hp,9);
+  assert.equal(snap.snapshot.players[1].hp,9);
+  assert.equal(Object.hasOwn(snap.snapshot,'player'),false,'Legacy host alias is omitted from wire snapshots');
+  assert.equal(Object.hasOwn(snap.snapshot,'guestPlayer'),false,'Legacy guest alias is omitted from wire snapshots');
   two.send(JSON.stringify({type:'input',keys:{right:true}}));
   two.send(JSON.stringify({type:'action',name:'dash',direction:{x:1,y:0}}));
-  await waitFor(two,m=>m.type==='snapshot'&&m.snapshot.guestPlayer?.dashCooldown>0);
+  await waitFor(two,m=>m.type==='snapshot'&&m.snapshot.players?.[1]?.dashCooldown>0);
   for(let id=3;id<=5;id++){
     extraPlayers[id-3].send(JSON.stringify({type:'action',name:'dash',direction:{x:1,y:0}}));
     await waitFor(extraPlayers[id-3],m=>m.type==='snapshot'&&m.snapshot.players?.[id-1]?.dashCooldown>0);
@@ -189,7 +191,7 @@ try{
   // A network interruption reserves the original character and slot, while
   // control of the room immediately transfers to another online player.
   await waitFor(two,m=>m.type==='snapshot'&&m.snapshot.players?.[0]===null&&
-    m.snapshot.guestPlayer.hp>0);
+    m.snapshot.players?.[1]?.hp>0);
   const transferred=await waitFor(two,m=>m.type==='roster'&&m.hostId===2);
   assert.equal(transferred.players.find(p=>p.id===2).host,true);
   assert.equal(transferred.players.find(p=>p.id===2).name,'Medic Teammate');
