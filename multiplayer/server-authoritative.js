@@ -241,6 +241,12 @@ function publish(room,full=false){
   const wireSnapshot={...snapshot};
   delete wireSnapshot.player;
   delete wireSnapshot.guestPlayer;
+  // These four fields drive authoritative Hollow simulation or server-side
+  // lighting bookkeeping only; the browser does not read them when rendering.
+  // Strip them from the network copy while retaining the complete engine state.
+  wireSnapshot.hollows=Array.isArray(snapshot.hollows)
+    ?snapshot.hollows.map(({angle,dashTime,lightRecalc,streetTargetSlot,...hollow})=>hollow)
+    :snapshot.hollows;
   wireSnapshot.streetlightShadows=Array.isArray(snapshot.streetlightShadows)
     ?snapshot.streetlightShadows.map(shadow=>({
       id:shadow.id,x:shadow.x,y:shadow.y,source:shadow.source,
