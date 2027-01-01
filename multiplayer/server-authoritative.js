@@ -232,19 +232,33 @@ function publish(room,full=false){
   const snapshotStarted=performance.now();
   const snapshot=room.engine.snapshot(full);
   recordProfile(room,'snapshot',performance.now()-snapshotStarted);
+  // Clients render shadows and may select one for Rewinder, but never run
+  // their navigation AI. Keep pathfinding/target state server-side instead
+  // of broadcasting it to every player and spectator 15 times per second.
+  const wireSnapshot={
+    ...snapshot,
+    streetlightShadows:Array.isArray(snapshot.streetlightShadows)
+      ?snapshot.streetlightShadows.map(shadow=>({
+        id:shadow.id,x:shadow.x,y:shadow.y,source:shadow.source,
+        facing:shadow.facing,spawnAge:shadow.spawnAge,life:shadow.life,
+        dissolving:shadow.dissolving,dissolveRemaining:shadow.dissolveRemaining,
+        wobble:shadow.wobble,mode:shadow.mode,stunned:shadow.stunned
+      }))
+      :snapshot.streetlightShadows
+  };
   const serializeStarted=performance.now();
   // A single authoritative snapshot is identical for every room participant.
   // Serialize once instead of repeating expensive JSON work up to 29 times
   // for five players and 24 spectators. Skip a congested socket rather than
   // queue old positions that would turn into visible movement lag.
-  const packet=JSON.stringify({type:'snapshot',snapshot});
+  const packet=JSON.stringify({type:'snapshot',snapshot:wireSnapshot});
   recordProfile(room,'serialize',performance.now()-serializeStarted);
   const packetBytes=Buffer.byteLength(packet,'utf8');
   // Sample component sizes once per second per active room (30 publishes).
   // This is diagnostics-only and does not alter the transmitted snapshot.
   snapshotSizeSampleCounter++;
   if(snapshotSizeSampleCounter%30===0){
-    const componentSizes=Object.entries(snapshot).map(([key,value])=>({
+    const componentSizes=Object.entries(wireSnapshot).map(([key,value])=>({
       key,bytes:Buffer.byteLength(JSON.stringify(value),'utf8')
     })).sort((a,b)=>b.bytes-a.bytes).slice(0,12);
     console.log('[snapshot-size] '+JSON.stringify({
