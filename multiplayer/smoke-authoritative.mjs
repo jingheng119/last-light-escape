@@ -773,8 +773,10 @@ assert.equal(duet.snapshot(false).state,'dead','Only end when all connected play
   snapshot=illuminatedSnapshot;
   const illuminated=snapshot.hollows.filter(h=>h.variant==='streetlight'&&h.streetPhase==='shine');
   assert(illuminated.length>0,'At least one Streetlight must enter its illumination phase');
-  assert(illuminated.every(h=>h.lightSegments.length>=48),
-    'An active Streetlight must publish its full 360-degree ray field');
+  assert(illuminated.every(h=>h.lightSegments.every(segment=>
+    segment.reflected===true&&Number.isFinite(segment.a?.x)&&Number.isFinite(segment.a?.y)&&
+    Number.isFinite(segment.b?.x)&&Number.isFinite(segment.b?.y))),
+    'An active Streetlight must publish valid reflected mirror segments');
   const compactSnapshot=room.snapshot(false);
   assert(compactSnapshot.hollows.every(h=>!Object.hasOwn(h,'lightSegments')),
     'Routine snapshots must omit expensive ray geometry between 5 Hz lighting updates');
