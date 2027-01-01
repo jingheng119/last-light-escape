@@ -416,13 +416,13 @@ function makeSymbioteSupportRoom(role){
   for(let i=0;i<155;i++)room.tick(.033);
   room.skip(true);room.skip(true);
   const state=room.snapshot(true);
-  assert.equal(state.levelIndex,18);
+  assert.equal(state.levelIndex,7);
   const counts={};
   for(const h of state.hollows)counts[h.variant]=(counts[h.variant]||0)+1;
   assert.deepEqual(Object.keys(counts).sort(),['ghost','invisible','standard']);
   assert.equal(counts.standard,1);
   assert.equal(counts.invisible,6);
-  assert.equal(counts.ghost,8);
+  assert.equal(counts.ghost,18);
   assert(!state.hollows.some(h=>h.variant==='hunter'||h.variant==='dasher'));
   const invisibleIndex=state.hollows.findIndex(h=>h.variant==='invisible');
   const initialCycle=state.hollows[invisibleIndex].invisibilityCycle;
@@ -588,20 +588,20 @@ assert(state.guestPlayer.dashCooldown>0);
 
 game.skip(true);
 state=game.snapshot(true);
-assert.equal(state.levelIndex,9);
-assert.equal(state.grid.length,31,'Stage II map is 31 tiles tall');
+assert.equal(state.levelIndex,3);
+assert.equal(state.grid.length,26,'Stage II map is 26 tiles tall');
 assert.equal(state.hollows.length,8,'Stage II floor one spawns eight Hollows');
-assert.equal(state.grid[0].length,41,'Stage II map is 41 tiles wide');
+assert.equal(state.grid[0].length,36,'Stage II map is 36 tiles wide');
 game.skip(true);
 state=game.snapshot(true);
-assert.equal(state.levelIndex,18,'Stage II leads into Stage III');
-assert.equal(state.grid.length,41,'Stage III is 41 tiles tall');
-assert.equal(state.grid[0].length,51,'Stage III is 51 tiles wide');
-assert.equal(state.hollows.length,15,'Stage III starts with 15 Hollows');
+assert.equal(state.levelIndex,7,'Stage II leads into Stage III');
+assert.equal(state.grid.length,31,'Stage III is 31 tiles tall');
+assert.equal(state.grid[0].length,41,'Stage III is 41 tiles wide');
+assert.equal(state.hollows.length,25,'Stage III starts with 25 Hollows');
 assert.equal(state.players.filter(Boolean).length,5);
 game.skip(true);
 state=game.snapshot(true);
-assert.equal(state.levelIndex,26,'Stage III has nine playable floors');
+assert.equal(state.levelIndex,12,'Stage III leads into Stage IV after five floors');
 assert.equal(state.grid.length,41);
 assert.equal(state.grid[0].length,51);
 // Five-player revival: a nearby teammate can restore a downed teammate.
@@ -745,9 +745,9 @@ assert.equal(duet.snapshot(false).state,'dead','Only end when all connected play
   room.skip(true); // Stage III
   room.skip(true); // Stage IV
   let snapshot=room.snapshot(true);
-  assert.equal(snapshot.levelIndex,12,'Stage IV must load for the lighting regression');
+  assert.equal(snapshot.levelIndex,12,'Stage IV begins at overall floor 13');
   const lamps=snapshot.hollows.filter(h=>h.variant==='streetlight');
-  assert.equal(lamps.length,10,'Stage IV must contain ten Streetlight Monsters');
+  assert.equal(lamps.length,9,'Stage IV floor one must contain nine Lumen');
   assert(Array.isArray(snapshot.streetlightShadows),
     'The authoritative snapshot must expose the pursuing shadow list');
   assert(lamps.every(h=>typeof h.streetlightLightOn==='boolean'),
