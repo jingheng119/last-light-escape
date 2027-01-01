@@ -179,7 +179,7 @@ const fakePool=class {
     if(sql.includes('floor_time_rows'))return {rows:[{
       total_matches:1,total_selections:2,average_duration_seconds:180,
       roles:[],role_win_rates:[],stages:[],
-      floor_times:[{floor:1,stage:1,floorInStage:1,stageName:'The Hollow Ward',averageSeconds:42.5,highestSeconds:58}]
+      floor_times:[{floor:1,stage:1,floorInStage:1,stageName:'The Hollow Ward',averageSeconds:42.5,fastestSeconds:58}]
     }]};
     if(sql.includes('SELECT room_name')){
       assert(sql.includes("competitive=TRUE"));
@@ -241,16 +241,16 @@ assert.equal(team.entries[0].achievements[4].id,'team');
 const analytics=await store.analytics();
 assert.equal(analytics.available,true);
 assert.deepEqual(analytics.floorTimes,[{
-  floor:1,stage:1,floorInStage:1,stageName:'The Hollow Ward',averageSeconds:42.5,highestSeconds:58
+  floor:1,stage:1,floorInStage:1,stageName:'The Hollow Ward',averageSeconds:42.5,fastestSeconds:58
 }]);
 assert(queries.at(-1).sql.includes('floor_time_rows'));
 assert(queries.at(-1).sql.includes("outcome<>'active'"), 'Ongoing matches are excluded from analytics');
 assert(queries.at(-1).sql.includes('averageSeconds'));
-assert(queries.at(-1).sql.includes('highestSeconds'));
-assert(queries.at(-1).sql.includes('MAX(seconds) AS highest_seconds'));
+assert(queries.at(-1).sql.includes('fastestSeconds'));
+assert(queries.at(-1).sql.includes('MIN(seconds) AS fastest_seconds'));
 assert(queries.at(-1).sql.includes('m.floor_times_version=1'), 'Legacy timing records are excluded');
-assert(queries.at(-1).sql.includes('highestSeconds'));
-assert(queries.at(-1).sql.includes('MAX(seconds) AS highest_seconds'));
+assert(queries.at(-1).sql.includes('fastestSeconds'));
+assert(queries.at(-1).sql.includes('MIN(seconds) AS fastest_seconds'));
 assert(queries.at(-1).sql.includes('m.floor_times_version=1'), 'Ignore legacy timing records from the earlier partial-attempt metric');
 assert(queries.at(-1).sql.includes("(entry.item->>'floor')::int <= m.floors_cleared"), 'Only successfully cleared floors contribute to timing averages');
 assert.equal((await store.leaderboard('invalid')).available,false);
