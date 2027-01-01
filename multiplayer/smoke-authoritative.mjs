@@ -646,22 +646,22 @@ for(const downedSlot of [2,3,4,5]){
   const room=createRoomEngine();
   room.join(2);room.join(3);room.join(4);room.join(5);room.start();
   for(let i=0;i<155;i++)room.tick(.033);
-  for(let hit=0;hit<3;hit++)room.testHit(downedSlot);
+  for(let hit=0;hit<9;hit++)room.testHit(downedSlot);
   const snap=room.snapshot(false);
   assert.equal(snap.state,'playing','Player '+downedSlot+' death must not end a living team run');
   assert.equal(snap.players[downedSlot-1].hp,0,'Player '+downedSlot+' must become a soul');
   assert(snap.players[0].hp>0,'Host must remain alive');
   // Host can also become a soul while a teammate remains active.
-  for(let hit=0;hit<3;hit++)room.testHit(1);
+  for(let hit=0;hit<9;hit++)room.testHit(1);
   assert.equal(room.snapshot(false).state,'playing','Host death must not end team while others remain');
 }
 const duet=createRoomEngine();
 duet.join(2);duet.start();
 for(let i=0;i<155;i++)duet.tick(.033);
-for(let hit=0;hit<3;hit++)duet.testHit(2);
+for(let hit=0;hit<9;hit++)duet.testHit(2);
 assert.equal(duet.snapshot(false).state,'playing','Second player down, first alive');
 assert.equal(duet.snapshot(false).guestPlayer.hp,0);
-for(let hit=0;hit<3;hit++)duet.testHit(1);
+for(let hit=0;hit<9;hit++)duet.testHit(1);
 assert.equal(duet.snapshot(false).state,'dead','Only end when all connected players are down');
 
 
