@@ -192,13 +192,18 @@ const bridge=`
       if(!lamp)return false;
       lamp.streetPhase='shine';lamp.streetlightLightOn=true;
       lamp.streetTimer=10;lamp.lightRadius=7;lamp.lightRecalc=0;
-      streetlightRays(lamp);
-      const segment=lamp.lightSegments.find(s=>Math.hypot(s.b.x-s.a.x,s.b.y-s.a.y)>.5);
-      if(!segment)return false;
-      player.x=(segment.a.x+segment.b.x)/2;
-      player.y=(segment.a.y+segment.b.y)/2;
+      // The lamp's primary light is its radius/line-of-sight pool; mirror
+      // geometry contains only reflected segments, not a 360-degree ray fan.
+      let exposedPoint=null;
+      for(let y=1;y<ROWS-1&&!exposedPoint;y++)for(let x=1;x<COLS-1;x++){
+        const candidate={x:x+.5,y:y+.5};
+        if(floorAt(x,y)&&Math.hypot(candidate.x-lamp.x,candidate.y-lamp.y)<=6&&
+           streetlightLineClear(lamp,candidate)){exposedPoint=candidate;break;}
+      }
+      if(!exposedPoint)return false;
+      player.x=exposedPoint.x;player.y=exposedPoint.y;
       streetlightShadows=[];lamp.streetShadowSpawned=false;
-      updateStreetlight(lamp,2.05);
+      updateStreetlight(lamp,2.05,allPlayers());
       return streetlightShadows.length>0;
     },
     // Local regression hook: verify each shadow expires after ten seconds.
