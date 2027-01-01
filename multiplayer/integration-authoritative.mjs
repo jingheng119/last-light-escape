@@ -148,7 +148,7 @@ try{
   assert.equal(Object.hasOwn(snap.snapshot,'guestPlayer'),false,'Legacy guest alias is omitted from wire snapshots');
   assert(snap.snapshot.hollows?.length>0,'Playing snapshot includes authoritative Hollow states');
   for(const hollow of snap.snapshot.hollows){
-    for(const field of ['angle','dashTime','lightRecalc','streetTargetSlot'])
+    for(const field of ['angle','dashTime','lightRecalc','streetTargetSlot','streetTimer'])
       assert.equal(Object.hasOwn(hollow,field),false,
         'Server-only Hollow field '+field+' is omitted from wire snapshots');
   }
