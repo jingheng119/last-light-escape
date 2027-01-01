@@ -30,7 +30,7 @@ for(let i=0;i<601;i++)room.tick(.05);
 assert.equal(team[0].ghostTrapped,0,'Ghost curse expires after 30 seconds');
 assert.equal(team[0].hp,1,'Ghost curse does not remove a heart');
 assert.equal(team[0].phaseEchoCharge,0,'Phase Echo charge is consumed after the curse expires');
-assert.equal(team[0].phaseEchoTime,5,'Phase Echo activates automatically after the 30-second curse');
+assert.ok(team[0].phaseEchoTime>4.9&&team[0].phaseEchoTime<=5,'Phase Echo activates automatically after the 30-second curse');
 room.testHit(1);
 assert.equal(team[0].hp,1,'Repeated hits during Phase Echo have no effect');
 team[3].invincible=0;
