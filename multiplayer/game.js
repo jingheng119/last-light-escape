@@ -974,7 +974,7 @@
   // full maze-sized array and queue for every request creates avoidable GC work.
   let pathSearchVisited=null,pathSearchPrevious=null,pathSearchQueue=null;
   let pathSearchSize=0,pathSearchStamp=0;
-  function pathTo(from,to) {
+  function pathToImpl(from,to) {
     const start=tileAt(from), end=tileAt(to);
     if(!floorAt(end.x,end.y) || !floorAt(start.x,start.y))return [];
     const size=COLS*ROWS;
@@ -1017,6 +1017,13 @@
       current=pathSearchPrevious[current];
     }
     return result.reverse();
+  }
+  function pathTo(from,to){return profileEngineCall('pathTo',()=>pathToImpl(from,to));}
+  function profileEngineCall(name,fn){
+    const hook=globalThis.__roomProfile;
+    if(typeof hook!=='function')return fn();
+    const started=performance.now();
+    try{return fn();}finally{hook(name,performance.now()-started);}
   }
   function canStand(x,y,r=.26) {
     for(const dx of [-r,r])for(const dy of [-r,r])if(!floorAt(Math.floor(x+dx),Math.floor(y+dy)))return false;
@@ -2562,7 +2569,7 @@
     if(monster.streetPhase==='shine'){
       monster.streetTimer-=dt;
       monster.lightRecalc=(monster.lightRecalc||0)-dt;
-      if(monster.lightRecalc<=0)buildStreetlightMirrorLights(monster);
+      if(monster.lightRecalc<=0)profileEngineCall('mirrorLightBuild',()=>buildStreetlightMirrorLights(monster));
       monster.streetExposure ||= {};
       monster.streetShadowSpawnedSlots ||= [];
       monster.streetShadowCooldowns ||= {};
@@ -3222,7 +3229,7 @@
     updatePrismHazards(dt);
     hitFlash=Math.max(0,hitFlash-dt);ui.flash.style.opacity=(hitFlash*.4).toFixed(2);
     // Keep killed-player shadows dissolving even after the match ends.
-    updateStreetlightShadow(dt);
+    profileEngineCall('streetlightShadow',()=>updateStreetlightShadow(dt));
     if(state!=='playing')return;
     elapsed+=dt;overallElapsed+=dt;
     updatePlayer(dt);
@@ -3230,7 +3237,9 @@
     for(let slot=3;slot<=5;slot++)withExtra(slot,()=>updatePlayer(dt));
     syncSymbiotes();
     if(state!=='playing')return;
-    updateSurvivor(dt);updateIllusions(dt);updateHollows(dt);
+    profileEngineCall('survivorAllies',()=>updateSurvivor(dt));
+    profileEngineCall('illusions',()=>updateIllusions(dt));
+    profileEngineCall('hollows',()=>updateHollows(dt));
     // Record Hollow histories on the authoritative simulation each frame.
     for(const h of hollows)recordPosition(hollowRewindHistory,h);
     for(const wave of skillWaves)wave.age+=dt;
