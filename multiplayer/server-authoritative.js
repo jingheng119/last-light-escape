@@ -7,6 +7,7 @@ import { createRoomEngine } from './headless-engine.js';
 import { createInputGate } from './input-rate.js';
 import { makeMatchStore, buildMatchResult, buildFloorProgress } from './match-store.js';
 import { makeProfileStore,validProfileKey,profileHash } from './profile-store.js';
+import { PerformanceObserver, monitorEventLoopDelay } from 'node:perf_hooks';
 
 const PORT=Number(process.env.PORT||3001);
 const HOST=process.env.HOST||'0.0.0.0';
@@ -18,6 +19,29 @@ const QUICK_MESSAGES=new Set(['Help!','Follow!','Relay on!','Hollow!','Healing!'
 const rooms=new Map(),lobbyClients=new Set();
 const matchStore=makeMatchStore();
 const profileStore=makeProfileStore();
+const eventLoopDelay=monitorEventLoopDelay({resolution:20});
+eventLoopDelay.enable();
+let gcCount=0,gcDurationMs=0,gcMaxMs=0;
+const gcObserver=new PerformanceObserver(list=>{
+  for(const entry of list.getEntries()){
+    gcCount++;
+    gcDurationMs+=entry.duration;
+    gcMaxMs=Math.max(gcMaxMs,entry.duration);
+  }
+});
+gcObserver.observe({entryTypes:['gc']});
+const runtimeProfileTimer=setInterval(()=>{
+  const ms=value=>Number.isFinite(value)?Number(value.toFixed(2)):null;
+  console.log('[runtime-profile] '+JSON.stringify({
+    windowSeconds:10,
+    eventLoop:{meanMs:ms(eventLoopDelay.mean/1e6),p99Ms:ms(eventLoopDelay.percentile(99)/1e6),
+      maxMs:ms(eventLoopDelay.max/1e6)},
+    gc:{count:gcCount,totalMs:ms(gcDurationMs),maxMs:ms(gcMaxMs)}
+  }));
+  eventLoopDelay.reset();
+  gcCount=0;gcDurationMs=0;gcMaxMs=0;
+},10000);
+runtimeProfileTimer.unref?.();
 const MIME={
   '/':'text/html; charset=utf-8','/play':'text/html; charset=utf-8','/play/':'text/html; charset=utf-8','/game.js':'text/javascript; charset=utf-8',
   '/style.css':'text/css; charset=utf-8','/favicon.svg':'image/svg+xml',
