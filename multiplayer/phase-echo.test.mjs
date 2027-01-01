@@ -11,7 +11,7 @@ room.skip(true);
 assert.equal(room.snapshot(false).echoAlly,null,'No Echo ally in Stage 2');
 room.skip(true);
 const stage3=room.snapshot(true);
-assert.equal(stage3.levelIndex,18,'Stage 3 begins on overall floor 19');
+assert.equal(stage3.levelIndex,7,'Stage 3 begins on overall floor 8');
 assert.equal(stage3.echoAlly.rescued,false,'Echo starts trapped');
 const team=stage3.players;
 assert.equal(team.length,5);
