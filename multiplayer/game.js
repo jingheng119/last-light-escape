@@ -199,6 +199,12 @@
   let visualSnapshotInterval=1000/30;
   let visualSnapshotJitter=0;
   let visualLastSnapshotAt=0;
+  let visualDiagnostics={
+    windowStartedAt:performance.now(),snapshotCount:0,snapshotIntervalTotal:0,
+    snapshotIntervalMin:Infinity,snapshotIntervalMax:0,snapshotJitterTotal:0,
+    frameCount:0,frameTimeTotal:0,frameTimeMax:0,slowFrames:0,
+    interpolatedFrames:0,extrapolatedFrames:0,bufferUnderruns:0
+  };
   let smoothedLocalPosition=null;
   function visualInterpolationDelay(){
     const adaptive=visualSnapshotInterval*1.25+visualSnapshotJitter*2;
@@ -215,8 +221,14 @@
         visualSnapshots=[];
         visualSnapshotInterval=1000/15;
         visualSnapshotJitter=0;
+        visualDiagnostics.bufferUnderruns++;
       }else if(interval>0){
         const deviation=Math.abs(interval-visualSnapshotInterval);
+        visualDiagnostics.snapshotIntervalTotal+=interval;
+        visualDiagnostics.snapshotIntervalMin=Math.min(visualDiagnostics.snapshotIntervalMin,interval);
+        visualDiagnostics.snapshotIntervalMax=Math.max(visualDiagnostics.snapshotIntervalMax,interval);
+        visualDiagnostics.snapshotJitterTotal+=deviation;
+        visualDiagnostics.snapshotCount++;
         visualSnapshotInterval+=(interval-visualSnapshotInterval)*.12;
         visualSnapshotJitter+=(deviation-visualSnapshotJitter)*.12;
       }
@@ -232,6 +244,26 @@
       prismShots:Array.isArray(snapshot.prismShots)?snapshot.prismShots.map(p=>({id:p.id,x:p.x,y:p.y})):[],
     });
     if(visualSnapshots.length>VISUAL_SNAPSHOT_LIMIT)visualSnapshots.shift();
+    if(at-visualDiagnostics.windowStartedAt>=5000){
+      const d=visualDiagnostics;
+      const avg=(total,count)=>count?Number((total/count).toFixed(2)):null;
+      console.info('[visual-diagnostics] '+JSON.stringify({
+        windowSeconds:Number(((at-d.windowStartedAt)/1000).toFixed(1)),
+        snapshots:d.snapshotCount,
+        snapshotIntervalMs:{avg:avg(d.snapshotIntervalTotal,d.snapshotCount),
+          min:Number.isFinite(d.snapshotIntervalMin)?Number(d.snapshotIntervalMin.toFixed(2)):null,
+          max:Number(d.snapshotIntervalMax.toFixed(2))},
+        arrivalJitterMs:avg(d.snapshotJitterTotal,d.snapshotCount),
+        frames:d.frameCount,frameMs:{avg:avg(d.frameTimeTotal,d.frameCount),
+          max:Number(d.frameTimeMax.toFixed(2)),over25ms:d.slowFrames},
+        renderMode:{interpolated:d.interpolatedFrames,extrapolated:d.extrapolatedFrames,
+          bufferUnderruns:d.bufferUnderruns}
+      }));
+      visualDiagnostics={windowStartedAt:at,snapshotCount:0,snapshotIntervalTotal:0,
+        snapshotIntervalMin:Infinity,snapshotIntervalMax:0,snapshotJitterTotal:0,
+        frameCount:0,frameTimeTotal:0,frameTimeMax:0,slowFrames:0,
+        interpolatedFrames:0,extrapolatedFrames:0,bufferUnderruns:0};
+    }
   }
   function interpolateStreetlightShadowsById(before,after,t){
     if(!Array.isArray(after))return [];
@@ -353,7 +385,18 @@
   }
   function renderWithVisualSmoothing(dt,render){
     if(roomRole==='none'||!visualSnapshots.length){render();return;}
-    const sample=sampleVisualSnapshot(performance.now()-visualInterpolationDelay());
+    const now=performance.now();
+    const frameMs=Number.isFinite(dt)?dt*1000:0;
+    visualDiagnostics.frameCount++;
+    visualDiagnostics.frameTimeTotal+=frameMs;
+    visualDiagnostics.frameTimeMax=Math.max(visualDiagnostics.frameTimeMax,frameMs);
+    if(frameMs>25)visualDiagnostics.slowFrames++;
+    const targetTime=now-visualInterpolationDelay();
+    const latestSnapshot=visualSnapshots[visualSnapshots.length-1];
+    if(targetTime>=latestSnapshot.at)visualDiagnostics.extrapolatedFrames++;
+    else if(targetTime<visualSnapshots[0].at)visualDiagnostics.bufferUnderruns++;
+    else visualDiagnostics.interpolatedFrames++;
+    const sample=sampleVisualSnapshot(targetTime);
     const restore=[];
     const setVisualPosition=(entity,position)=>{
       if(!entity||!position||!Number.isFinite(position.x)||!Number.isFinite(position.y))return;
