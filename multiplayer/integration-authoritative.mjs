@@ -142,8 +142,8 @@ try{
   assert.equal(currentRoster.players.find(p=>p.id===2).role,'scout');
   const snap=await waitFor(two,m=>m.type==='snapshot'&&
     m.snapshot.state==='playing'&&m.snapshot.guestPlayer);
-  assert.equal(snap.snapshot.player.hp,3);
-  assert.equal(snap.snapshot.guestPlayer.hp,3);
+  assert.equal(snap.snapshot.player.hp,9);
+  assert.equal(snap.snapshot.guestPlayer.hp,9);
   two.send(JSON.stringify({type:'input',keys:{right:true}}));
   two.send(JSON.stringify({type:'action',name:'dash',direction:{x:1,y:0}}));
   await waitFor(two,m=>m.type==='snapshot'&&m.snapshot.guestPlayer?.dashCooldown>0);
