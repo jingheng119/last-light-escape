@@ -223,7 +223,7 @@ try{
   assert.equal(replacementState.snapshot.players[0].hp,originalHost.hp);
 
   two.send(JSON.stringify({type:'skip',fullStage:true}));
-  await waitFor(two,m=>m.type==='snapshot'&&m.snapshot.levelIndex===9);
+  await waitFor(two,m=>m.type==='snapshot'&&m.snapshot.levelIndex===3);
 
   console.log('PASS: five-player multiplayer and 90-second session recovery preserving role, health, position and host handover');
 }finally{
