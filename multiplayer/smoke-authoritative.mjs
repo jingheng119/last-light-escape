@@ -279,7 +279,7 @@ function makeTeleporterRoom(){
   room.action(1,'ability');
   assert.equal(caster.invisibleTime,4,'Vanish lasts exactly four seconds');
   assert(caster.abilityCooldown>13&&caster.abilityCooldown<=14,'Vanish begins 14s cooldown');
-  assert.equal(caster.hp,3,'Vanish does not heal the caster');
+  assert.equal(caster.hp,9,'Vanish does not heal the caster');
   room.action(1,'ability');
   assert.equal(caster.invisibleTime,4,'Cannot refresh invisibility on cooldown');
   for(let i=0;i<29;i++)room.tick(.033);
@@ -301,7 +301,7 @@ function makeTeleporterRoom(){
     'Invisibler can be selected by every multiplayer slot');
   room.action(4,'ability');
   const players=room.snapshot(false).players;
-  assert.equal(players[3].invisibleTime,3,'Fourth player can activate Vanish');
+  assert.equal(players[3].invisibleTime,4,'Fourth player can activate Vanish');
   assert.equal(players[0].invisibleTime||0,0,'Vanish does not apply to teammates');
   assert.equal(players[4].invisibleTime||0,0,'Fifth player remains visible');
 }
@@ -333,7 +333,7 @@ function readyMedicRoom(){
   const newlyHealed=[players[0],players[2],players[3]].filter((p,i)=>
     p.hp>[2,1,2][i]);
   assert.equal(newlyHealed.length,1,'Only one injured teammate may be healed');
-  assert.equal(players[1].hp,3,'Healthy Medic stays at full health');
+  assert.equal(players[1].hp,9,'Healthy Medic stays at full health');
   assert.equal(players[4].hp,2,'Out-of-range teammate must not be healed');
   assert(players[1].abilityCooldown>0,'Healing teammate consumes cooldown');
 }
@@ -450,7 +450,7 @@ function makeSymbioteSupportRoom(role){
   rescuer.x=1.5;rescuer.y=1.5;rescuer.invincible=100;
   room.tick(.033);
   assert.equal(victim.ghostTrapped,30,'Ghost touch freezes a survivor for 30 seconds');
-  assert.equal(victim.hp,3,'Ghost contact does not immediately take a heart');
+  assert.equal(victim.hp,9,'Ghost contact does not immediately take a heart');
   assert(victim.invincible>0,'Ghost curse is effective even with active invincibility');
   room.input(1,{right:true},{x:0,y:0});
   const beforeX=victim.x,beforeY=victim.y;
@@ -539,7 +539,7 @@ assert(state.elapsed>0);
 assert(state.player.hp>0);
 assert(state.hollows.length>0);
 
-// A player entering an in-progress run starts with three hearts even if
+// A player entering an in-progress run starts with nine hearts even if
 // the host has taken damage. This must not heal the host or copy cooldowns.
 const lateRoom=createRoomEngine();
 lateRoom.start();
@@ -551,11 +551,11 @@ lateHost.abilityCooldown=4;
 lateRoom.join(2);
 const lateJoined=lateRoom.snapshot(false);
 assert.equal(lateJoined.players[0].hp,1,'Joining must not heal the host');
-assert.equal(lateJoined.players[1].hp,3,'Late joining slot 2 starts with full hearts');
+assert.equal(lateJoined.players[1].hp,9,'Late joining slot 2 starts with full hearts');
 assert.equal(lateJoined.players[1].dashCooldown,0,'New teammate must not inherit host dash cooldown');
 assert.equal(lateJoined.players[1].abilityCooldown,0,'New teammate must not inherit host ability cooldown');
 for(let slot=3;slot<=5;slot++)lateRoom.join(slot);
-assert.deepEqual(Array.from(lateRoom.snapshot(false).players.slice(1),p=>p.hp),[3,3,3,3],
+assert.deepEqual(Array.from(lateRoom.snapshot(false).players.slice(1),p=>p.hp),[9,9,9,9],
   'Every late-joining teammate starts with independent full hearts');
 lateRoom.snapshot(false).players[1].hp=2;
 assert.equal(lateRoom.snapshot(false).players[0].hp,1,
@@ -690,7 +690,7 @@ assert.equal(duet.snapshot(false).state,'dead','Only end when all connected play
   for(let slot=2;slot<=5;slot++){
     const newcomer=state.players[slot-1];
     assert.equal(newcomer.slot,slot,'Newcomer must own their own player slot');
-    assert.equal(newcomer.hp,3,'Newcomer must start with three hearts');
+    assert.equal(newcomer.hp,9,'Newcomer must start with nine hearts');
     assert.equal(newcomer.invincible,0,'Newcomer must not inherit host invincibility');
     assert.equal(newcomer.dashCooldown,0,'Newcomer must not inherit host dash cooldown');
     assert.equal(newcomer.decoys,3,'Newcomer must start with three decoys');
