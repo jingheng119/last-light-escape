@@ -235,17 +235,20 @@ function publish(room,full=false){
   // Clients render shadows and may select one for Rewinder, but never run
   // their navigation AI. Keep pathfinding/target state server-side instead
   // of broadcasting it to every player and spectator 15 times per second.
-  const wireSnapshot={
-    ...snapshot,
-    streetlightShadows:Array.isArray(snapshot.streetlightShadows)
-      ?snapshot.streetlightShadows.map(shadow=>({
-        id:shadow.id,x:shadow.x,y:shadow.y,source:shadow.source,
-        facing:shadow.facing,spawnAge:shadow.spawnAge,life:shadow.life,
-        dissolving:shadow.dissolving,dissolveRemaining:shadow.dissolveRemaining,
-        wobble:shadow.wobble,mode:shadow.mode,stunned:shadow.stunned
-      }))
-      :snapshot.streetlightShadows
-  };
+  // The client consumes the five-slot players array. These two legacy
+  // aliases duplicate slot 1 and slot 2 on every 15 Hz snapshot.
+  // Keep them in the engine's internal snapshot, but omit them on the wire.
+  const wireSnapshot={...snapshot};
+  delete wireSnapshot.player;
+  delete wireSnapshot.guestPlayer;
+  wireSnapshot.streetlightShadows=Array.isArray(snapshot.streetlightShadows)
+    ?snapshot.streetlightShadows.map(shadow=>({
+      id:shadow.id,x:shadow.x,y:shadow.y,source:shadow.source,
+      facing:shadow.facing,spawnAge:shadow.spawnAge,life:shadow.life,
+      dissolving:shadow.dissolving,dissolveRemaining:shadow.dissolveRemaining,
+      wobble:shadow.wobble,mode:shadow.mode,stunned:shadow.stunned
+    }))
+    :snapshot.streetlightShadows;
   const serializeStarted=performance.now();
   // A single authoritative snapshot is identical for every room participant.
   // Serialize once instead of repeating expensive JSON work up to 29 times
