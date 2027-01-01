@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {makeMatchStore,buildMatchResult,achievementsForResult,buildFloorProgress} from './match-store.js';
 
 const mockRoom={
-  matchId:'match-123',name:'The Ward',unranked:false,
+  matchId:'match-123',name:'The Ward',unranked:false,started:true,
   members:new Map([[1,{name:'Captain'}],[2,{name:'Runner'}]]),
   matchParticipants:new Map([[1,{name:'Captain'}],[2,{name:'Runner'}]]),
   floorTimes:new Map([[1,42.5],[4,76]]),
