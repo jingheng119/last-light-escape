@@ -205,6 +205,33 @@
     frameCount:0,frameTimeTotal:0,frameTimeMax:0,slowFrames:0,
     interpolatedFrames:0,extrapolatedFrames:0,bufferUnderruns:0
   };
+  const clientSchedulingDiagnostics={
+    eventLoopSamples:0,eventLoopDelayTotal:0,eventLoopDelayMax:0,
+    longTaskCount:0,longTaskTotal:0,longTaskMax:0,
+    messageCount:0,messageParseTotal:0,messageParseMax:0,
+    messageHandlerTotal:0,messageHandlerMax:0,snapshotPayloadBytes:0
+  };
+  let eventLoopExpectedAt=performance.now()+250;
+  setInterval(()=>{
+    const now=performance.now();
+    const delay=Math.max(0,now-eventLoopExpectedAt);
+    clientSchedulingDiagnostics.eventLoopSamples++;
+    clientSchedulingDiagnostics.eventLoopDelayTotal+=delay;
+    clientSchedulingDiagnostics.eventLoopDelayMax=Math.max(clientSchedulingDiagnostics.eventLoopDelayMax,delay);
+    eventLoopExpectedAt=now+250;
+  },250);
+  if(typeof PerformanceObserver!=='undefined'){
+    try{
+      const longTaskObserver=new PerformanceObserver(list=>{
+        for(const entry of list.getEntries()){
+          clientSchedulingDiagnostics.longTaskCount++;
+          clientSchedulingDiagnostics.longTaskTotal+=entry.duration;
+          clientSchedulingDiagnostics.longTaskMax=Math.max(clientSchedulingDiagnostics.longTaskMax,entry.duration);
+        }
+      });
+      longTaskObserver.observe({type:'longtask',buffered:true});
+    }catch{}
+  }
   let smoothedLocalPosition=null;
   function visualInterpolationDelay(){
     const adaptive=visualSnapshotInterval*1.25+visualSnapshotJitter*2;
@@ -257,8 +284,36 @@
         frames:d.frameCount,frameMs:{avg:avg(d.frameTimeTotal,d.frameCount),
           max:Number(d.frameTimeMax.toFixed(2)),over25ms:d.slowFrames},
         renderMode:{interpolated:d.interpolatedFrames,extrapolated:d.extrapolatedFrames,
-          bufferUnderruns:d.bufferUnderruns}
+          bufferUnderruns:d.bufferUnderruns},
+        clientScheduling:{
+          eventLoopDelayMs:{avg:clientSchedulingDiagnostics.eventLoopSamples?
+            Number((clientSchedulingDiagnostics.eventLoopDelayTotal/clientSchedulingDiagnostics.eventLoopSamples).toFixed(2)):null,
+            max:Number(clientSchedulingDiagnostics.eventLoopDelayMax.toFixed(2))},
+          longTasks:{count:clientSchedulingDiagnostics.longTaskCount,
+            totalMs:Number(clientSchedulingDiagnostics.longTaskTotal.toFixed(2)),
+            maxMs:Number(clientSchedulingDiagnostics.longTaskMax.toFixed(2))},
+          websocketMessages:{count:clientSchedulingDiagnostics.messageCount,
+            parseAvgMs:clientSchedulingDiagnostics.messageCount?
+              Number((clientSchedulingDiagnostics.messageParseTotal/clientSchedulingDiagnostics.messageCount).toFixed(3)):null,
+            parseMaxMs:Number(clientSchedulingDiagnostics.messageParseMax.toFixed(3)),
+            handlerAvgMs:clientSchedulingDiagnostics.messageCount?
+              Number((clientSchedulingDiagnostics.messageHandlerTotal/clientSchedulingDiagnostics.messageCount).toFixed(3)):null,
+            handlerMaxMs:Number(clientSchedulingDiagnostics.messageHandlerMax.toFixed(3)),
+            snapshotPayloadKB:Number((clientSchedulingDiagnostics.snapshotPayloadBytes/1024).toFixed(2))}
+        }
       }));
+      clientSchedulingDiagnostics.eventLoopSamples=0;
+      clientSchedulingDiagnostics.eventLoopDelayTotal=0;
+      clientSchedulingDiagnostics.eventLoopDelayMax=0;
+      clientSchedulingDiagnostics.longTaskCount=0;
+      clientSchedulingDiagnostics.longTaskTotal=0;
+      clientSchedulingDiagnostics.longTaskMax=0;
+      clientSchedulingDiagnostics.messageCount=0;
+      clientSchedulingDiagnostics.messageParseTotal=0;
+      clientSchedulingDiagnostics.messageParseMax=0;
+      clientSchedulingDiagnostics.messageHandlerTotal=0;
+      clientSchedulingDiagnostics.messageHandlerMax=0;
+      clientSchedulingDiagnostics.snapshotPayloadBytes=0;
       visualDiagnostics={windowStartedAt:at,snapshotCount:0,snapshotIntervalTotal:0,
         snapshotIntervalMin:Infinity,snapshotIntervalMax:0,snapshotJitterTotal:0,
         frameCount:0,frameTimeTotal:0,frameTimeMax:0,slowFrames:0,
@@ -5698,7 +5753,18 @@ undefined
     });
     socket.addEventListener('message',event=>{
       if(socket!==roomSocket)return;
-      let m;try{m=JSON.parse(event.data);}catch{return;}
+      const handlerStartedAt=performance.now();
+      const payloadBytes=typeof event.data==='string'?event.data.length:0;
+      let parseMs=0;
+      let m;try{
+        const parseStartedAt=performance.now();
+        m=JSON.parse(event.data);
+        parseMs=performance.now()-parseStartedAt;
+      }catch{return;}
+      clientSchedulingDiagnostics.messageCount++;
+      clientSchedulingDiagnostics.messageParseTotal+=parseMs;
+      clientSchedulingDiagnostics.messageParseMax=Math.max(clientSchedulingDiagnostics.messageParseMax,parseMs);
+      if(m.type==='snapshot')clientSchedulingDiagnostics.snapshotPayloadBytes+=payloadBytes;
       if(m.type==='snapshot'&&roomRole!=='none'){
         const now=performance.now();
         if(!snapshotWindowStart)snapshotWindowStart=now;
@@ -5825,6 +5891,9 @@ undefined
         setOverlay('THE HOLLOW WARD','Choose a room to play with your team.','START GAME');
         showNetworkStatus();sendRoom({type:'list'});
       }else if(m.type==='snapshot'&&roomRole!=='none')applySnapshot(m.snapshot);
+      const handlerMs=performance.now()-handlerStartedAt;
+      clientSchedulingDiagnostics.messageHandlerTotal+=handlerMs;
+      clientSchedulingDiagnostics.messageHandlerMax=Math.max(clientSchedulingDiagnostics.messageHandlerMax,handlerMs);
     });
     };
     connectSocket();
