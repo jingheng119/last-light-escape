@@ -1112,11 +1112,12 @@
     }
     return stalled>=Math.max(1,Math.ceil(steps*.70));
   }
-  function clearLine(a,b) {
+  function clearLineImpl(a,b) {
     const len=dist(a,b), steps=Math.max(1,Math.ceil(len*7));
     for(let i=1;i<steps;i++) {const t=i/steps;if(!floorAt(Math.floor(a.x+(b.x-a.x)*t),Math.floor(a.y+(b.y-a.y)*t)))return false;}
     return true;
   }
+  function clearLine(a,b){return profileEngineCall('clearLine',()=>clearLineImpl(a,b));}
   function beep(freq=440,duration=.12,type='sine',volume=.035) {
     if(!soundEnabled)return;
     try {audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();const osc=audioCtx.createOscillator(),g=audioCtx.createGain();osc.type=type;osc.frequency.setValueAtTime(freq,audioCtx.currentTime);g.gain.setValueAtTime(volume,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+duration);osc.connect(g).connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+duration);}catch(e){}
@@ -3075,7 +3076,7 @@
       }
       if(h.mode==='search'&&h.target&&dist(h,h.target)<.6&&h.searchPoints<2){
         // Check neighboring passages before returning to patrol.
-        const pos=tileAt(h), candidates=cells.filter(p=>Math.abs(p.x-pos.x)+Math.abs(p.y-pos.y)>=2&&Math.abs(p.x-pos.x)+Math.abs(p.y-pos.y)<=5);
+        const pos=tileAt(h), candidates=profileEngineCall('hollowSearchCandidates',()=>cells.filter(p=>Math.abs(p.x-pos.x)+Math.abs(p.y-pos.y)>=2&&Math.abs(p.x-pos.x)+Math.abs(p.y-pos.y)<=5));
         const chosen=candidates[Math.floor(rand()*candidates.length)];
         if(chosen){h.target=TILE_CENTER(chosen.x,chosen.y);h.repath=0;h.searchPoints++;}
       }
@@ -3103,7 +3104,7 @@
         let target=h.mode==='patrol'?null:h.target;
         if(!target){
           const pos=tileAt(h);
-          const opts=cells.filter(p=>Math.abs(p.x-pos.x)+Math.abs(p.y-pos.y)>4&&Math.abs(p.x-h.home.x)+Math.abs(p.y-h.home.y)<12);
+          const opts=profileEngineCall('hollowPatrolCandidates',()=>cells.filter(p=>Math.abs(p.x-pos.x)+Math.abs(p.y-pos.y)>4&&Math.abs(p.x-h.home.x)+Math.abs(p.y-h.home.y)<12));
           const chosen=opts[Math.floor(rand()*opts.length)]||h.home;
           target=TILE_CENTER(chosen.x,chosen.y);
         }
