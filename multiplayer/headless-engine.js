@@ -42,7 +42,7 @@ const bridge=`
         extraPlayers[id-3].x=1.5;extraPlayers[id-3].y=1.5;
         // A new slot must not inherit the host's temporary state or cooldowns.
         // This also holds if a fresh teammate is added after a host ability.
-        extraPlayers[id-3].hp=3;
+        extraPlayers[id-3].hp=MAX_HEARTS;
         extraPlayers[id-3].invincible=0;
         extraPlayers[id-3].phaseEchoCharge=0;
         extraPlayers[id-3].phaseEchoTime=0;
