@@ -226,6 +226,7 @@ function recordProfile(room,name,elapsed){
   metric.totalMs+=elapsed;
   metric.maxMs=Math.max(metric.maxMs,elapsed);
 }
+let snapshotSizeSampleCounter=0;
 function publish(room,full=false){
   const publishStarted=performance.now();
   const snapshotStarted=performance.now();
@@ -239,6 +240,17 @@ function publish(room,full=false){
   const packet=JSON.stringify({type:'snapshot',snapshot});
   recordProfile(room,'serialize',performance.now()-serializeStarted);
   const packetBytes=Buffer.byteLength(packet,'utf8');
+  // Sample component sizes once per second per active room (30 publishes).
+  // This is diagnostics-only and does not alter the transmitted snapshot.
+  snapshotSizeSampleCounter++;
+  if(snapshotSizeSampleCounter%30===0){
+    const componentSizes=Object.entries(snapshot).map(([key,value])=>({
+      key,bytes:Buffer.byteLength(JSON.stringify(value),'utf8')
+    })).sort((a,b)=>b.bytes-a.bytes).slice(0,12);
+    console.log('[snapshot-size] '+JSON.stringify({
+      packetBytes,full,components:componentSizes
+    }));
+  }
   const sendStarted=performance.now();
   for(const ws of [...room.clients.values(),...room.spectators]){
     if(ws.readyState===WebSocket.OPEN&&ws.bufferedAmount<96000){
