@@ -777,8 +777,13 @@ assert.equal(duet.snapshot(false).state,'dead','Only end when all connected play
     segment.reflected===true&&Number.isFinite(segment.a?.x)&&Number.isFinite(segment.a?.y)&&
     Number.isFinite(segment.b?.x)&&Number.isFinite(segment.b?.y))),
     'An active Streetlight must publish valid reflected mirror segments');
-  const compactSnapshot=room.snapshot(false);
-  assert(compactSnapshot.hollows.every(h=>!Object.hasOwn(h,'lightSegments')),
+  let compactSnapshot=room.snapshot(false);
+  // A normal snapshot on the scheduled sixth frame may include ray geometry;
+  // sample the next frame if necessary to test the between-update payload.
+  for(let i=0;i<6&&compactSnapshot.hollows.some(h=>Array.isArray(h.lightSegments));i++){
+    room.tick(.033);compactSnapshot=room.snapshot(false);
+  }
+  assert(compactSnapshot.hollows.every(h=>h.lightSegments===undefined),
     'Routine snapshots must omit expensive ray geometry between 5 Hz lighting updates');
   assert(room.testStreetlightShadow(),
     'A survivor exposed to the Streetlight beam for two seconds must acquire a visible shadow');
