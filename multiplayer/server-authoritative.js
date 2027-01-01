@@ -206,7 +206,7 @@ function publish(room,full=false){
   for(const ws of [...room.clients.values(),...room.spectators]){
     if(ws.readyState===WebSocket.OPEN&&ws.bufferedAmount<96000){
       ws.send(packet);
-      recordTraffic(websocketTraffic,'snapshot',packetBytes);
+      recordTraffic(websocketTraffic,full?'snapshot-full':'snapshot',packetBytes);
     }
   }
 }
@@ -326,7 +326,10 @@ function createRoom(name){
       // Keep the authoritative simulation at 30 Hz, but publish visual state
       // at 15 Hz. This avoids serializing and broadcasting the full Stage IV
       // shadow/light state on every simulation tick.
-      if(room.ticks%2===0)publish(room,room.ticks%150===0);
+      // Publish at 10 Hz while keeping the authoritative simulation at 30 Hz.
+      // Full map snapshots remain available every 15 seconds as a recovery
+      // path; room lifecycle events (join/start/next/reconnect) still force one.
+      if(room.ticks%3===0)publish(room,room.ticks%450===0);
       const tickDuration=performance.now()-tickStarted;
       if(tickDuration>25&&Date.now()-room.slowTickLogAt>10000){
         room.slowTickLogAt=Date.now();
