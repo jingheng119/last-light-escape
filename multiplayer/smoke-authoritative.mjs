@@ -168,7 +168,7 @@ function makeRewindRoom(){
   assert(phantom.life>3,'Dead end does not shorten phantom duration');
 }
 
-// Teleporter: shield is armed for five seconds, protects exactly one hit,
+// Teleporter: Phase Guard lasts 16 seconds, protects exactly one hit,
 // and phases through walls while landing on a safe tile within three cells.
 function makeTeleporterRoom(){
   const room=createRoomEngine();
@@ -186,7 +186,7 @@ function makeTeleporterRoom(){
   p.x=2.5;p.y=3.5;p.facing={x:1,y:0};
   for(let i=0;i<state.hollows.length;i++)room.testPlaceHollow(i,20,15,100);
   room.action(1,'ability');
-  assert.equal(p.phaseGuardTime,5,'Phase Guard must last five seconds');
+  assert.equal(p.phaseGuardTime,16,'Phase Guard must last 16 seconds');
   assert(p.abilityCooldown>15&&p.abilityCooldown<=16,'Phase Guard begins 16s cooldown');
   const hp=p.hp;
   room.testHit(1);
@@ -247,9 +247,9 @@ function makeTeleporterRoom(){
 {
   const room=makeTeleporterRoom(),p=room.snapshot(false).player;
   room.action(1,'ability');
-  for(let i=0;i<155;i++)room.tick(.033);
-  assert.equal(p.phaseGuardTime,0,'Unused shield must expire after five seconds');
-  assert(p.abilityCooldown>0,'Cooldown continues after protection expires');
+  for(let i=0;i<500;i++)room.tick(.033);
+  assert.equal(p.phaseGuardTime,0,'Unused shield must expire after 16 seconds');
+  assert.equal(p.abilityCooldown,0,'The 16-second skill cooldown expires with the unused shield');
 }
 {
   const room=createRoomEngine();
@@ -261,7 +261,7 @@ function makeTeleporterRoom(){
     'Teleporter must be selectable for every multiplayer slot');
   room.action(4,'ability');
   const players=room.snapshot(false).players;
-  assert.equal(players[3].phaseGuardTime,5,'Fourth player can activate Phase Guard');
+  assert.equal(players[3].phaseGuardTime,16,'Fourth player can activate Phase Guard');
   assert.equal(players[0].phaseGuardTime||0,0,'Shield must not cover teammates');
   assert.equal(players[4].phaseGuardTime||0,0,'Fifth player stays unshielded');
 }
