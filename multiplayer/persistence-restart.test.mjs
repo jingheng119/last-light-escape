@@ -69,10 +69,10 @@ assert.equal(await firstMatches.save(solo),true);
 assert.equal(await firstMatches.save(skipped),true);
 assert.equal(await firstProfiles.award(key,{
   eventId:'persist-solo:1:final',floorsCleared:15,finished:true,winTime:420,
-  achievements:[{id:'solo'},{id:'signal'}]
+  achievements:[{id:'solo'},{id:'signal'},{id:'white_room'},{id:'role_symbiote'}]
 }),true);
 // Simulate authoritative terminal snapshots for a legitimate five-player
-// Stage 3 victory and an unranked developer-skipped victory. The server's
+// full-game victory and an unranked developer-skipped victory. The server's
 // own result builder (not a hand-crafted competitive score) determines
 // ranking eligibility and achievements.
 const teamRoster=new Map(Array.from({length:5},(_,i)=>[i+1,{name:'Beta '+(i+1)}]));
