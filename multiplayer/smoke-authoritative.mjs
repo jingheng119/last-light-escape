@@ -758,8 +758,19 @@ assert.equal(duet.snapshot(false).state,'dead','Only end when all connected play
     'Every Streetlight snapshot must include its on/off state');
   assert(lamps.every(h=>Array.isArray(h.lightSegments)),
     'Every Streetlight snapshot must include its reflected light rays');
-  for(let i=0;i<260;i++)room.tick(.033);
-  snapshot=room.snapshot(true);
+  // Lumen begin with a randomized 20–32 second movement phase before lighting.
+  // Sample during that interval rather than expecting illumination after 8.6 seconds.
+  let illuminatedSnapshot=null;
+  for(let i=0;i<1200&&!illuminatedSnapshot;i++){
+    room.tick(.033);
+    if(i%5===0){
+      const sample=room.snapshot(true);
+      if(sample.hollows.some(h=>h.variant==='streetlight'&&h.streetlightLightOn))
+        illuminatedSnapshot=sample;
+    }
+  }
+  assert(illuminatedSnapshot,'At least one Streetlight must enter its illumination phase');
+  snapshot=illuminatedSnapshot;
   const illuminated=snapshot.hollows.filter(h=>h.variant==='streetlight'&&h.streetlightLightOn);
   assert(illuminated.length>0,'At least one Streetlight must enter its illumination phase');
   assert(illuminated.every(h=>h.lightSegments.length>=48),
