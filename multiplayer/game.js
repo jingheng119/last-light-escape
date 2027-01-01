@@ -188,11 +188,11 @@
   // Remote allies are rendered from a short timestamped history. The room
   // server publishes at roughly 30 Hz; a compact adaptive buffer absorbs
   // delivery jitter while capped extrapolation covers brief packet gaps.
-  // Diagnostics follow-up: retain a small fixed buffer to absorb packet
-  // arrival variation without restoring the previous 50–110 ms delay.
-  const VISUAL_INTERPOLATION_BASE_DELAY=25;
-  const VISUAL_INTERPOLATION_MIN_DELAY=25;
-  const VISUAL_INTERPOLATION_MAX_DELAY=25;
+  // Diagnostics follow-up: use approximately one 15 Hz snapshot interval
+  // so most rendered positions can be interpolated rather than extrapolated.
+  const VISUAL_INTERPOLATION_BASE_DELAY=65;
+  const VISUAL_INTERPOLATION_MIN_DELAY=65;
+  const VISUAL_INTERPOLATION_MAX_DELAY=65;
   const VISUAL_SNAPSHOT_LIMIT=8;
   const VISUAL_MAX_EXTRAPOLATION_MS=50;
   let visualSnapshots=[];
