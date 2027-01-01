@@ -188,9 +188,11 @@
   // Remote allies are rendered from a short timestamped history. The room
   // server publishes at roughly 30 Hz; a compact adaptive buffer absorbs
   // delivery jitter while capped extrapolation covers brief packet gaps.
-  const VISUAL_INTERPOLATION_BASE_DELAY=55;
-  const VISUAL_INTERPOLATION_MIN_DELAY=50;
-  const VISUAL_INTERPOLATION_MAX_DELAY=110;
+  // Diagnostics A/B test: remove the intentional render buffer to measure
+  // whether visual interpolation is responsible for perceived movement delay.
+  const VISUAL_INTERPOLATION_BASE_DELAY=0;
+  const VISUAL_INTERPOLATION_MIN_DELAY=0;
+  const VISUAL_INTERPOLATION_MAX_DELAY=0;
   const VISUAL_SNAPSHOT_LIMIT=8;
   const VISUAL_MAX_EXTRAPOLATION_MS=50;
   let visualSnapshots=[];
@@ -359,15 +361,8 @@
       entity.x=position.x;entity.y=position.y;
     };
     if(player&&roomRole!=='spectator'&&Number.isFinite(player.x)&&Number.isFinite(player.y)){
-      const target={x:player.x,y:player.y};
-      if(!smoothedLocalPosition||Math.hypot(target.x-smoothedLocalPosition.x,target.y-smoothedLocalPosition.y)>2.25){
-        smoothedLocalPosition=target;
-      }else{
-        const blend=1-Math.exp(-Math.max(0,dt)/.03);
-        smoothedLocalPosition.x+=(target.x-smoothedLocalPosition.x)*blend;
-        smoothedLocalPosition.y+=(target.y-smoothedLocalPosition.y)*blend;
-      }
-      setVisualPosition(player,smoothedLocalPosition);
+      // Bypass local visual smoothing for this diagnostics-only responsiveness test.
+      smoothedLocalPosition={x:player.x,y:player.y};
     }
     for(const teammate of remotePlayers)
       setVisualPosition(teammate,sample.players?.[teammate.slot-1]);
