@@ -192,7 +192,7 @@ function makeTeleporterRoom(){
   room.testHit(1);
   assert.equal(p.hp,hp,'Phase Guard must block the triggering damage');
   assert.equal(p.phaseGuardTime,0,'Phase Guard is consumed by first hit');
-  assert(p.x>5.3&&p.x<=5.51,'A clear path teleports forward three cells');
+  assert(p.x>6.3&&p.x<=6.51,'A clear path teleports forward four cells');
   assert.equal(p.y,3.5,'A straight teleport must preserve the row');
   assert(p.invincible>0,'Landing grants short collision grace');
   assert(p.abilityCooldown>0,'Using protection does not reset cooldown');
@@ -221,7 +221,7 @@ function makeTeleporterRoom(){
   const room=makeTeleporterRoom(),state=room.snapshot(true),p=state.player;
   for(let y=0;y<state.grid.length;y++)
     for(let x=0;x<state.grid[y].length;x++)
-      state.grid[y][x]=x===2&&y===3?0:x===5&&y===4?0:1;
+      state.grid[y][x]=x===2&&y===3?0:1;
   p.x=2.5;p.y=3.5;p.facing={x:1,y:0};
   for(let i=0;i<state.hollows.length;i++)room.testPlaceHollow(i,20,15,100);
   room.action(1,'ability');
