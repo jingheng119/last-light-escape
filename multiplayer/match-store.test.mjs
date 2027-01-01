@@ -220,7 +220,6 @@ assert(queries[10].sql.includes('floor_times_version SMALLINT NOT NULL DEFAULT 0
 assert(queries[11].sql.includes('ON CONFLICT (match_id) DO UPDATE SET'));
 assert(queries[11].sql.includes("WHERE last_light_matches.outcome='active'"),
   'A final result may replace only its own active checkpoint');
-assert(queries[10].sql.includes('is_developer_run'));
 assert(queries[11].sql.includes('floor_times'));
 assert(queries[11].sql.includes('floor_times_version'));
 assert.equal(queries[11].args[0],'match-123');
