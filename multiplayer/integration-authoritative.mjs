@@ -44,6 +44,17 @@ try{
     }catch{await sleep(100);}
   }
   assert(ready,'Server did not start: '+logs);
+  // Static files are cached locally and revalidated by content hash.
+  const asset=await fetch('http://127.0.0.1:'+PORT+'/game.js');
+  assert.equal(asset.status,200);
+  const assetTag=asset.headers.get('etag');
+  assert(assetTag,'Static assets expose an ETag');
+  assert.match(asset.headers.get('cache-control')||/./,/no-cache/);
+  const unchanged=await fetch('http://127.0.0.1:'+PORT+'/game.js',{
+    headers:{'if-none-match':assetTag}
+  });
+  assert.equal(unchanged.status,304,'Unchanged static assets return 304 without retransmitting the body');
+  assert.equal(await unchanged.text(),'');
   const one=await open(),two=await open();
   one.send(JSON.stringify({type:'create',nickname:'Captain Aurora'}));
   const joined=await waitFor(one,m=>m.type==='joined');
