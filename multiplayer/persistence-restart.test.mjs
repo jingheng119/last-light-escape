@@ -68,7 +68,7 @@ const skipped={...solo,matchId:'persist-skip',elapsedSeconds:1,competitive:false
 assert.equal(await firstMatches.save(solo),true);
 assert.equal(await firstMatches.save(skipped),true);
 assert.equal(await firstProfiles.award(key,{
-  eventId:'persist-solo:1:final',floorsCleared:27,finished:true,winTime:420,
+  eventId:'persist-solo:1:final',floorsCleared:15,finished:true,winTime:420,
   achievements:[{id:'solo'},{id:'signal'}]
 }),true);
 // Simulate authoritative terminal snapshots for a legitimate five-player
@@ -93,7 +93,7 @@ assert.deepEqual(winningTeam.achievements.map(a=>a.id),
 assert.equal(await firstMatches.save(winningTeam),true);
 const secondKey='aa'.repeat(32);
 assert.equal(await firstProfiles.award(secondKey,{
-  eventId:'persist-five-player:5:final',floorsCleared:27,finished:true,
+  eventId:'persist-five-player:5:final',floorsCleared:15,finished:true,
   winTime:winningTeam.elapsedSeconds,achievements:winningTeam.achievements
 }),true);
 teamRoom.unranked=true;
@@ -120,7 +120,7 @@ assert.equal(teamRanking.entries[0].players.length,5);
 assert.deepEqual(teamRanking.entries[0].players.map(p=>p.role),
   ['scout','medic','anchor','rewinder','symbiote']);
 assert.deepEqual(teamRanking.entries[0].achievements.map(a=>a.id),
-  ['ward','engine','signal','team','alive']);
+  ['ward','engine','signal','white_room','team','alive','role_scout','role_medic','role_anchor','role_rewinder','role_symbiote']);
 assert.equal(teamRanking.entries[0].seconds,601.25);
 const teamProgress=await secondProfiles.read(secondKey);
 assert.equal(teamProgress.progress.runs,1);
@@ -131,7 +131,7 @@ assert.deepEqual(new Set(teamProgress.progress.badges),
 const restored=await secondProfiles.read(key);
 assert.equal(restored.available,true);
 assert.equal(restored.progress.runs,1,'Run count must persist');
-assert.equal(restored.progress.bestFloors,27);
+assert.equal(restored.progress.bestFloors,15);
 assert.equal(restored.progress.bestTime,420);
 assert.deepEqual(new Set(restored.progress.badges),new Set(['solo','signal','white_room','role_symbiote']));
 assert.equal(profiles.has(profileHash(key)),true,'Only hashed profile keys belong in storage');
@@ -139,7 +139,7 @@ assert.equal(profiles.has(profileHash(key)),true,'Only hashed profile keys belon
 // Retrying the same event and match must not create duplicate records.
 assert.equal(await secondMatches.save(solo),true);
 assert.equal(await secondProfiles.award(key,{
-  eventId:'persist-solo:1:final',floorsCleared:27,finished:true,winTime:420
+  eventId:'persist-solo:1:final',floorsCleared:15,finished:true,winTime:420
 }),true);
 assert.equal(matches.size,3,'Only genuine results should persist');
 assert.equal((await secondProfiles.read(key)).progress.runs,1);
