@@ -211,26 +211,28 @@
     messageCount:0,messageParseTotal:0,messageParseMax:0,
     messageHandlerTotal:0,messageHandlerMax:0,snapshotPayloadBytes:0
   };
-  let eventLoopExpectedAt=performance.now()+250;
-  setInterval(()=>{
-    const now=performance.now();
-    const delay=Math.max(0,now-eventLoopExpectedAt);
-    clientSchedulingDiagnostics.eventLoopSamples++;
-    clientSchedulingDiagnostics.eventLoopDelayTotal+=delay;
-    clientSchedulingDiagnostics.eventLoopDelayMax=Math.max(clientSchedulingDiagnostics.eventLoopDelayMax,delay);
-    eventLoopExpectedAt=now+250;
-  },250);
-  if(typeof PerformanceObserver!=='undefined'){
-    try{
-      const longTaskObserver=new PerformanceObserver(list=>{
-        for(const entry of list.getEntries()){
-          clientSchedulingDiagnostics.longTaskCount++;
-          clientSchedulingDiagnostics.longTaskTotal+=entry.duration;
-          clientSchedulingDiagnostics.longTaskMax=Math.max(clientSchedulingDiagnostics.longTaskMax,entry.duration);
-        }
-      });
-      longTaskObserver.observe({type:'longtask',buffered:true});
-    }catch{}
+  if(typeof window!=='undefined'){
+    let eventLoopExpectedAt=performance.now()+250;
+    setInterval(()=>{
+      const now=performance.now();
+      const delay=Math.max(0,now-eventLoopExpectedAt);
+      clientSchedulingDiagnostics.eventLoopSamples++;
+      clientSchedulingDiagnostics.eventLoopDelayTotal+=delay;
+      clientSchedulingDiagnostics.eventLoopDelayMax=Math.max(clientSchedulingDiagnostics.eventLoopDelayMax,delay);
+      eventLoopExpectedAt=now+250;
+    },250);
+    if(typeof PerformanceObserver!=='undefined'){
+      try{
+        const longTaskObserver=new PerformanceObserver(list=>{
+          for(const entry of list.getEntries()){
+            clientSchedulingDiagnostics.longTaskCount++;
+            clientSchedulingDiagnostics.longTaskTotal+=entry.duration;
+            clientSchedulingDiagnostics.longTaskMax=Math.max(clientSchedulingDiagnostics.longTaskMax,entry.duration);
+          }
+        });
+        longTaskObserver.observe({type:'longtask',buffered:true});
+      }catch{}
+    }
   }
   let smoothedLocalPosition=null;
   function visualInterpolationDelay(){
