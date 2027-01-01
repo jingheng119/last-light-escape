@@ -765,13 +765,13 @@ assert.equal(duet.snapshot(false).state,'dead','Only end when all connected play
     room.tick(.033);
     if(i%5===0){
       const sample=room.snapshot(true);
-      if(sample.hollows.some(h=>h.variant==='streetlight'&&h.streetlightLightOn))
+      if(sample.hollows.some(h=>h.variant==='streetlight'&&h.streetPhase==='shine'))
         illuminatedSnapshot=sample;
     }
   }
   assert(illuminatedSnapshot,'At least one Streetlight must enter its illumination phase');
   snapshot=illuminatedSnapshot;
-  const illuminated=snapshot.hollows.filter(h=>h.variant==='streetlight'&&h.streetlightLightOn);
+  const illuminated=snapshot.hollows.filter(h=>h.variant==='streetlight'&&h.streetPhase==='shine');
   assert(illuminated.length>0,'At least one Streetlight must enter its illumination phase');
   assert(illuminated.every(h=>h.lightSegments.length>=48),
     'An active Streetlight must publish its full 360-degree ray field');
