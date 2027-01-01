@@ -132,8 +132,10 @@ assert.equal(buildFloorProgress(progressRoom),null,'Final floor completes as a v
   const failedFinalFloor=buildMatchResult(fiveRoom);
   assert.equal(failedFinalFloor.competitive,false,
     'Reaching the last floor without winning must not count as a victory');
-  assert(!failedFinalFloor.achievements.some(a=>['signal','team','alive'].includes(a.id)),
-    'A loss cannot earn victory-only achievements');
+  assert(failedFinalFloor.achievements.some(a=>a.id==='signal'),
+    'A loss after clearing Stage 3 retains the Stage 3 progress badge');
+  assert(!failedFinalFloor.achievements.some(a=>['white_room','team','alive','role_scout','role_medic','role_invisibler','role_anchor','role_symbiote'].includes(a.id)),
+    'A loss cannot earn final-stage or victory-only achievements');
 }
 
 // Public beta gate: incomplete legitimate runs can retain stage badges,
