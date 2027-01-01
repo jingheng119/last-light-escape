@@ -617,18 +617,8 @@ const server=http.createServer(async(req,res)=>{
     recordTraffic(staticAssetTraffic,pathname,data.length);
   }catch{res.writeHead(500);res.end('Asset error');}
 });
-// Compress larger JSON snapshots in transit. Browsers negotiate this extension
-// automatically; level 3 keeps CPU cost modest, while no context takeover avoids
-// retaining a compression dictionary for every connected player/spectator.
-const wss=new WebSocketServer({
-  server,maxPayload:32768,
-  perMessageDeflate:{
-    threshold:1024,
-    zlibDeflateOptions:{level:3},
-    concurrencyLimit:4,
-    serverNoContextTakeover:true
-  }
-});
+// Compression disabled for the diagnostics A/B test to compare movement latency.
+const wss=new WebSocketServer({server,maxPayload:32768});
 wss.on('connection',(ws,req)=>{
   const origin=req.headers.origin;
   try{
