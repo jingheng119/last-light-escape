@@ -300,11 +300,14 @@ const fakeDocument={
 };
 export function createRoomEngine(){
   const profileStats=new Map();
+  const profileGauges=new Map();
+  let profileWindowTicks=0;
   const context={
     document:fakeDocument,window:{},
     localStorage:{getItem:()=>null,setItem(){}},
     performance:{now:()=>globalThis.performance.now()},
      __roomProfile:(name,elapsed)=>{const metric=profileStats.get(name)||{calls:0,totalMs:0,maxMs:0};metric.calls++;metric.totalMs+=elapsed;metric.maxMs=Math.max(metric.maxMs,elapsed);profileStats.set(name,metric);},
+     __roomProfileGauge:(name,value)=>{const metric=profileGauges.get(name)||{samples:0,total:0,max:0,last:0};metric.samples++;metric.total+=value;metric.max=Math.max(metric.max,value);metric.last=value;profileGauges.set(name,metric);},
     setTimeout:()=>0,clearTimeout(){},
     console,Math,Date,Number,String,Boolean,JSON,Array,Object,Set,Map,
     structuredClone,
@@ -320,6 +323,15 @@ export function createRoomEngine(){
         if(metric.totalMs>=5)console.warn('[engine-profile-total] '+name+
           ' calls='+metric.calls+' totalMs='+metric.totalMs.toFixed(2)+
           ' maxMs='+metric.maxMs.toFixed(2));
+      }
+      if(++profileWindowTicks>=300){
+        for(const [name,metric] of profileGauges){
+          console.log('[engine-profile-gauge] '+name+' samples='+metric.samples+
+            ' avg='+ (metric.total/metric.samples).toFixed(2)+
+            ' max='+metric.max+' last='+metric.last);
+        }
+        profileGauges.clear();
+        profileWindowTicks=0;
       }
     }
   };
