@@ -245,7 +245,7 @@ function publish(room,full=false){
   // lighting bookkeeping only; the browser does not read them when rendering.
   // Strip them from the network copy while retaining the complete engine state.
   wireSnapshot.hollows=Array.isArray(snapshot.hollows)
-    ?snapshot.hollows.map(({angle,dashTime,lightRecalc,streetTargetSlot,...hollow})=>hollow)
+    ?snapshot.hollows.map(({angle,dashTime,lightRecalc,streetTargetSlot,streetTimer,...hollow})=>hollow)
     :snapshot.hollows;
   wireSnapshot.streetlightShadows=Array.isArray(snapshot.streetlightShadows)
     ?snapshot.streetlightShadows.map(shadow=>({
