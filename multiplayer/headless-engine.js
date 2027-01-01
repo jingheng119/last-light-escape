@@ -299,15 +299,29 @@ const fakeDocument={
   createElement:()=>({getContext:()=>({}),width:992,height:672})
 };
 export function createRoomEngine(){
+  const profileStats=new Map();
   const context={
     document:fakeDocument,window:{},
     localStorage:{getItem:()=>null,setItem(){}},
     performance:{now:()=>globalThis.performance.now()},
-     __roomProfile:(name,elapsed)=>{if(elapsed>=5)console.warn('[engine-profile] '+name+' '+elapsed.toFixed(2)+'ms');},
+     __roomProfile:(name,elapsed)=>{const metric=profileStats.get(name)||{calls:0,totalMs:0,maxMs:0};metric.calls++;metric.totalMs+=elapsed;metric.maxMs=Math.max(metric.maxMs,elapsed);profileStats.set(name,metric);},
     setTimeout:()=>0,clearTimeout(){},
     console,Math,Date,Number,String,Boolean,JSON,Array,Object,Set,Map,
     structuredClone,
   };
   runInNewContext(codeText,context,{filename:'headless-original-game.js',timeout:4000});
-  return context.__roomEngine;
+  const engine=context.__roomEngine;
+  const originalTick=engine.tick.bind(engine);
+  engine.tick=(dt)=>{
+    profileStats.clear();
+    try{return originalTick(dt);}
+    finally{
+      for(const [name,metric] of profileStats){
+        if(metric.totalMs>=5)console.warn('[engine-profile-total] '+name+
+          ' calls='+metric.calls+' totalMs='+metric.totalMs.toFixed(2)+
+          ' maxMs='+metric.maxMs.toFixed(2));
+      }
+    }
+  };
+  return engine;
 }
