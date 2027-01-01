@@ -85,7 +85,7 @@ function makeRewindRoom(){
   assert.equal(state.playerRoles[0],'illusioner','Illusioner is selectable');
   assert.equal(state.illusions.length,1,'Phantom Double must spawn once');
   assert.equal(state.illusions[0].life,5,'Phantom lasts five seconds');
-  assert(state.player.abilityCooldown>26,'Phantom begins 27s sequential recharge');
+  assert(state.player.abilityCooldown>19&&state.player.abilityCooldown<=20,'Phantom begins 20s sequential recharge');
   assert.equal(state.illusions[0].ownerSlot,1,'Phantom has its caster slot');
   const initial={x:state.illusions[0].x,y:state.illusions[0].y};
   room.action(1,'ability');
