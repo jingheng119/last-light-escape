@@ -1025,6 +1025,10 @@
     const started=performance.now();
     try{return fn();}finally{hook(name,performance.now()-started);}
   }
+  function profileEngineGauge(name,value){
+    const hook=globalThis.__roomProfileGauge;
+    if(typeof hook==='function')hook(name,Number(value)||0);
+  }
   function canStand(x,y,r=.26) {
     for(const dx of [-r,r])for(const dy of [-r,r])if(!floorAt(Math.floor(x+dx),Math.floor(y+dy)))return false;
     return true;
@@ -2646,7 +2650,7 @@
       }
     }
   }
-  function nearestStreetlightShadowIllusion(shadow){
+  function nearestStreetlightShadowIllusionImpl(shadow){
     let nearest=null,nearestDistance=8.000001;
     for(const illusion of illusions){
       const distance=dist(shadow,illusion);
@@ -2654,7 +2658,14 @@
     }
     return nearest;
   }
+  function nearestStreetlightShadowIllusion(shadow){
+    return profileEngineCall('streetlightShadowIllusionScan',()=>nearestStreetlightShadowIllusionImpl(shadow));
+  }
   function updateStreetlightShadow(dt){
+    profileEngineGauge('streetlightShadowsBefore',streetlightShadows.length);
+    return profileEngineCall('streetlightShadowUpdate',()=>updateStreetlightShadowImpl(dt));
+  }
+  function updateStreetlightShadowImpl(dt){
     // Reuse the same participant list for every shadow in this simulation tick.
     // Avoid allocating and sorting fresh target arrays once per shadow.
     const activePlayers=allPlayers();
@@ -2729,17 +2740,19 @@
         }
         let seen=null,nearestVisibleDistance=6.6;
         const facingX=Math.cos(shadow.angle),facingY=Math.sin(shadow.angle);
-        for(const candidate of activePlayers){
-          if(!candidate||candidate.hp<=0||candidate.disconnected||candidate.bondedOn||
-             candidate.invisibleTime>0||candidate.ghostTrapped>0||candidate.phaseEchoTime>0)continue;
-          const distance=dist(shadow,candidate);
-          if(distance>=nearestVisibleDistance)continue;
-          const dx=candidate.x-shadow.x,dy=candidate.y-shadow.y;
-          const dot=distance>0?(dx*facingX+dy*facingY)/distance:0;
-          if(dot>.12&&clearLine(shadow,candidate)){
-            seen=candidate;nearestVisibleDistance=distance;
+        profileEngineCall('streetlightShadowPlayerVisibility',()=>{
+          for(const candidate of activePlayers){
+            if(!candidate||candidate.hp<=0||candidate.disconnected||candidate.bondedOn||
+               candidate.invisibleTime>0||candidate.ghostTrapped>0||candidate.phaseEchoTime>0)continue;
+            const distance=dist(shadow,candidate);
+            if(distance>=nearestVisibleDistance)continue;
+            const dx=candidate.x-shadow.x,dy=candidate.y-shadow.y;
+            const dot=distance>0?(dx*facingX+dy*facingY)/distance:0;
+            if(dot>.12&&clearLine(shadow,candidate)){
+              seen=candidate;nearestVisibleDistance=distance;
+            }
           }
-        }
+        });
         const currentlyVisible=!!seen;
         if(seen){
           const changed=shadow.targetSlot!==seen.slot;
@@ -2765,9 +2778,9 @@
         const destination=shadow.mode==='chase'||shadow.mode==='search'?shadow.target:null;
         if(shadow.mode==='patrol'&&(!shadow.path?.length||shadow.pathIndex>=shadow.path.length)){
           const pos=tileAt(shadow);
-          const options=cells.filter(cell=>
+          const options=profileEngineCall('streetlightShadowPatrolCandidates',()=>cells.filter(cell=>
             Math.abs(cell.x-pos.x)+Math.abs(cell.y-pos.y)>4&&
-            Math.abs(cell.x-shadow.home.x)+Math.abs(cell.y-shadow.home.y)<12);
+            Math.abs(cell.x-shadow.home.x)+Math.abs(cell.y-shadow.home.y)<12));
           const chosen=options[Math.floor(rand()*options.length)]||shadow.home;
           shadow.target=TILE_CENTER(chosen.x,chosen.y);
           shadow.path=pathTo(shadow,shadow.target);shadow.pathIndex=0;
@@ -2840,6 +2853,7 @@
         (destination.y-shadow.y)/distance*step,.21,0);
       return true;
     });
+    profileEngineGauge('streetlightShadowsAfter',streetlightShadows.length);
   }
   function updatePrismHazards(dt){
     for(const p of allPlayers()){
@@ -2979,20 +2993,24 @@
       // Find the closest eligible illusion and survivor without allocating
       // and sorting temporary arrays for every Hollow on every frame.
       let phantom=null,phantomDistance=Infinity;
-      for(const illusion of illusions){
-        const distance=dist(h,illusion);
-        if(distance<=8&&distance<phantomDistance){
-          phantom=illusion;phantomDistance=distance;
+      profileEngineCall('hollowIllusionScan',()=>{
+        for(const illusion of illusions){
+          const distance=dist(h,illusion);
+          if(distance<=8&&distance<phantomDistance){
+            phantom=illusion;phantomDistance=distance;
+          }
         }
-      }
+      });
       let nearest=null,nearestDistance=Infinity;
-      for(const candidate of activePlayers){
-        if(!candidate||candidate.hp<=0||candidate.bondedOn||
-           candidate.invisibleTime>0||candidate.ghostTrapped>0||
-           candidate.phaseEchoTime>0)continue;
-        const distance=dist(h,candidate);
-        if(distance<nearestDistance){nearest=candidate;nearestDistance=distance;}
-      }
+      profileEngineCall('hollowPlayerScan',()=>{
+        for(const candidate of activePlayers){
+          if(!candidate||candidate.hp<=0||candidate.bondedOn||
+             candidate.invisibleTime>0||candidate.ghostTrapped>0||
+             candidate.phaseEchoTime>0)continue;
+          const distance=dist(h,candidate);
+          if(distance<nearestDistance){nearest=candidate;nearestDistance=distance;}
+        }
+      });
       if(!phantom&&h.mode==='illusion'){
         h.mode='search';h.target=null;h.path=[];h.pathIndex=0;
         h.chaseUntil=clock;h.repath=0;
@@ -3029,16 +3047,18 @@
       const lookX=Math.cos(h.angle),lookY=Math.sin(h.angle);
       const dot=nearest&&distance>0?((nearest.x-h.x)*lookX+(nearest.y-h.y)*lookY)/distance:1;
       // A Hollow can notice a nearby nearest in any direction, but sees further ahead.
-      const visible=!!nearest&&(h.variant==='hunter'||distance<1.7||
-        (distance<(h.mode==='chase'?8:6.6)&&dot>.12&&clearLine(h,nearest)));
+      const visible=profileEngineCall('hollowVisibility',()=>!!nearest&&(h.variant==='hunter'||distance<1.7||
+        (distance<(h.mode==='chase'?8:6.6)&&dot>.12&&clearLine(h,nearest))));
       let heard=null,heardDistance=Infinity;
-      for(const noise of noiseEvents){
-        if(noise.expires<=clock)continue;
-        const distance=dist(h,noise);
-        if(distance<noise.radius&&distance<heardDistance){
-          heard=noise;heardDistance=distance;
+      profileEngineCall('hollowNoiseScan',()=>{
+        for(const noise of noiseEvents){
+          if(noise.expires<=clock)continue;
+          const distance=dist(h,noise);
+          if(distance<noise.radius&&distance<heardDistance){
+            heard=noise;heardDistance=distance;
+          }
         }
-      }
+      });
       if(phantom){
         const prior=h.target;
         const tileChanged=!prior||Math.floor(prior.x)!==Math.floor(phantom.x)||
