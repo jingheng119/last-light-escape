@@ -73,9 +73,47 @@ const FILE={
   '/videos/Objectives/Relay%20activate.mp4':'videos/Objectives/Relay activate.mp4',
   '/videos/Objectives/Exit%20at%20elevator.mp4':'videos/Objectives/Exit at elevator.mp4'
 };
+// Lightweight bandwidth diagnostics. These counters measure application payload
+// bytes accepted by ws.send(), not TLS/TCP framing or Render's billable transfer.
+const websocketTraffic=new Map();
+const staticAssetTraffic=new Map();
+function recordTraffic(map,key,bytes){
+  const entry=map.get(key)||{messages:0,bytes:0};
+  entry.messages++;
+  entry.bytes+=bytes;
+  map.set(key,entry);
+}
+function logBandwidthWindow(){
+  const websocket=[...websocketTraffic.entries()]
+    .map(([type,value])=>({type,messages:value.messages,bytes:value.bytes}))
+    .sort((a,b)=>b.bytes-a.bytes);
+  const assets=[...staticAssetTraffic.entries()]
+    .map(([path,value])=>({path,requests:value.messages,bytes:value.bytes}))
+    .sort((a,b)=>b.bytes-a.bytes);
+  const websocketBytes=websocket.reduce((sum,item)=>sum+item.bytes,0);
+  const assetBytes=assets.reduce((sum,item)=>sum+item.bytes,0);
+  if(websocketBytes||assetBytes){
+    console.log('[bandwidth] last 60s '+JSON.stringify({
+      windowSeconds:60,
+      websocket:{totalMessages:websocket.reduce((sum,item)=>sum+item.messages,0),
+        totalBytes:websocketBytes,byType:websocket},
+      staticAssets:{requests:assets.reduce((sum,item)=>sum+item.requests,0),
+        totalBytes:assetBytes,byPath:assets}
+    }));
+  }
+  websocketTraffic.clear();
+  staticAssetTraffic.clear();
+}
+const bandwidthLogTimer=setInterval(logBandwidthWindow,60000);
+bandwidthLogTimer.unref?.();
+
 const send=(ws,m)=>{
-  if(ws?.readyState===WebSocket.OPEN&&ws.bufferedAmount<192000)
-    ws.send(JSON.stringify(m));
+  if(ws?.readyState===WebSocket.OPEN&&ws.bufferedAmount<192000){
+    const packet=JSON.stringify(m);
+    ws.send(packet);
+    recordTraffic(websocketTraffic,typeof m?.type==='string'?m.type:'unknown',
+      Buffer.byteLength(packet,'utf8'));
+  }
 };
 const safeKeys=input=>Object.fromEntries(['up','down','left','right'].map(k=>[k,input?.[k]===true]));
 const safeStick=input=>({
@@ -164,9 +202,12 @@ function publish(room,full=false){
   // for five players and 24 spectators. Skip a congested socket rather than
   // queue old positions that would turn into visible movement lag.
   const packet=JSON.stringify({type:'snapshot',snapshot:room.engine.snapshot(full)});
+  const packetBytes=Buffer.byteLength(packet,'utf8');
   for(const ws of [...room.clients.values(),...room.spectators]){
-    if(ws.readyState===WebSocket.OPEN&&ws.bufferedAmount<96000)
+    if(ws.readyState===WebSocket.OPEN&&ws.bufferedAmount<96000){
       ws.send(packet);
+      recordTraffic(websocketTraffic,'snapshot',packetBytes);
+    }
   }
 }
 function notifyRoom(room){
@@ -467,11 +508,16 @@ const server=http.createServer(async(req,res)=>{
         }
         headers['content-range']=`bytes ${start}-${end}/${data.length}`;
         headers['content-length']=end-start+1;
-        res.writeHead(206,headers);res.end(data.subarray(start,end+1));return;
+        res.writeHead(206,headers);
+        const responseBytes=end-start+1;
+        res.end(data.subarray(start,end+1));
+        recordTraffic(staticAssetTraffic,pathname,responseBytes);
+        return;
       }
       headers['content-length']=data.length;
     }
     res.writeHead(200,headers);res.end(data);
+    recordTraffic(staticAssetTraffic,pathname,data.length);
   }catch{res.writeHead(500);res.end('Asset error');}
 });
 const wss=new WebSocketServer({server,maxPayload:32768});
