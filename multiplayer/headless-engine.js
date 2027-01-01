@@ -302,7 +302,8 @@ export function createRoomEngine(){
   const context={
     document:fakeDocument,window:{},
     localStorage:{getItem:()=>null,setItem(){}},
-    performance:{now:()=>Date.now()},
+    performance:{now:()=>globalThis.performance.now()},
+     __roomProfile:(name,elapsed)=>{if(elapsed>=5)console.warn('[engine-profile] '+name+' '+elapsed.toFixed(2)+'ms');},
     setTimeout:()=>0,clearTimeout(){},
     console,Math,Date,Number,String,Boolean,JSON,Array,Object,Set,Map,
     structuredClone,
