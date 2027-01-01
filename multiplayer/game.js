@@ -190,9 +190,9 @@
   // delivery jitter while capped extrapolation covers brief packet gaps.
   // Diagnostics follow-up: use approximately one 15 Hz snapshot interval
   // so most rendered positions can be interpolated rather than extrapolated.
-  const VISUAL_INTERPOLATION_BASE_DELAY=65;
-  const VISUAL_INTERPOLATION_MIN_DELAY=65;
-  const VISUAL_INTERPOLATION_MAX_DELAY=65;
+  const VISUAL_INTERPOLATION_BASE_DELAY=100;
+  const VISUAL_INTERPOLATION_MIN_DELAY=100;
+  const VISUAL_INTERPOLATION_MAX_DELAY=100;
   const VISUAL_SNAPSHOT_LIMIT=8;
   const VISUAL_MAX_EXTRAPOLATION_MS=50;
   let visualSnapshots=[];
