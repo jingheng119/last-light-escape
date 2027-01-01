@@ -227,8 +227,21 @@ function recordProfile(room,name,elapsed){
   metric.maxMs=Math.max(metric.maxMs,elapsed);
 }
 let snapshotSizeSampleCounter=0;
-function publish(room,full=false){
+function publish(room,full=false,{scheduled=false}={}){
   const publishStarted=performance.now();
+  const diagnosticNow=performance.now();
+  const diagnostics=room.snapshotDiagnostics;
+  if(scheduled){
+    if(diagnostics.lastPublishAt){
+      const interval=diagnosticNow-diagnostics.lastPublishAt;
+      diagnostics.intervalCount++;
+      diagnostics.intervalTotalMs+=interval;
+      diagnostics.intervalMinMs=Math.min(diagnostics.intervalMinMs,interval);
+      diagnostics.intervalMaxMs=Math.max(diagnostics.intervalMaxMs,interval);
+      diagnostics.intervalJitterTotalMs+=Math.abs(interval-(1000/15));
+    }
+    diagnostics.lastPublishAt=diagnosticNow;
+  }
   const snapshotStarted=performance.now();
   const snapshot=room.engine.snapshot(full);
   recordProfile(room,'snapshot',performance.now()-snapshotStarted);
@@ -275,11 +288,31 @@ function publish(room,full=false){
     }));
   }
   const sendStarted=performance.now();
+  let queuedBytesTotal=0,queuedBytesSamples=0,queuedBytesMax=0;
+  let sentClients=0,skippedClients=0,sendCallTotalMs=0,sendCallMaxMs=0;
   for(const ws of [...room.clients.values(),...room.spectators]){
-    if(ws.readyState===WebSocket.OPEN&&ws.bufferedAmount<96000){
+    if(ws.readyState!==WebSocket.OPEN)continue;
+    const queuedBytes=ws.bufferedAmount;
+    queuedBytesTotal+=queuedBytes;queuedBytesSamples++;
+    queuedBytesMax=Math.max(queuedBytesMax,queuedBytes);
+    if(queuedBytes<96000){
+      const socketSendStarted=performance.now();
       ws.send(packet);
+      const socketSendMs=performance.now()-socketSendStarted;
+      sendCallTotalMs+=socketSendMs;sendCallMaxMs=Math.max(sendCallMaxMs,socketSendMs);
+      sentClients++;
       recordTraffic(websocketTraffic,full?'snapshot-full':'snapshot',packetBytes);
-    }
+    }else skippedClients++;
+  }
+  if(scheduled){
+    diagnostics.publishCount++;
+    diagnostics.sentClients+=sentClients;
+    diagnostics.skippedClients+=skippedClients;
+    diagnostics.queueSamples+=queuedBytesSamples;
+    diagnostics.queueBytesTotal+=queuedBytesTotal;
+    diagnostics.queueBytesMax=Math.max(diagnostics.queueBytesMax,queuedBytesMax);
+    diagnostics.sendCallTotalMs+=sendCallTotalMs;
+    diagnostics.sendCallMaxMs=Math.max(diagnostics.sendCallMaxMs,sendCallMaxMs);
   }
   recordProfile(room,'send',performance.now()-sendStarted);
   recordProfile(room,'publishTotal',performance.now()-publishStarted);
@@ -381,7 +414,11 @@ function createRoom(name){
     clients:new Map(),members:new Map(),spectators:new Set(),started:false,hostId:1,ticks:0,
     chatHistory:[],chatSerial:0,chatCountdown:null,matchParticipants:null,
     matchId:randomUUID(),matchRecorded:false,matchRecording:false,matchRetryAt:0,matchAnnounced:false,progressLastFloor:0,slowTickLogAt:0,
-    floorTimes:new Map(),unranked:false,performanceProfile:{},performanceLogAt:Date.now()};
+    floorTimes:new Map(),unranked:false,performanceProfile:{},performanceLogAt:Date.now(),
+    snapshotDiagnostics:{lastPublishAt:0,intervalCount:0,intervalTotalMs:0,
+      intervalMinMs:Infinity,intervalMaxMs:0,intervalJitterTotalMs:0,
+      publishCount:0,sentClients:0,skippedClients:0,queueSamples:0,
+      queueBytesTotal:0,queueBytesMax:0,sendCallTotalMs:0,sendCallMaxMs:0}};
   rooms.set(room.code,room);
   let last=performance.now();
   room.timer=setInterval(()=>{
@@ -409,13 +446,31 @@ function createRoom(name){
       // path; room lifecycle events (join/start/next/reconnect) still force one.
       // Restore 15 Hz visual updates while investigating server tick cost.
       // Keep the existing 30 Hz authoritative simulation and 5-second full snapshot cadence.
-      if(room.ticks%2===0)publish(room,room.ticks%150===0);
+      if(room.ticks%2===0)publish(room,room.ticks%150===0,{scheduled:true});
       const tickDuration=performance.now()-tickStarted;
       recordProfile(room,'tickTotal',tickDuration);
       if(Date.now()-room.performanceLogAt>=10000){
         const profile=Object.fromEntries(Object.entries(room.performanceProfile).map(([name,m])=>
           [name,{samples:m.count,avgMs:Number((m.totalMs/m.count).toFixed(2)),maxMs:Number(m.maxMs.toFixed(2))}]));
         console.log('[performance] room '+room.code+' '+JSON.stringify(profile));
+        const d=room.snapshotDiagnostics;
+        if(d.publishCount){
+          const ms=value=>Number.isFinite(value)?Number(value.toFixed(2)):null;
+          console.log('[snapshot-server-diagnostics] room '+room.code+' '+JSON.stringify({
+            windowSeconds:10,publishes:d.publishCount,
+            publishIntervalMs:{samples:d.intervalCount,avg:ms(d.intervalCount?d.intervalTotalMs/d.intervalCount:null),
+              min:ms(d.intervalCount?d.intervalMinMs:null),max:ms(d.intervalMaxMs),
+              avgJitter:ms(d.intervalCount?d.intervalJitterTotalMs/d.intervalCount:null)},
+            recipients:{sent:d.sentClients,skippedBackpressure:d.skippedClients},
+            socketQueueBytes:{samples:d.queueSamples,avg:ms(d.queueSamples?d.queueBytesTotal/d.queueSamples:null),
+              max:d.queueBytesMax},
+            wsSendCallMs:{avg:ms(d.sentClients?d.sendCallTotalMs/d.sentClients:null),max:ms(d.sendCallMaxMs)}
+          }));
+        }
+        room.snapshotDiagnostics={lastPublishAt:d.lastPublishAt,intervalCount:0,intervalTotalMs:0,
+          intervalMinMs:Infinity,intervalMaxMs:0,intervalJitterTotalMs:0,
+          publishCount:0,sentClients:0,skippedClients:0,queueSamples:0,
+          queueBytesTotal:0,queueBytesMax:0,sendCallTotalMs:0,sendCallMaxMs:0};
         room.performanceProfile={};room.performanceLogAt=Date.now();
       }
       if(tickDuration>25&&Date.now()-room.slowTickLogAt>10000){
