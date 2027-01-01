@@ -196,19 +196,34 @@ function broadcastLobby(){
   const msg={type:'rooms',rooms:listRooms()};
   for(const client of lobbyClients)send(client,msg);
 }
+function recordProfile(room,name,elapsed){
+  const metric=room.performanceProfile[name]||(room.performanceProfile[name]={count:0,totalMs:0,maxMs:0});
+  metric.count++;
+  metric.totalMs+=elapsed;
+  metric.maxMs=Math.max(metric.maxMs,elapsed);
+}
 function publish(room,full=false){
+  const publishStarted=performance.now();
+  const snapshotStarted=performance.now();
+  const snapshot=room.engine.snapshot(full);
+  recordProfile(room,'snapshot',performance.now()-snapshotStarted);
+  const serializeStarted=performance.now();
   // A single authoritative snapshot is identical for every room participant.
   // Serialize once instead of repeating expensive JSON work up to 29 times
   // for five players and 24 spectators. Skip a congested socket rather than
   // queue old positions that would turn into visible movement lag.
-  const packet=JSON.stringify({type:'snapshot',snapshot:room.engine.snapshot(full)});
+  const packet=JSON.stringify({type:'snapshot',snapshot});
+  recordProfile(room,'serialize',performance.now()-serializeStarted);
   const packetBytes=Buffer.byteLength(packet,'utf8');
+  const sendStarted=performance.now();
   for(const ws of [...room.clients.values(),...room.spectators]){
     if(ws.readyState===WebSocket.OPEN&&ws.bufferedAmount<96000){
       ws.send(packet);
       recordTraffic(websocketTraffic,full?'snapshot-full':'snapshot',packetBytes);
     }
   }
+  recordProfile(room,'send',performance.now()-sendStarted);
+  recordProfile(room,'publishTotal',performance.now()-publishStarted);
 }
 function notifyRoom(room){
   const roles=room.engine.snapshot(false).playerRoles;
@@ -307,7 +322,7 @@ function createRoom(name){
     clients:new Map(),members:new Map(),spectators:new Set(),started:false,hostId:1,ticks:0,
     chatHistory:[],chatSerial:0,chatCountdown:null,matchParticipants:null,
     matchId:randomUUID(),matchRecorded:false,matchRecording:false,matchRetryAt:0,matchAnnounced:false,progressLastFloor:0,slowTickLogAt:0,
-    floorTimes:new Map(),unranked:false};
+    floorTimes:new Map(),unranked:false,performanceProfile:{},performanceLogAt:Date.now()};
   rooms.set(room.code,room);
   let last=performance.now();
   room.timer=setInterval(()=>{
@@ -316,12 +331,16 @@ function createRoom(name){
     last=now;
     try{
       if(!room.clients.size)return;
+      const engineStarted=performance.now();
       room.engine.tick(dt);
+      recordProfile(room,'engineTick',performance.now()-engineStarted);
+      const bookkeepingStarted=performance.now();
       syncCountdownChat(room);
       recordFloorTime(room);
       publishFloorProgress(room);
       persistActiveMatch(room);
       persistCompletedMatch(room);
+      recordProfile(room,'bookkeeping',performance.now()-bookkeepingStarted);
       room.ticks++;
       // Keep the authoritative simulation at 30 Hz, but publish visual state
       // at 15 Hz. This avoids serializing and broadcasting the full Stage IV
@@ -333,6 +352,13 @@ function createRoom(name){
       // Keep the existing 30 Hz authoritative simulation and 5-second full snapshot cadence.
       if(room.ticks%2===0)publish(room,room.ticks%150===0);
       const tickDuration=performance.now()-tickStarted;
+      recordProfile(room,'tickTotal',tickDuration);
+      if(Date.now()-room.performanceLogAt>=10000){
+        const profile=Object.fromEntries(Object.entries(room.performanceProfile).map(([name,m])=>
+          [name,{samples:m.count,avgMs:Number((m.totalMs/m.count).toFixed(2)),maxMs:Number(m.maxMs.toFixed(2))}]));
+        console.log('[performance] room '+room.code+' '+JSON.stringify(profile));
+        room.performanceProfile={};room.performanceLogAt=Date.now();
+      }
       if(tickDuration>25&&Date.now()-room.slowTickLogAt>10000){
         room.slowTickLogAt=Date.now();
         console.warn('Slow room tick',room.code,Math.round(tickDuration)+'ms',
