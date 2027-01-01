@@ -146,6 +146,12 @@ try{
   assert.equal(snap.snapshot.players[1].hp,9);
   assert.equal(Object.hasOwn(snap.snapshot,'player'),false,'Legacy host alias is omitted from wire snapshots');
   assert.equal(Object.hasOwn(snap.snapshot,'guestPlayer'),false,'Legacy guest alias is omitted from wire snapshots');
+  assert(snap.snapshot.hollows?.length>0,'Playing snapshot includes authoritative Hollow states');
+  for(const hollow of snap.snapshot.hollows){
+    for(const field of ['angle','dashTime','lightRecalc','streetTargetSlot'])
+      assert.equal(Object.hasOwn(hollow,field),false,
+        'Server-only Hollow field '+field+' is omitted from wire snapshots');
+  }
   two.send(JSON.stringify({type:'input',keys:{right:true}}));
   two.send(JSON.stringify({type:'action',name:'dash',direction:{x:1,y:0}}));
   await waitFor(two,m=>m.type==='snapshot'&&m.snapshot.players?.[1]?.dashCooldown>0);
