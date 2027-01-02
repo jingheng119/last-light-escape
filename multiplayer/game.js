@@ -5023,6 +5023,16 @@ undefined
       ?{...player,slot:0,hp:0,invincible:0,disconnected:true,bondedOn:null}
       :occupants[roomPlayerId-1];
     if(!authoritative)return;
+    // Decode compact Hollow tuples before visual history or rendering reads them.
+    // Object-form snapshots remain accepted for compatibility with older clients.
+    if(Array.isArray(d.hollows)){
+      d.hollows=d.hollows.map(h=>Array.isArray(h)?{
+        x:h[0],y:h[1],variant:h[2],mode:h[3],stunned:h[4],wobble:h[5],
+        invisibilityCycle:h[6],streetPhase:h[7],streetlightLightOn:h[8],
+        lightRadius:h[9],lightSegments:h[10],
+        prismBurstRemaining:h[11],prismFlashTimer:h[12]
+      }:h);
+    }
     captureVisualSnapshot(d);
     if(guestPreviousHP!==null&&authoritative.hp<guestPreviousHP){
       clientHitFlashUntil=performance.now()+450;
