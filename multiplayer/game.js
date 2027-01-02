@@ -2791,6 +2791,29 @@
       }
     }
   }
+  // Reuse each floor's static nearby-cell pool for Hollow-born shadow patrols.
+  // The final filters retain the original candidate rules and random distribution,
+  // while avoiding a full-map scan whenever a shadow chooses a new patrol route.
+  const streetlightPatrolCellCache=new WeakMap();
+  function streetlightShadowPatrolCandidates(shadow,pos){
+    let byHome=streetlightPatrolCellCache.get(cells);
+    if(!byHome){
+      byHome=new Map();
+      streetlightPatrolCellCache.set(cells,byHome);
+    }
+    const home=shadow.home||shadow;
+    const homeTileX=Math.floor(home.x),homeTileY=Math.floor(home.y);
+    const key=homeTileX+','+homeTileY;
+    let nearby=byHome.get(key);
+    if(!nearby){
+      nearby=cells.filter(cell=>
+        Math.abs(cell.x-homeTileX)+Math.abs(cell.y-homeTileY)<14);
+      byHome.set(key,nearby);
+    }
+    return nearby.filter(cell=>
+      Math.abs(cell.x-home.x)+Math.abs(cell.y-home.y)<12&&
+      Math.abs(cell.x-pos.x)+Math.abs(cell.y-pos.y)>4);
+  }
   function nearestStreetlightShadowIllusionImpl(shadow){
     let nearest=null,nearestDistance=8.000001;
     for(const illusion of illusions){
@@ -2919,9 +2942,8 @@
         const destination=shadow.mode==='chase'||shadow.mode==='search'?shadow.target:null;
         if(shadow.mode==='patrol'&&(!shadow.path?.length||shadow.pathIndex>=shadow.path.length)){
           const pos=tileAt(shadow);
-          const options=profileEngineCall('streetlightShadowPatrolCandidates',()=>cells.filter(cell=>
-            Math.abs(cell.x-pos.x)+Math.abs(cell.y-pos.y)>4&&
-            Math.abs(cell.x-shadow.home.x)+Math.abs(cell.y-shadow.home.y)<12));
+          const options=profileEngineCall('streetlightShadowPatrolCandidates',()=>
+            streetlightShadowPatrolCandidates(shadow,pos));
           const chosen=options[Math.floor(rand()*options.length)]||shadow.home;
           shadow.target=TILE_CENTER(chosen.x,chosen.y);
           shadow.path=pathTo(shadow,shadow.target);shadow.pathIndex=0;
