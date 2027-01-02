@@ -85,7 +85,7 @@ function makeRewindRoom(){
   assert.equal(state.playerRoles[0],'illusioner','Illusioner is selectable');
   assert.equal(state.illusions.length,1,'Phantom Double must spawn once');
   assert.equal(state.illusions[0].life,5,'Phantom lasts five seconds');
-  assert(state.player.abilityCooldown>26,'Phantom begins 27s sequential recharge');
+  assert(state.player.abilityCooldown>19&&state.player.abilityCooldown<=20,'Phantom begins 20s sequential recharge');
   assert.equal(state.illusions[0].ownerSlot,1,'Phantom has its caster slot');
   const initial={x:state.illusions[0].x,y:state.illusions[0].y};
   room.action(1,'ability');
@@ -168,7 +168,7 @@ function makeRewindRoom(){
   assert(phantom.life>3,'Dead end does not shorten phantom duration');
 }
 
-// Teleporter: shield is armed for five seconds, protects exactly one hit,
+// Teleporter: Phase Guard lasts 16 seconds, protects exactly one hit,
 // and phases through walls while landing on a safe tile within three cells.
 function makeTeleporterRoom(){
   const room=createRoomEngine();
@@ -186,13 +186,13 @@ function makeTeleporterRoom(){
   p.x=2.5;p.y=3.5;p.facing={x:1,y:0};
   for(let i=0;i<state.hollows.length;i++)room.testPlaceHollow(i,20,15,100);
   room.action(1,'ability');
-  assert.equal(p.phaseGuardTime,5,'Phase Guard must last five seconds');
+  assert.equal(p.phaseGuardTime,16,'Phase Guard must last 16 seconds');
   assert(p.abilityCooldown>15&&p.abilityCooldown<=16,'Phase Guard begins 16s cooldown');
   const hp=p.hp;
   room.testHit(1);
   assert.equal(p.hp,hp,'Phase Guard must block the triggering damage');
   assert.equal(p.phaseGuardTime,0,'Phase Guard is consumed by first hit');
-  assert(p.x>5.3&&p.x<=5.51,'A clear path teleports forward three cells');
+  assert(p.x>6.3&&p.x<=6.51,'A clear path teleports forward four cells');
   assert.equal(p.y,3.5,'A straight teleport must preserve the row');
   assert(p.invincible>0,'Landing grants short collision grace');
   assert(p.abilityCooldown>0,'Using protection does not reset cooldown');
@@ -221,7 +221,7 @@ function makeTeleporterRoom(){
   const room=makeTeleporterRoom(),state=room.snapshot(true),p=state.player;
   for(let y=0;y<state.grid.length;y++)
     for(let x=0;x<state.grid[y].length;x++)
-      state.grid[y][x]=x===2&&y===3?0:x===5&&y===4?0:1;
+      state.grid[y][x]=x===2&&y===3?0:1;
   p.x=2.5;p.y=3.5;p.facing={x:1,y:0};
   for(let i=0;i<state.hollows.length;i++)room.testPlaceHollow(i,20,15,100);
   room.action(1,'ability');
@@ -247,9 +247,9 @@ function makeTeleporterRoom(){
 {
   const room=makeTeleporterRoom(),p=room.snapshot(false).player;
   room.action(1,'ability');
-  for(let i=0;i<155;i++)room.tick(.033);
-  assert.equal(p.phaseGuardTime,0,'Unused shield must expire after five seconds');
-  assert(p.abilityCooldown>0,'Cooldown continues after protection expires');
+  for(let i=0;i<500;i++)room.tick(.033);
+  assert.equal(p.phaseGuardTime,0,'Unused shield must expire after 16 seconds');
+  assert.equal(p.abilityCooldown,0,'The 16-second skill cooldown expires with the unused shield');
 }
 {
   const room=createRoomEngine();
@@ -261,13 +261,13 @@ function makeTeleporterRoom(){
     'Teleporter must be selectable for every multiplayer slot');
   room.action(4,'ability');
   const players=room.snapshot(false).players;
-  assert.equal(players[3].phaseGuardTime,5,'Fourth player can activate Phase Guard');
+  assert.equal(players[3].phaseGuardTime,16,'Fourth player can activate Phase Guard');
   assert.equal(players[0].phaseGuardTime||0,0,'Shield must not cover teammates');
   assert.equal(players[4].phaseGuardTime||0,0,'Fifth player stays unshielded');
 }
 
 // Vanish is owned by the authoritative simulation. It affects only the
-// caster, expires after three seconds, and prevents Hollows selecting them.
+// caster, expires after four seconds, and prevents Hollows selecting them.
 {
   const room=createRoomEngine();
   room.role(1,'invisibler');
@@ -277,18 +277,18 @@ function makeTeleporterRoom(){
   const caster=active.player;
   assert.equal(active.playerRoles[0],'invisibler');
   room.action(1,'ability');
-  assert.equal(caster.invisibleTime,3,'Vanish lasts exactly three seconds');
+  assert.equal(caster.invisibleTime,4,'Vanish lasts exactly four seconds');
   assert(caster.abilityCooldown>13&&caster.abilityCooldown<=14,'Vanish begins 14s cooldown');
-  assert.equal(caster.hp,3,'Vanish does not heal the caster');
+  assert.equal(caster.hp,9,'Vanish does not heal the caster');
   room.action(1,'ability');
-  assert.equal(caster.invisibleTime,3,'Cannot refresh invisibility on cooldown');
+  assert.equal(caster.invisibleTime,4,'Cannot refresh invisibility on cooldown');
   for(let i=0;i<29;i++)room.tick(.033);
-  assert(caster.invisibleTime>1.9&&caster.invisibleTime<2.1,
-    'Vanish timer must advance using game simulation time');
+  assert(caster.invisibleTime>2.9&&caster.invisibleTime<3.1,
+    'Four-second Vanish timer must advance using game simulation time');
   assert.equal(room.snapshot(false).hollows.filter(h=>h.mode==='chase').length,0,
     'A solo invisible player cannot be acquired as a Hollow chase target');
-  for(let i=0;i<65;i++)room.tick(.033);
-  assert.equal(caster.invisibleTime,0,'Vanish must end automatically after three seconds');
+  for(let i=0;i<95;i++)room.tick(.033);
+  assert.equal(caster.invisibleTime,0,'Vanish must end automatically after four seconds');
   assert(caster.abilityCooldown>0,'Cooldown continues after Vanish expires');
 }
 {
@@ -301,7 +301,7 @@ function makeTeleporterRoom(){
     'Invisibler can be selected by every multiplayer slot');
   room.action(4,'ability');
   const players=room.snapshot(false).players;
-  assert.equal(players[3].invisibleTime,3,'Fourth player can activate Vanish');
+  assert.equal(players[3].invisibleTime,4,'Fourth player can activate Vanish');
   assert.equal(players[0].invisibleTime||0,0,'Vanish does not apply to teammates');
   assert.equal(players[4].invisibleTime||0,0,'Fifth player remains visible');
 }
@@ -333,7 +333,7 @@ function readyMedicRoom(){
   const newlyHealed=[players[0],players[2],players[3]].filter((p,i)=>
     p.hp>[2,1,2][i]);
   assert.equal(newlyHealed.length,1,'Only one injured teammate may be healed');
-  assert.equal(players[1].hp,3,'Healthy Medic stays at full health');
+  assert.equal(players[1].hp,9,'Healthy Medic stays at full health');
   assert.equal(players[4].hp,2,'Out-of-range teammate must not be healed');
   assert(players[1].abilityCooldown>0,'Healing teammate consumes cooldown');
 }
@@ -416,13 +416,13 @@ function makeSymbioteSupportRoom(role){
   for(let i=0;i<155;i++)room.tick(.033);
   room.skip(true);room.skip(true);
   const state=room.snapshot(true);
-  assert.equal(state.levelIndex,18);
+  assert.equal(state.levelIndex,7);
   const counts={};
   for(const h of state.hollows)counts[h.variant]=(counts[h.variant]||0)+1;
   assert.deepEqual(Object.keys(counts).sort(),['ghost','invisible','standard']);
   assert.equal(counts.standard,1);
   assert.equal(counts.invisible,6);
-  assert.equal(counts.ghost,8);
+  assert.equal(counts.ghost,18);
   assert(!state.hollows.some(h=>h.variant==='hunter'||h.variant==='dasher'));
   const invisibleIndex=state.hollows.findIndex(h=>h.variant==='invisible');
   const initialCycle=state.hollows[invisibleIndex].invisibilityCycle;
@@ -450,7 +450,7 @@ function makeSymbioteSupportRoom(role){
   rescuer.x=1.5;rescuer.y=1.5;rescuer.invincible=100;
   room.tick(.033);
   assert.equal(victim.ghostTrapped,30,'Ghost touch freezes a survivor for 30 seconds');
-  assert.equal(victim.hp,3,'Ghost contact does not immediately take a heart');
+  assert.equal(victim.hp,9,'Ghost contact does not immediately take a heart');
   assert(victim.invincible>0,'Ghost curse is effective even with active invincibility');
   room.input(1,{right:true},{x:0,y:0});
   const beforeX=victim.x,beforeY=victim.y;
@@ -480,7 +480,7 @@ function testWallDash(direction,{touch=false,atWall=false}={}){
   for(let y=0;y<map.grid.length;y++)
     for(let x=0;x<map.grid[y].length;x++)
       map.grid[y][x]=x===1&&y>=1&&y<=10?0:1;
-  map.player.x=atWall?1.185:1.5;map.player.y=3.5;
+  map.player.x=atWall?1.21:1.5;map.player.y=3.5;
   room.action(1,'dash',direction,touch);
   for(let i=0;i<3;i++)room.tick(.033);
   return room.snapshot(false).player;
@@ -490,12 +490,12 @@ assert(diagonalWallDash.y>3.65,
   'Diagonal dash against a vertical wall must keep moving along its free axis');
 assert(diagonalWallDash.x>=1.20,
   'Diagonal dash must not go through the wall');
-// Reproduce real phone movement: walking places the character only 0.18
-// tiles from a wall. DASH must keep this radius even if input lags.
+// Reproduce real phone movement: walking places the character at the
+// 0.21-tile collision radius from a wall. DASH must preserve that clearance.
 const contactDiagonalDash=testWallDash({x:-1,y:1},{touch:true,atWall:true});
 assert(contactDiagonalDash.y>3.65,
   'Mobile diagonal dash must slide when already flush against a wall');
-assert(contactDiagonalDash.x>=1.18,
+assert(contactDiagonalDash.x>=1.20,
   'Mobile dash must not cross a solid wall at zero gap');
 const contactStraightDash=testWallDash({x:-1,y:0},{touch:true,atWall:true});
 assert(Math.abs(contactStraightDash.y-3.5)<.001,
@@ -510,7 +510,7 @@ const game=createRoomEngine();
 let state=game.snapshot(true);
 assert.equal(state.state,'menu');
 assert.equal(state.grid.length,21);
-assert.equal(state.hollows.length,3);
+assert.equal(state.hollows.length,5,'Stage 1 floor one spawns five Hollows');
 game.role(1,'medic');
 game.start();
 state=game.snapshot(true);
@@ -539,7 +539,7 @@ assert(state.elapsed>0);
 assert(state.player.hp>0);
 assert(state.hollows.length>0);
 
-// A player entering an in-progress run starts with three hearts even if
+// A player entering an in-progress run starts with nine hearts even if
 // the host has taken damage. This must not heal the host or copy cooldowns.
 const lateRoom=createRoomEngine();
 lateRoom.start();
@@ -551,11 +551,11 @@ lateHost.abilityCooldown=4;
 lateRoom.join(2);
 const lateJoined=lateRoom.snapshot(false);
 assert.equal(lateJoined.players[0].hp,1,'Joining must not heal the host');
-assert.equal(lateJoined.players[1].hp,3,'Late joining slot 2 starts with full hearts');
+assert.equal(lateJoined.players[1].hp,9,'Late joining slot 2 starts with full hearts');
 assert.equal(lateJoined.players[1].dashCooldown,0,'New teammate must not inherit host dash cooldown');
 assert.equal(lateJoined.players[1].abilityCooldown,0,'New teammate must not inherit host ability cooldown');
 for(let slot=3;slot<=5;slot++)lateRoom.join(slot);
-assert.deepEqual(Array.from(lateRoom.snapshot(false).players.slice(1),p=>p.hp),[3,3,3,3],
+assert.deepEqual(Array.from(lateRoom.snapshot(false).players.slice(1),p=>p.hp),[9,9,9,9],
   'Every late-joining teammate starts with independent full hearts');
 lateRoom.snapshot(false).players[1].hp=2;
 assert.equal(lateRoom.snapshot(false).players[0].hp,1,
@@ -588,22 +588,22 @@ assert(state.guestPlayer.dashCooldown>0);
 
 game.skip(true);
 state=game.snapshot(true);
-assert.equal(state.levelIndex,9);
-assert.equal(state.grid.length,31,'Stage II map is 31 tiles tall');
+assert.equal(state.levelIndex,3);
+assert.equal(state.grid.length,26,'Stage II map is 26 tiles tall');
 assert.equal(state.hollows.length,8,'Stage II floor one spawns eight Hollows');
-assert.equal(state.grid[0].length,41,'Stage II map is 41 tiles wide');
+assert.equal(state.grid[0].length,36,'Stage II map is 36 tiles wide');
 game.skip(true);
 state=game.snapshot(true);
-assert.equal(state.levelIndex,18,'Stage II leads into Stage III');
-assert.equal(state.grid.length,41,'Stage III is 41 tiles tall');
-assert.equal(state.grid[0].length,51,'Stage III is 51 tiles wide');
-assert.equal(state.hollows.length,15,'Stage III starts with 15 Hollows');
+assert.equal(state.levelIndex,7,'Stage II leads into Stage III');
+assert.equal(state.grid.length,31,'Stage III is 31 tiles tall');
+assert.equal(state.grid[0].length,41,'Stage III is 41 tiles wide');
+assert.equal(state.hollows.length,25,'Stage III starts with 25 Hollows');
 assert.equal(state.players.filter(Boolean).length,5);
 game.skip(true);
 state=game.snapshot(true);
-assert.equal(state.levelIndex,26,'Stage III has nine playable floors');
-assert.equal(state.grid.length,41);
-assert.equal(state.grid[0].length,51);
+assert.equal(state.levelIndex,12,'Stage III leads into Stage IV after five floors');
+assert.equal(state.grid.length,36,'Stage IV is 36 tiles tall');
+assert.equal(state.grid[0].length,46,'Stage IV is 46 tiles wide');
 // Five-player revival: a nearby teammate can restore a downed teammate.
 for(let slot=1;slot<=5;slot++)game.input(slot,{}, {x:0,y:0});
 for(const h of state.hollows)h.stunned=999;
@@ -619,14 +619,18 @@ state.players[4].x=1.5;state.players[4].y=1.5;
 state.relay.active=true;state.cores.forEach(c=>{c.collected=true;});
 state.survivor.rescued=true;state.survivor.x=exitSpot.x;state.survivor.y=exitSpot.y;
 state.technician.rescued=true;state.technician.x=exitSpot.x;state.technician.y=exitSpot.y;
-// Stage III has a third mandatory ally; a full-team escape needs the Echo too.
+// Stage III and Stage IV add mandatory allies; mark every ally present as rescued.
 assert(state.echoAlly,'Stage III Echo ally exists');
 state.echoAlly.rescued=true;state.echoAlly.x=exitSpot.x;state.echoAlly.y=exitSpot.y;
+if(state.sentinelAlly){
+  state.sentinelAlly.rescued=true;
+  state.sentinelAlly.x=exitSpot.x;state.sentinelAlly.y=exitSpot.y;
+}
 game.tick(.033);
 assert.equal(game.snapshot(false).state,'playing','Fifth player must be at elevator');
 state.players[4].x=exitSpot.x;state.players[4].y=exitSpot.y;
 game.tick(.033);
-assert.equal(game.snapshot(false).state,'victory','All five players should escape together');
+assert.equal(game.snapshot(false).state,'leveldone','All five players should clear the current Stage IV floor together');
 
 game.leave(1);
 state=game.snapshot(false);
@@ -642,22 +646,22 @@ for(const downedSlot of [2,3,4,5]){
   const room=createRoomEngine();
   room.join(2);room.join(3);room.join(4);room.join(5);room.start();
   for(let i=0;i<155;i++)room.tick(.033);
-  for(let hit=0;hit<3;hit++)room.testHit(downedSlot);
+  for(let hit=0;hit<9;hit++)room.testHit(downedSlot);
   const snap=room.snapshot(false);
   assert.equal(snap.state,'playing','Player '+downedSlot+' death must not end a living team run');
   assert.equal(snap.players[downedSlot-1].hp,0,'Player '+downedSlot+' must become a soul');
   assert(snap.players[0].hp>0,'Host must remain alive');
   // Host can also become a soul while a teammate remains active.
-  for(let hit=0;hit<3;hit++)room.testHit(1);
+  for(let hit=0;hit<9;hit++)room.testHit(1);
   assert.equal(room.snapshot(false).state,'playing','Host death must not end team while others remain');
 }
 const duet=createRoomEngine();
 duet.join(2);duet.start();
 for(let i=0;i<155;i++)duet.tick(.033);
-for(let hit=0;hit<3;hit++)duet.testHit(2);
+for(let hit=0;hit<9;hit++)duet.testHit(2);
 assert.equal(duet.snapshot(false).state,'playing','Second player down, first alive');
 assert.equal(duet.snapshot(false).guestPlayer.hp,0);
-for(let hit=0;hit<3;hit++)duet.testHit(1);
+for(let hit=0;hit<9;hit++)duet.testHit(1);
 assert.equal(duet.snapshot(false).state,'dead','Only end when all connected players are down');
 
 
@@ -690,7 +694,7 @@ assert.equal(duet.snapshot(false).state,'dead','Only end when all connected play
   for(let slot=2;slot<=5;slot++){
     const newcomer=state.players[slot-1];
     assert.equal(newcomer.slot,slot,'Newcomer must own their own player slot');
-    assert.equal(newcomer.hp,3,'Newcomer must start with three hearts');
+    assert.equal(newcomer.hp,9,'Newcomer must start with nine hearts');
     assert.equal(newcomer.invincible,0,'Newcomer must not inherit host invincibility');
     assert.equal(newcomer.dashCooldown,0,'Newcomer must not inherit host dash cooldown');
     assert.equal(newcomer.decoys,3,'Newcomer must start with three decoys');
@@ -745,23 +749,41 @@ assert.equal(duet.snapshot(false).state,'dead','Only end when all connected play
   room.skip(true); // Stage III
   room.skip(true); // Stage IV
   let snapshot=room.snapshot(true);
-  assert.equal(snapshot.levelIndex,12,'Stage IV must load for the lighting regression');
+  assert.equal(snapshot.levelIndex,12,'Stage IV begins at overall floor 13');
   const lamps=snapshot.hollows.filter(h=>h.variant==='streetlight');
-  assert.equal(lamps.length,10,'Stage IV must contain ten Streetlight Monsters');
+  assert.equal(lamps.length,9,'Stage IV floor one must contain nine Lumen');
   assert(Array.isArray(snapshot.streetlightShadows),
     'The authoritative snapshot must expose the pursuing shadow list');
   assert(lamps.every(h=>typeof h.streetlightLightOn==='boolean'),
     'Every Streetlight snapshot must include its on/off state');
   assert(lamps.every(h=>Array.isArray(h.lightSegments)),
     'Every Streetlight snapshot must include its reflected light rays');
-  for(let i=0;i<260;i++)room.tick(.033);
-  snapshot=room.snapshot(true);
-  const illuminated=snapshot.hollows.filter(h=>h.variant==='streetlight'&&h.streetlightLightOn);
+  // Lumen begin with a randomized 20–32 second movement phase before lighting.
+  // Sample during that interval rather than expecting illumination after 8.6 seconds.
+  let illuminatedSnapshot=null;
+  for(let i=0;i<1200&&!illuminatedSnapshot;i++){
+    room.tick(.033);
+    if(i%5===0){
+      const sample=room.snapshot(true);
+      if(sample.hollows.some(h=>h.variant==='streetlight'&&h.streetPhase==='shine'))
+        illuminatedSnapshot=sample;
+    }
+  }
+  assert(illuminatedSnapshot,'At least one Streetlight must enter its illumination phase');
+  snapshot=illuminatedSnapshot;
+  const illuminated=snapshot.hollows.filter(h=>h.variant==='streetlight'&&h.streetPhase==='shine');
   assert(illuminated.length>0,'At least one Streetlight must enter its illumination phase');
-  assert(illuminated.every(h=>h.lightSegments.length>=48),
-    'An active Streetlight must publish its full 360-degree ray field');
-  const compactSnapshot=room.snapshot(false);
-  assert(compactSnapshot.hollows.every(h=>!Object.hasOwn(h,'lightSegments')),
+  assert(illuminated.every(h=>h.lightSegments.every(segment=>
+    segment.reflected===true&&Number.isFinite(segment.a?.x)&&Number.isFinite(segment.a?.y)&&
+    Number.isFinite(segment.b?.x)&&Number.isFinite(segment.b?.y))),
+    'An active Streetlight must publish valid reflected mirror segments');
+  let compactSnapshot=room.snapshot(false);
+  // A normal snapshot on the scheduled sixth frame may include ray geometry;
+  // sample the next frame if necessary to test the between-update payload.
+  for(let i=0;i<6&&compactSnapshot.hollows.some(h=>Array.isArray(h.lightSegments));i++){
+    room.tick(.033);compactSnapshot=room.snapshot(false);
+  }
+  assert(compactSnapshot.hollows.every(h=>h.lightSegments===undefined),
     'Routine snapshots must omit expensive ray geometry between 5 Hz lighting updates');
   assert(room.testStreetlightShadow(),
     'A survivor exposed to the Streetlight beam for two seconds must acquire a visible shadow');

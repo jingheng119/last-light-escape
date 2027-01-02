@@ -188,16 +188,52 @@
   // Remote allies are rendered from a short timestamped history. The room
   // server publishes at roughly 30 Hz; a compact adaptive buffer absorbs
   // delivery jitter while capped extrapolation covers brief packet gaps.
-  const VISUAL_INTERPOLATION_BASE_DELAY=55;
-  const VISUAL_INTERPOLATION_MIN_DELAY=50;
-  const VISUAL_INTERPOLATION_MAX_DELAY=110;
+  // Diagnostics follow-up: use approximately one 15 Hz snapshot interval
+  // so most rendered positions can be interpolated rather than extrapolated.
+  const VISUAL_INTERPOLATION_BASE_DELAY=100;
+  const VISUAL_INTERPOLATION_MIN_DELAY=100;
+  const VISUAL_INTERPOLATION_MAX_DELAY=100;
   const VISUAL_SNAPSHOT_LIMIT=8;
   const VISUAL_MAX_EXTRAPOLATION_MS=50;
   let visualSnapshots=[];
   let visualSnapshotInterval=1000/30;
   let visualSnapshotJitter=0;
   let visualLastSnapshotAt=0;
-  let smoothedLocalPosition=null;
+  let visualDiagnostics={
+    windowStartedAt:performance.now(),snapshotCount:0,snapshotIntervalTotal:0,
+    snapshotIntervalMin:Infinity,snapshotIntervalMax:0,snapshotJitterTotal:0,
+    frameCount:0,frameTimeTotal:0,frameTimeMax:0,slowFrames:0,
+    interpolatedFrames:0,extrapolatedFrames:0,bufferUnderruns:0
+  };
+  const clientSchedulingDiagnostics={
+    eventLoopSamples:0,eventLoopDelayTotal:0,eventLoopDelayMax:0,
+    longTaskCount:0,longTaskTotal:0,longTaskMax:0,
+    messageCount:0,messageParseTotal:0,messageParseMax:0,
+    messageHandlerTotal:0,messageHandlerMax:0,snapshotPayloadBytes:0
+  };
+  if(typeof window!=='undefined'&&typeof setInterval==='function'){
+    let eventLoopExpectedAt=performance.now()+250;
+    setInterval(()=>{
+      const now=performance.now();
+      const delay=Math.max(0,now-eventLoopExpectedAt);
+      clientSchedulingDiagnostics.eventLoopSamples++;
+      clientSchedulingDiagnostics.eventLoopDelayTotal+=delay;
+      clientSchedulingDiagnostics.eventLoopDelayMax=Math.max(clientSchedulingDiagnostics.eventLoopDelayMax,delay);
+      eventLoopExpectedAt=now+250;
+    },250);
+    if(typeof PerformanceObserver!=='undefined'){
+      try{
+        const longTaskObserver=new PerformanceObserver(list=>{
+          for(const entry of list.getEntries()){
+            clientSchedulingDiagnostics.longTaskCount++;
+            clientSchedulingDiagnostics.longTaskTotal+=entry.duration;
+            clientSchedulingDiagnostics.longTaskMax=Math.max(clientSchedulingDiagnostics.longTaskMax,entry.duration);
+          }
+        });
+        longTaskObserver.observe({type:'longtask',buffered:true});
+      }catch{}
+    }
+  }
   function visualInterpolationDelay(){
     const adaptive=visualSnapshotInterval*1.25+visualSnapshotJitter*2;
     return clamp(Math.max(VISUAL_INTERPOLATION_BASE_DELAY,adaptive),
@@ -213,8 +249,14 @@
         visualSnapshots=[];
         visualSnapshotInterval=1000/15;
         visualSnapshotJitter=0;
+        visualDiagnostics.bufferUnderruns++;
       }else if(interval>0){
         const deviation=Math.abs(interval-visualSnapshotInterval);
+        visualDiagnostics.snapshotIntervalTotal+=interval;
+        visualDiagnostics.snapshotIntervalMin=Math.min(visualDiagnostics.snapshotIntervalMin,interval);
+        visualDiagnostics.snapshotIntervalMax=Math.max(visualDiagnostics.snapshotIntervalMax,interval);
+        visualDiagnostics.snapshotJitterTotal+=deviation;
+        visualDiagnostics.snapshotCount++;
         visualSnapshotInterval+=(interval-visualSnapshotInterval)*.12;
         visualSnapshotJitter+=(deviation-visualSnapshotJitter)*.12;
       }
@@ -230,6 +272,54 @@
       prismShots:Array.isArray(snapshot.prismShots)?snapshot.prismShots.map(p=>({id:p.id,x:p.x,y:p.y})):[],
     });
     if(visualSnapshots.length>VISUAL_SNAPSHOT_LIMIT)visualSnapshots.shift();
+    if(at-visualDiagnostics.windowStartedAt>=5000){
+      const d=visualDiagnostics;
+      const avg=(total,count)=>count?Number((total/count).toFixed(2)):null;
+      console.info('[visual-diagnostics] '+JSON.stringify({
+        windowSeconds:Number(((at-d.windowStartedAt)/1000).toFixed(1)),
+        snapshots:d.snapshotCount,
+        snapshotIntervalMs:{avg:avg(d.snapshotIntervalTotal,d.snapshotCount),
+          min:Number.isFinite(d.snapshotIntervalMin)?Number(d.snapshotIntervalMin.toFixed(2)):null,
+          max:Number(d.snapshotIntervalMax.toFixed(2))},
+        arrivalJitterMs:avg(d.snapshotJitterTotal,d.snapshotCount),
+        frames:d.frameCount,frameMs:{avg:avg(d.frameTimeTotal,d.frameCount),
+          max:Number(d.frameTimeMax.toFixed(2)),over25ms:d.slowFrames},
+        renderMode:{interpolated:d.interpolatedFrames,extrapolated:d.extrapolatedFrames,
+          bufferUnderruns:d.bufferUnderruns},
+        clientScheduling:{
+          eventLoopDelayMs:{avg:clientSchedulingDiagnostics.eventLoopSamples?
+            Number((clientSchedulingDiagnostics.eventLoopDelayTotal/clientSchedulingDiagnostics.eventLoopSamples).toFixed(2)):null,
+            max:Number(clientSchedulingDiagnostics.eventLoopDelayMax.toFixed(2))},
+          longTasks:{count:clientSchedulingDiagnostics.longTaskCount,
+            totalMs:Number(clientSchedulingDiagnostics.longTaskTotal.toFixed(2)),
+            maxMs:Number(clientSchedulingDiagnostics.longTaskMax.toFixed(2))},
+          websocketMessages:{count:clientSchedulingDiagnostics.messageCount,
+            parseAvgMs:clientSchedulingDiagnostics.messageCount?
+              Number((clientSchedulingDiagnostics.messageParseTotal/clientSchedulingDiagnostics.messageCount).toFixed(3)):null,
+            parseMaxMs:Number(clientSchedulingDiagnostics.messageParseMax.toFixed(3)),
+            handlerAvgMs:clientSchedulingDiagnostics.messageCount?
+              Number((clientSchedulingDiagnostics.messageHandlerTotal/clientSchedulingDiagnostics.messageCount).toFixed(3)):null,
+            handlerMaxMs:Number(clientSchedulingDiagnostics.messageHandlerMax.toFixed(3)),
+            snapshotPayloadKB:Number((clientSchedulingDiagnostics.snapshotPayloadBytes/1024).toFixed(2))}
+        }
+      }));
+      clientSchedulingDiagnostics.eventLoopSamples=0;
+      clientSchedulingDiagnostics.eventLoopDelayTotal=0;
+      clientSchedulingDiagnostics.eventLoopDelayMax=0;
+      clientSchedulingDiagnostics.longTaskCount=0;
+      clientSchedulingDiagnostics.longTaskTotal=0;
+      clientSchedulingDiagnostics.longTaskMax=0;
+      clientSchedulingDiagnostics.messageCount=0;
+      clientSchedulingDiagnostics.messageParseTotal=0;
+      clientSchedulingDiagnostics.messageParseMax=0;
+      clientSchedulingDiagnostics.messageHandlerTotal=0;
+      clientSchedulingDiagnostics.messageHandlerMax=0;
+      clientSchedulingDiagnostics.snapshotPayloadBytes=0;
+      visualDiagnostics={windowStartedAt:at,snapshotCount:0,snapshotIntervalTotal:0,
+        snapshotIntervalMin:Infinity,snapshotIntervalMax:0,snapshotJitterTotal:0,
+        frameCount:0,frameTimeTotal:0,frameTimeMax:0,slowFrames:0,
+        interpolatedFrames:0,extrapolatedFrames:0,bufferUnderruns:0};
+    }
   }
   function interpolateStreetlightShadowsById(before,after,t){
     if(!Array.isArray(after))return [];
@@ -351,23 +441,29 @@
   }
   function renderWithVisualSmoothing(dt,render){
     if(roomRole==='none'||!visualSnapshots.length){render();return;}
-    const sample=sampleVisualSnapshot(performance.now()-visualInterpolationDelay());
+    const now=performance.now();
+    const frameMs=Number.isFinite(dt)?dt*1000:0;
+    visualDiagnostics.frameCount++;
+    visualDiagnostics.frameTimeTotal+=frameMs;
+    visualDiagnostics.frameTimeMax=Math.max(visualDiagnostics.frameTimeMax,frameMs);
+    if(frameMs>25)visualDiagnostics.slowFrames++;
+    const targetTime=now-visualInterpolationDelay();
+    const latestSnapshot=visualSnapshots[visualSnapshots.length-1];
+    if(targetTime>=latestSnapshot.at)visualDiagnostics.extrapolatedFrames++;
+    else if(targetTime<visualSnapshots[0].at)visualDiagnostics.bufferUnderruns++;
+    else visualDiagnostics.interpolatedFrames++;
+    const sample=sampleVisualSnapshot(targetTime);
     const restore=[];
     const setVisualPosition=(entity,position)=>{
       if(!entity||!position||!Number.isFinite(position.x)||!Number.isFinite(position.y))return;
       restore.push([entity,entity.x,entity.y]);
       entity.x=position.x;entity.y=position.y;
     };
-    if(player&&roomRole!=='spectator'&&Number.isFinite(player.x)&&Number.isFinite(player.y)){
-      const target={x:player.x,y:player.y};
-      if(!smoothedLocalPosition||Math.hypot(target.x-smoothedLocalPosition.x,target.y-smoothedLocalPosition.y)>2.25){
-        smoothedLocalPosition=target;
-      }else{
-        const blend=1-Math.exp(-Math.max(0,dt)/.03);
-        smoothedLocalPosition.x+=(target.x-smoothedLocalPosition.x)*blend;
-        smoothedLocalPosition.y+=(target.y-smoothedLocalPosition.y)*blend;
-      }
-      setVisualPosition(player,smoothedLocalPosition);
+    if(player&&roomRole!=='spectator'&&state==='playing'&&localPredictionPosition){
+      setVisualPosition(player,{
+        x:localPredictionPosition.x+localPredictionCorrection.x,
+        y:localPredictionPosition.y+localPredictionCorrection.y
+      });
     }
     for(const teammate of remotePlayers)
       setVisualPosition(teammate,sample.players?.[teammate.slot-1]);
@@ -463,32 +559,77 @@
     guestContextHost=own;player=guestPlayer;moveHeld=remoteKeys;joystickMove.x=remoteStick.x;joystickMove.y=remoteStick.y;classChoice=guestClassChoice;
     try{fn();}finally{guestPlayer=player;player=own;moveHeld=keys;joystickMove.x=jx;joystickMove.y=jy;classChoice=ownClass;guestContextHost=null;}
   }
-  // Only movement is predicted locally. Combat, pickups, health, objectives
-  // and all victory conditions continue to come from the host's snapshots.
-  function predictGuestMovement(dt){
-    if(roomRole==='none'||state!=='playing'||!player||player.hp<=0||player.bondedOn||player.ghostTrapped>0||!grid)return;
+  // Local movement is predicted on a visual-only position. The authoritative
+  // player object remains untouched for health, collisions, abilities and goals.
+  let localPredictionPosition=null;
+  let localPredictionCorrection={x:0,y:0};
+  let localPredictionHp=null;
+  function resetLocalPrediction(authoritative=player){
+    if(!authoritative||!Number.isFinite(authoritative.x)||!Number.isFinite(authoritative.y)){
+      localPredictionPosition=null;
+      localPredictionCorrection={x:0,y:0};
+      localPredictionHp=null;
+      return;
+    }
+    localPredictionPosition={x:authoritative.x,y:authoritative.y};
+    localPredictionCorrection={x:0,y:0};
+    localPredictionHp=authoritative.hp;
+  }
+  function reconcileLocalPrediction(authoritative,previousState,nextState){
+    if(roomRole==='spectator'||!authoritative){
+      resetLocalPrediction(null);
+      return;
+    }
+    if(!localPredictionPosition||previousState!==nextState||nextState!=='playing'||
+       authoritative.hp!==localPredictionHp||
+       authoritative.bondedOn||authoritative.ghostTrapped>0){
+      resetLocalPrediction(authoritative);
+      return;
+    }
+    const visibleX=localPredictionPosition.x+localPredictionCorrection.x;
+    const visibleY=localPredictionPosition.y+localPredictionCorrection.y;
+    const error=Math.hypot(authoritative.x-visibleX,authoritative.y-visibleY);
+    // Large differences usually mean a respawn, teleport or collision-state
+    // transition. Snap those; blend ordinary network drift without a visible pop.
+    if(error>1.25){
+      resetLocalPrediction(authoritative);
+      return;
+    }
+    localPredictionPosition={x:authoritative.x,y:authoritative.y};
+    localPredictionCorrection={x:visibleX-authoritative.x,y:visibleY-authoritative.y};
+  }
+  function advanceLocalPrediction(dt){
+    if(roomRole==='none'||roomRole==='spectator'||!localPredictionPosition||!player)return;
+    if(state!=='playing'||player.hp<=0||player.bondedOn||player.ghostTrapped>0){
+      resetLocalPrediction(player);
+      return;
+    }
+    if(player.dashTime>0&&player.dashDir){
+      const dx=player.dashDir.x*9*dt,dy=player.dashDir.y*9*dt;
+      if(player.phaseEchoTime>0)movePhaseEcho(localPredictionPosition,dx,dy);
+      else moveEntity(localPredictionPosition,dx,dy,.21,.32);
+      const decay=Math.exp(-Math.max(0,dt)/.10);
+      localPredictionCorrection.x*=decay;
+      localPredictionCorrection.y*=decay;
+      return;
+    }
     let vx=(moveHeld.right?1:0)-(moveHeld.left?1:0)+joystickMove.x;
     let vy=(moveHeld.down?1:0)-(moveHeld.up?1:0)+joystickMove.y;
     const magnitude=Math.hypot(vx,vy);
     if(magnitude>1){vx/=magnitude;vy/=magnitude;}
-    if(magnitude>.08)player.facing={x:vx/Math.hypot(vx,vy),y:vy/Math.hypot(vx,vy)};
-    if(performance.now()<localDashUntil&&localDashDir){
-      player.dashDir={...localDashDir};
-      player.dashTime=Math.max(player.dashTime,(localDashUntil-performance.now())/1000);
-    }
-    if(player.dashTime>0){
-      const step=Math.min(player.dashTime,dt);
-      player.dashTime=Math.max(0,player.dashTime-step);
-      const hitWall=player.phaseEchoTime>0
-        ?(movePhaseEcho(player,player.dashDir.x*9*step,player.dashDir.y*9*step),false)
-        :moveEntity(player,player.dashDir.x*9*step,player.dashDir.y*9*step,.21,.32);
-      if(hitWall)player.dashTime=0;
-    }else if(vx||vy){
+    if(vx||vy){
       const prismSlow=Math.min(5,player.prismSlowStacks||0)*.2;
-      const speed=3.5*(1-prismSlow)*(allPlayers().some(p=>p.hp>0&&!p.disconnected&&p.bondedOn===player.slot)?BOND_WALK_MULTIPLIER:1)*dt;
-      if(player.phaseEchoTime>0)movePhaseEcho(player,vx*speed,vy*speed);
-      else moveEntity(player,vx*speed,vy*speed,.21,.30);
+      const bonded=allPlayers().some(p=>p.hp>0&&!p.disconnected&&p.bondedOn===player.slot);
+      const speed=3.5*(1-prismSlow)*(bonded?BOND_WALK_MULTIPLIER:1)*dt;
+      if(player.phaseEchoTime>0)
+        movePhaseEcho(localPredictionPosition,vx*speed,vy*speed);
+      else
+        moveEntity(localPredictionPosition,vx*speed,vy*speed,.21,.30);
     }
+    // Corrections decay over time instead of snapping the rendered character.
+    const decay=Math.exp(-Math.max(0,dt)/.10);
+    localPredictionCorrection.x*=decay;
+    localPredictionCorrection.y*=decay;
   }
   function guestAction(name,touch=false,target=null){
     if(roomRole==='none')return false;
@@ -974,7 +1115,7 @@
   // full maze-sized array and queue for every request creates avoidable GC work.
   let pathSearchVisited=null,pathSearchPrevious=null,pathSearchQueue=null;
   let pathSearchSize=0,pathSearchStamp=0;
-  function pathTo(from,to) {
+  function pathToImpl(from,to) {
     const start=tileAt(from), end=tileAt(to);
     if(!floorAt(end.x,end.y) || !floorAt(start.x,start.y))return [];
     const size=COLS*ROWS;
@@ -1017,6 +1158,17 @@
       current=pathSearchPrevious[current];
     }
     return result.reverse();
+  }
+  function pathTo(from,to){return profileEngineCall('pathTo',()=>pathToImpl(from,to));}
+  function profileEngineCall(name,fn){
+    const hook=globalThis.__roomProfile;
+    if(typeof hook!=='function')return fn();
+    const started=performance.now();
+    try{return fn();}finally{hook(name,performance.now()-started);}
+  }
+  function profileEngineGauge(name,value){
+    const hook=globalThis.__roomProfileGauge;
+    if(typeof hook==='function')hook(name,Number(value)||0);
   }
   function canStand(x,y,r=.26) {
     for(const dx of [-r,r])for(const dy of [-r,r])if(!floorAt(Math.floor(x+dx),Math.floor(y+dy)))return false;
@@ -1105,11 +1257,12 @@
     }
     return stalled>=Math.max(1,Math.ceil(steps*.70));
   }
-  function clearLine(a,b) {
+  function clearLineImpl(a,b) {
     const len=dist(a,b), steps=Math.max(1,Math.ceil(len*7));
     for(let i=1;i<steps;i++) {const t=i/steps;if(!floorAt(Math.floor(a.x+(b.x-a.x)*t),Math.floor(a.y+(b.y-a.y)*t)))return false;}
     return true;
   }
+  function clearLine(a,b){return profileEngineCall('clearLine',()=>clearLineImpl(a,b));}
   function beep(freq=440,duration=.12,type='sine',volume=.035) {
     if(!soundEnabled)return;
     try {audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();const osc=audioCtx.createOscillator(),g=audioCtx.createGain();osc.type=type;osc.frequency.setValueAtTime(freq,audioCtx.currentTime);g.gain.setValueAtTime(volume,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+duration);osc.connect(g).connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+duration);}catch(e){}
@@ -2562,7 +2715,7 @@
     if(monster.streetPhase==='shine'){
       monster.streetTimer-=dt;
       monster.lightRecalc=(monster.lightRecalc||0)-dt;
-      if(monster.lightRecalc<=0)buildStreetlightMirrorLights(monster);
+      if(monster.lightRecalc<=0)profileEngineCall('mirrorLightBuild',()=>buildStreetlightMirrorLights(monster));
       monster.streetExposure ||= {};
       monster.streetShadowSpawnedSlots ||= [];
       monster.streetShadowCooldowns ||= {};
@@ -2638,7 +2791,30 @@
       }
     }
   }
-  function nearestStreetlightShadowIllusion(shadow){
+  // Reuse each floor's static nearby-cell pool for Hollow-born shadow patrols.
+  // The final filters retain the original candidate rules and random distribution,
+  // while avoiding a full-map scan whenever a shadow chooses a new patrol route.
+  const streetlightPatrolCellCache=new WeakMap();
+  function streetlightShadowPatrolCandidates(shadow,pos){
+    let byHome=streetlightPatrolCellCache.get(cells);
+    if(!byHome){
+      byHome=new Map();
+      streetlightPatrolCellCache.set(cells,byHome);
+    }
+    const home=shadow.home||shadow;
+    const homeTileX=Math.floor(home.x),homeTileY=Math.floor(home.y);
+    const key=homeTileX+','+homeTileY;
+    let nearby=byHome.get(key);
+    if(!nearby){
+      nearby=cells.filter(cell=>
+        Math.abs(cell.x-homeTileX)+Math.abs(cell.y-homeTileY)<14);
+      byHome.set(key,nearby);
+    }
+    return nearby.filter(cell=>
+      Math.abs(cell.x-home.x)+Math.abs(cell.y-home.y)<12&&
+      Math.abs(cell.x-pos.x)+Math.abs(cell.y-pos.y)>4);
+  }
+  function nearestStreetlightShadowIllusionImpl(shadow){
     let nearest=null,nearestDistance=8.000001;
     for(const illusion of illusions){
       const distance=dist(shadow,illusion);
@@ -2646,7 +2822,14 @@
     }
     return nearest;
   }
+  function nearestStreetlightShadowIllusion(shadow){
+    return profileEngineCall('streetlightShadowIllusionScan',()=>nearestStreetlightShadowIllusionImpl(shadow));
+  }
   function updateStreetlightShadow(dt){
+    profileEngineGauge('streetlightShadowsBefore',streetlightShadows.length);
+    return profileEngineCall('streetlightShadowUpdate',()=>updateStreetlightShadowImpl(dt));
+  }
+  function updateStreetlightShadowImpl(dt){
     // Reuse the same participant list for every shadow in this simulation tick.
     // Avoid allocating and sorting fresh target arrays once per shadow.
     const activePlayers=allPlayers();
@@ -2721,17 +2904,19 @@
         }
         let seen=null,nearestVisibleDistance=6.6;
         const facingX=Math.cos(shadow.angle),facingY=Math.sin(shadow.angle);
-        for(const candidate of activePlayers){
-          if(!candidate||candidate.hp<=0||candidate.disconnected||candidate.bondedOn||
-             candidate.invisibleTime>0||candidate.ghostTrapped>0||candidate.phaseEchoTime>0)continue;
-          const distance=dist(shadow,candidate);
-          if(distance>=nearestVisibleDistance)continue;
-          const dx=candidate.x-shadow.x,dy=candidate.y-shadow.y;
-          const dot=distance>0?(dx*facingX+dy*facingY)/distance:0;
-          if(dot>.12&&clearLine(shadow,candidate)){
-            seen=candidate;nearestVisibleDistance=distance;
+        profileEngineCall('streetlightShadowPlayerVisibility',()=>{
+          for(const candidate of activePlayers){
+            if(!candidate||candidate.hp<=0||candidate.disconnected||candidate.bondedOn||
+               candidate.invisibleTime>0||candidate.ghostTrapped>0||candidate.phaseEchoTime>0)continue;
+            const distance=dist(shadow,candidate);
+            if(distance>=nearestVisibleDistance)continue;
+            const dx=candidate.x-shadow.x,dy=candidate.y-shadow.y;
+            const dot=distance>0?(dx*facingX+dy*facingY)/distance:0;
+            if(dot>.12&&clearLine(shadow,candidate)){
+              seen=candidate;nearestVisibleDistance=distance;
+            }
           }
-        }
+        });
         const currentlyVisible=!!seen;
         if(seen){
           const changed=shadow.targetSlot!==seen.slot;
@@ -2757,9 +2942,8 @@
         const destination=shadow.mode==='chase'||shadow.mode==='search'?shadow.target:null;
         if(shadow.mode==='patrol'&&(!shadow.path?.length||shadow.pathIndex>=shadow.path.length)){
           const pos=tileAt(shadow);
-          const options=cells.filter(cell=>
-            Math.abs(cell.x-pos.x)+Math.abs(cell.y-pos.y)>4&&
-            Math.abs(cell.x-shadow.home.x)+Math.abs(cell.y-shadow.home.y)<12);
+          const options=profileEngineCall('streetlightShadowPatrolCandidates',()=>
+            streetlightShadowPatrolCandidates(shadow,pos));
           const chosen=options[Math.floor(rand()*options.length)]||shadow.home;
           shadow.target=TILE_CENTER(chosen.x,chosen.y);
           shadow.path=pathTo(shadow,shadow.target);shadow.pathIndex=0;
@@ -2832,6 +3016,7 @@
         (destination.y-shadow.y)/distance*step,.21,0);
       return true;
     });
+    profileEngineGauge('streetlightShadowsAfter',streetlightShadows.length);
   }
   function updatePrismHazards(dt){
     for(const p of allPlayers()){
@@ -2971,20 +3156,24 @@
       // Find the closest eligible illusion and survivor without allocating
       // and sorting temporary arrays for every Hollow on every frame.
       let phantom=null,phantomDistance=Infinity;
-      for(const illusion of illusions){
-        const distance=dist(h,illusion);
-        if(distance<=8&&distance<phantomDistance){
-          phantom=illusion;phantomDistance=distance;
+      profileEngineCall('hollowIllusionScan',()=>{
+        for(const illusion of illusions){
+          const distance=dist(h,illusion);
+          if(distance<=8&&distance<phantomDistance){
+            phantom=illusion;phantomDistance=distance;
+          }
         }
-      }
+      });
       let nearest=null,nearestDistance=Infinity;
-      for(const candidate of activePlayers){
-        if(!candidate||candidate.hp<=0||candidate.bondedOn||
-           candidate.invisibleTime>0||candidate.ghostTrapped>0||
-           candidate.phaseEchoTime>0)continue;
-        const distance=dist(h,candidate);
-        if(distance<nearestDistance){nearest=candidate;nearestDistance=distance;}
-      }
+      profileEngineCall('hollowPlayerScan',()=>{
+        for(const candidate of activePlayers){
+          if(!candidate||candidate.hp<=0||candidate.bondedOn||
+             candidate.invisibleTime>0||candidate.ghostTrapped>0||
+             candidate.phaseEchoTime>0)continue;
+          const distance=dist(h,candidate);
+          if(distance<nearestDistance){nearest=candidate;nearestDistance=distance;}
+        }
+      });
       if(!phantom&&h.mode==='illusion'){
         h.mode='search';h.target=null;h.path=[];h.pathIndex=0;
         h.chaseUntil=clock;h.repath=0;
@@ -3021,16 +3210,18 @@
       const lookX=Math.cos(h.angle),lookY=Math.sin(h.angle);
       const dot=nearest&&distance>0?((nearest.x-h.x)*lookX+(nearest.y-h.y)*lookY)/distance:1;
       // A Hollow can notice a nearby nearest in any direction, but sees further ahead.
-      const visible=!!nearest&&(h.variant==='hunter'||distance<1.7||
-        (distance<(h.mode==='chase'?8:6.6)&&dot>.12&&clearLine(h,nearest)));
+      const visible=profileEngineCall('hollowVisibility',()=>!!nearest&&(h.variant==='hunter'||distance<1.7||
+        (distance<(h.mode==='chase'?8:6.6)&&dot>.12&&clearLine(h,nearest))));
       let heard=null,heardDistance=Infinity;
-      for(const noise of noiseEvents){
-        if(noise.expires<=clock)continue;
-        const distance=dist(h,noise);
-        if(distance<noise.radius&&distance<heardDistance){
-          heard=noise;heardDistance=distance;
+      profileEngineCall('hollowNoiseScan',()=>{
+        for(const noise of noiseEvents){
+          if(noise.expires<=clock)continue;
+          const distance=dist(h,noise);
+          if(distance<noise.radius&&distance<heardDistance){
+            heard=noise;heardDistance=distance;
+          }
         }
-      }
+      });
       if(phantom){
         const prior=h.target;
         const tileChanged=!prior||Math.floor(prior.x)!==Math.floor(phantom.x)||
@@ -3068,7 +3259,7 @@
       }
       if(h.mode==='search'&&h.target&&dist(h,h.target)<.6&&h.searchPoints<2){
         // Check neighboring passages before returning to patrol.
-        const pos=tileAt(h), candidates=cells.filter(p=>Math.abs(p.x-pos.x)+Math.abs(p.y-pos.y)>=2&&Math.abs(p.x-pos.x)+Math.abs(p.y-pos.y)<=5);
+        const pos=tileAt(h), candidates=profileEngineCall('hollowSearchCandidates',()=>cells.filter(p=>Math.abs(p.x-pos.x)+Math.abs(p.y-pos.y)>=2&&Math.abs(p.x-pos.x)+Math.abs(p.y-pos.y)<=5));
         const chosen=candidates[Math.floor(rand()*candidates.length)];
         if(chosen){h.target=TILE_CENTER(chosen.x,chosen.y);h.repath=0;h.searchPoints++;}
       }
@@ -3096,7 +3287,7 @@
         let target=h.mode==='patrol'?null:h.target;
         if(!target){
           const pos=tileAt(h);
-          const opts=cells.filter(p=>Math.abs(p.x-pos.x)+Math.abs(p.y-pos.y)>4&&Math.abs(p.x-h.home.x)+Math.abs(p.y-h.home.y)<12);
+          const opts=profileEngineCall('hollowPatrolCandidates',()=>cells.filter(p=>Math.abs(p.x-pos.x)+Math.abs(p.y-pos.y)>4&&Math.abs(p.x-h.home.x)+Math.abs(p.y-h.home.y)<12));
           const chosen=opts[Math.floor(rand()*opts.length)]||h.home;
           target=TILE_CENTER(chosen.x,chosen.y);
         }
@@ -3222,7 +3413,7 @@
     updatePrismHazards(dt);
     hitFlash=Math.max(0,hitFlash-dt);ui.flash.style.opacity=(hitFlash*.4).toFixed(2);
     // Keep killed-player shadows dissolving even after the match ends.
-    updateStreetlightShadow(dt);
+    profileEngineCall('streetlightShadow',()=>updateStreetlightShadow(dt));
     if(state!=='playing')return;
     elapsed+=dt;overallElapsed+=dt;
     updatePlayer(dt);
@@ -3230,7 +3421,9 @@
     for(let slot=3;slot<=5;slot++)withExtra(slot,()=>updatePlayer(dt));
     syncSymbiotes();
     if(state!=='playing')return;
-    updateSurvivor(dt);updateIllusions(dt);updateHollows(dt);
+    profileEngineCall('survivorAllies',()=>updateSurvivor(dt));
+    profileEngineCall('illusions',()=>updateIllusions(dt));
+    profileEngineCall('hollows',()=>updateHollows(dt));
     // Record Hollow histories on the authoritative simulation each frame.
     for(const h of hollows)recordPosition(hollowRewindHistory,h);
     for(const wave of skillWaves)wave.age+=dt;
@@ -3368,6 +3561,25 @@
     ctx.stroke();
   }
   function halo(x,y,r,color){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
+  // Streetlight Shadows share one pre-rendered glow sprite. Rebuilding a radial
+  // gradient for every shadow on every animation frame caused avoidable canvas
+  // work as the shadow count increased.
+  let streetlightShadowGlowCanvas=null;
+  function drawStreetlightShadowGlow(){
+    if(!streetlightShadowGlowCanvas){
+      const glowCanvas=document.createElement('canvas');
+      glowCanvas.width=84;glowCanvas.height=84;
+      const glowCtx=glowCanvas.getContext('2d');
+      if(!glowCtx)return;
+      const gradient=glowCtx.createRadialGradient(42,42,0,42,42,42);
+      gradient.addColorStop(0,'#aeb8c522');
+      gradient.addColorStop(1,'transparent');
+      glowCtx.fillStyle=gradient;
+      glowCtx.beginPath();glowCtx.arc(42,42,42,0,Math.PI*2);glowCtx.fill();
+      streetlightShadowGlowCanvas=glowCanvas;
+    }
+    if(streetlightShadowGlowCanvas)ctx.drawImage(streetlightShadowGlowCanvas,-42,-42);
+  }
   function diamond(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+r,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r,y);ctx.closePath();ctx.fill();}
   function drawItems(){
     let t=clock;
@@ -4166,7 +4378,7 @@ undefined
       ctx.filter='none';
       if(streetlightShadow.source==='hollow'){
         // Use the same charcoal-grey palette as player-generated shadows.
-        halo(0,0,42,'#aeb8c522');
+        drawStreetlightShadowGlow();
         ctx.fillStyle='#11151b';
         ctx.beginPath();ctx.ellipse(0,1+Math.sin(streetlightShadow.wobble||0)*1.5,10,12,0,0,Math.PI*2);ctx.fill();
         ctx.beginPath();ctx.arc(0,-2,7,0,Math.PI*2);ctx.fill();
@@ -4181,7 +4393,7 @@ undefined
           ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.stroke();
         }
       }else{
-        halo(0,0,42,'#aeb8c522');
+        drawStreetlightShadowGlow();
         ctx.fillStyle='#11151b';
         ctx.beginPath();ctx.ellipse(0,6,12,6,0,0,Math.PI*2);ctx.fill();
         ctx.fillStyle='#252a31';
@@ -4530,6 +4742,7 @@ undefined
       sizeGameViewport();
       updateMusic();
       if(roomRole!=='none')ambientAudio();
+      if(roomRole!=='none')advanceLocalPrediction(dt);
       renderWithVisualSmoothing(dt,()=>{
         if(state==='playing')updateCamera(dt);
         draw();
@@ -4844,7 +5057,7 @@ undefined
       // Do not apply movement or objectives until the matching map arrives.
       if(!Array.isArray(d.grid)||!Array.isArray(d.cells))return;
       lastLevel=d.levelIndex;runSeed=d.runSeed;buildLevel(d.levelIndex);
-      visualSnapshots=[];smoothedLocalPosition=null;
+      visualSnapshots=[];resetLocalPrediction(null);
     }
     const previous=state;
     const priorAudioPlayer=previous==='playing'&&player&&
@@ -4860,6 +5073,29 @@ undefined
       ?{...player,slot:0,hp:0,invincible:0,disconnected:true,bondedOn:null}
       :occupants[roomPlayerId-1];
     if(!authoritative)return;
+    // Decode compact Hollow tuples before visual history or rendering reads them.
+    // Object-form snapshots remain accepted for compatibility with older clients.
+    if(Array.isArray(d.hollows)){
+      d.hollows=d.hollows.map(h=>Array.isArray(h)?{
+        x:h[0],y:h[1],variant:h[2],mode:h[3],stunned:h[4],wobble:h[5],
+        invisibilityCycle:h[6],streetPhase:h[7],streetlightLightOn:h[8],
+        lightRadius:h[9],lightSegments:h[10],
+        prismBurstRemaining:h[11],prismFlashTimer:h[12]
+      }:h);
+    }
+    // Decode compact Streetlight Shadow tuples before visual history,
+    // selection, interpolation and rendering read their fields.
+    // Keep this order in sync with server-authoritative.js:
+    // id, x, y, source, facingX, facingY, spawnAge, life, dissolving,
+    // dissolveRemaining, wobble, mode, stunned.
+    if(Array.isArray(d.streetlightShadows)){
+      d.streetlightShadows=d.streetlightShadows.map(shadow=>Array.isArray(shadow)?{
+        id:shadow[0],x:shadow[1],y:shadow[2],source:shadow[3],
+        facing:{x:shadow[4],y:shadow[5]},spawnAge:shadow[6],life:shadow[7],
+        dissolving:shadow[8],dissolveRemaining:shadow[9],
+        wobble:shadow[10],mode:shadow[11],stunned:shadow[12]
+      }:shadow);
+    }
     captureVisualSnapshot(d);
     if(guestPreviousHP!==null&&authoritative.hp<guestPreviousHP){
       clientHitFlashUntil=performance.now()+450;
@@ -4933,6 +5169,7 @@ undefined
     survivor=d.survivor;technician=d.technician;echoAlly=d.echoAlly||null;sentinelAlly=d.sentinelAlly||null;
     elapsed=d.elapsed;overallElapsed=d.overallElapsed;clock=d.clock;alertLevel=d.alertLevel;
     state=d.state;
+    reconcileLocalPrediction(player,previous,state);
     if(state==='countdown'){
       const number=Math.max(1,Math.ceil(d.countdownRemaining||0));
       if(number!==lastCountdownNumber||previous!=='countdown'){
@@ -5600,7 +5837,7 @@ undefined
       reconnectAttempts=0;
       snapshotWindowStart=0;snapshotWindowCount=0;snapshotRate=null;
       lastSnapshotArrival=0;maxSnapshotGap=0;reportedSnapshotGap=0;
-      visualSnapshots=[];smoothedLocalPosition=null;
+      visualSnapshots=[];resetLocalPrediction(null);
       showNetworkStatus();
       sendRoom({type:'list'});sendRoom({type:'ping',at:performance.now()});
       syncProfile();
@@ -5622,7 +5859,7 @@ undefined
       status.textContent='Connection interrupted. Reconnecting automatically…';
       remotePingMs=null;snapshotRate=null;lastSnapshotArrival=0;
       snapshotWindowStart=0;snapshotWindowCount=0;reportedSnapshotGap=0;
-      visualSnapshots=[];smoothedLocalPosition=null;
+      visualSnapshots=[];resetLocalPrediction(null);
       showNetworkStatus();
       $('#gameRoomCount').textContent='RECONNECTING…';
       const delay=Math.min(8000,600*Math.pow(2,Math.min(4,reconnectAttempts++)));
@@ -5630,7 +5867,18 @@ undefined
     });
     socket.addEventListener('message',event=>{
       if(socket!==roomSocket)return;
-      let m;try{m=JSON.parse(event.data);}catch{return;}
+      const handlerStartedAt=performance.now();
+      const payloadBytes=typeof event.data==='string'?event.data.length:0;
+      let parseMs=0;
+      let m;try{
+        const parseStartedAt=performance.now();
+        m=JSON.parse(event.data);
+        parseMs=performance.now()-parseStartedAt;
+      }catch{return;}
+      clientSchedulingDiagnostics.messageCount++;
+      clientSchedulingDiagnostics.messageParseTotal+=parseMs;
+      clientSchedulingDiagnostics.messageParseMax=Math.max(clientSchedulingDiagnostics.messageParseMax,parseMs);
+      if(m.type==='snapshot')clientSchedulingDiagnostics.snapshotPayloadBytes+=payloadBytes;
       if(m.type==='snapshot'&&roomRole!=='none'){
         const now=performance.now();
         if(!snapshotWindowStart)snapshotWindowStart=now;
@@ -5757,6 +6005,9 @@ undefined
         setOverlay('THE HOLLOW WARD','Choose a room to play with your team.','START GAME');
         showNetworkStatus();sendRoom({type:'list'});
       }else if(m.type==='snapshot'&&roomRole!=='none')applySnapshot(m.snapshot);
+      const handlerMs=performance.now()-handlerStartedAt;
+      clientSchedulingDiagnostics.messageHandlerTotal+=handlerMs;
+      clientSchedulingDiagnostics.messageHandlerMax=Math.max(clientSchedulingDiagnostics.messageHandlerMax,handlerMs);
     });
     };
     connectSocket();

@@ -2,19 +2,19 @@ import assert from 'node:assert/strict';
 import {makeMatchStore,buildMatchResult,achievementsForResult,buildFloorProgress} from './match-store.js';
 
 const mockRoom={
-  matchId:'match-123',name:'The Ward',unranked:false,
+  matchId:'match-123',name:'The Ward',unranked:false,started:true,
   members:new Map([[1,{name:'Captain'}],[2,{name:'Runner'}]]),
   matchParticipants:new Map([[1,{name:'Captain'}],[2,{name:'Runner'}]]),
   floorTimes:new Map([[1,42.5],[4,76]]),
   engine:{snapshot:()=>({
-    state:'victory',levelIndex:11,overallElapsed:180.5,
+    state:'victory',levelIndex:14,overallElapsed:180.5,
     playerRoles:['medic','symbiote'],players:[{hp:2},{hp:1}]
   })}
 };
 const result=buildMatchResult(mockRoom);
 assert.equal(result.matchId,'match-123');
 assert.equal(result.outcome,'victory');
-assert.equal(result.floorsCleared,12);
+assert.equal(result.floorsCleared,15);
 assert.equal(result.elapsedSeconds,180.5);
 assert.deepEqual(result.floorTimes,[{floor:1,seconds:42.5},{floor:4,seconds:76}]);
 assert.equal(result.competitive,true);
@@ -24,7 +24,7 @@ assert.deepEqual(result.players,[
   {slot:2,nickname:'Runner',role:'symbiote',hearts:1}
 ]);
 assert.deepEqual(result.achievements.map(a=>a.id),
-  ['ward','engine','signal','team','alive','role_medic','role_symbiote']);
+  ['ward','engine','signal','white_room','team','alive','role_medic','role_symbiote']);
 const clearedFloorCheckpoint={...mockRoom,engine:{snapshot:()=>({
   state:'leveldone',levelIndex:6,overallElapsed:90,
   playerRoles:['medic'],players:[{hp:3}]
@@ -49,7 +49,7 @@ assert.equal(buildMatchResult(mockRoom).floorsCleared,8);
 assert.equal(buildMatchResult(mockRoom).isDeveloperRun,false,'A normal loss must not be flagged as developer');
 mockRoom.unranked=true;
 mockRoom.engine.snapshot=()=>({
-  state:'victory',levelIndex:11,overallElapsed:18,
+  state:'victory',levelIndex:14,overallElapsed:18,
   playerRoles:['medic','scout'],players:[{hp:3},{hp:3}]
 });
 const skipped=buildMatchResult(mockRoom);
@@ -73,17 +73,17 @@ assert.equal(buildFloorProgress(progressRoom).eligible,false);
 assert.deepEqual(buildFloorProgress(progressRoom).achievements,[]);
 progressRoom.engine.snapshot=()=>({state:'playing',levelIndex:2});
 assert.equal(buildFloorProgress(progressRoom),null);
-progressRoom.engine.snapshot=()=>({state:'leveldone',levelIndex:11});
+progressRoom.engine.snapshot=()=>({state:'leveldone',levelIndex:14});
 assert.equal(buildFloorProgress(progressRoom),null,'Final floor completes as a victory, not leveldone');
 // Release regression: solo and five-player records must remain distinct,
-// and only genuine 12-floor victories may earn the final achievement.
+// and only genuine 15-floor victories may earn the final achievement.
 {
   const roster=new Map([[1,{name:'Solo Pilot'}]]);
   const soloRoom={
     matchId:'solo-record',name:'Solo Run',unranked:false,
     members:roster,matchParticipants:new Map(roster),
     engine:{snapshot:()=>({
-      state:'victory',levelIndex:11,overallElapsed:432.75,
+      state:'victory',levelIndex:14,overallElapsed:432.75,
       playerRoles:['symbiote'],players:[{hp:1}]
     })}
   };
@@ -92,7 +92,7 @@ assert.equal(buildFloorProgress(progressRoom),null,'Final floor completes as a v
   assert.equal(soloResult.players.length,1);
   assert.equal(soloResult.players[0].role,'symbiote');
   assert.deepEqual(soloResult.achievements.map(a=>a.id),
-    ['ward','engine','signal','solo','alive','role_symbiote']);
+    ['ward','engine','signal','white_room','solo','alive','role_symbiote']);
   assert(!soloResult.achievements.some(a=>a.id==='team'),
     'Solo victory must never receive the team achievement');
 
@@ -102,7 +102,7 @@ assert.equal(buildFloorProgress(progressRoom),null,'Final floor completes as a v
     matchId:'five-record',name:'Five Player Run',unranked:false,
     members:teamRoster,matchParticipants:new Map(teamRoster),
     engine:{snapshot:()=>({
-      state:'victory',levelIndex:11,overallElapsed:815,
+      state:'victory',levelIndex:14,overallElapsed:815,
       playerRoles:['scout','medic','invisibler','anchor','symbiote'],
       players:[{hp:3},{hp:2},{hp:1},{hp:0},{hp:2}]
     })}
@@ -114,7 +114,7 @@ assert.equal(buildFloorProgress(progressRoom),null,'Final floor completes as a v
     ['scout','medic','invisibler','anchor','symbiote']);
   assert.deepEqual(fiveResult.players.map(p=>p.hearts),[3,2,1,0,2]);
   assert.deepEqual(fiveResult.achievements.map(a=>a.id),
-    ['ward','engine','signal','team','role_scout','role_medic','role_invisibler','role_anchor','role_symbiote'],
+    ['ward','engine','signal','white_room','team','role_scout','role_medic','role_invisibler','role_anchor','role_symbiote'],
     'Everyone Made It requires all five teammates alive');
 
   // Ranking eligibility is determined by the server's level and skip
@@ -125,15 +125,17 @@ assert.equal(buildFloorProgress(progressRoom),null,'Final floor completes as a v
   assert.deepEqual(unrankedFive.achievements,[]);
   fiveRoom.unranked=false;
   fiveRoom.engine.snapshot=()=>({
-    state:'dead',levelIndex:11,overallElapsed:815,
+    state:'dead',levelIndex:14,overallElapsed:815,
     playerRoles:['scout','medic','invisibler','anchor','symbiote'],
     players:[{hp:0},{hp:0},{hp:0},{hp:0},{hp:0}]
   });
   const failedFinalFloor=buildMatchResult(fiveRoom);
   assert.equal(failedFinalFloor.competitive,false,
     'Reaching the last floor without winning must not count as a victory');
-  assert(!failedFinalFloor.achievements.some(a=>['signal','team','alive'].includes(a.id)),
-    'A loss cannot earn victory-only achievements');
+  assert(failedFinalFloor.achievements.some(a=>a.id==='signal'),
+    'A loss after clearing Stage 3 retains the Stage 3 progress badge');
+  assert(!failedFinalFloor.achievements.some(a=>['white_room','team','alive','role_scout','role_medic','role_invisibler','role_anchor','role_symbiote'].includes(a.id)),
+    'A loss cannot earn final-stage or victory-only achievements');
 }
 
 // Public beta gate: incomplete legitimate runs can retain stage badges,
@@ -158,13 +160,13 @@ assert.equal(buildFloorProgress(progressRoom),null,'Final floor completes as a v
     'Developer skip disqualifies every achievement');
   room.unranked=false;
   room.engine.snapshot=()=>({
-    state:'victory',levelIndex:11,overallElapsed:625,
+    state:'victory',levelIndex:14,overallElapsed:625,
     playerRoles:['anchor'],players:[{hp:0}]
   });
   const finish=buildMatchResult(room);
   assert.equal(finish.competitive,true);
   assert.deepEqual(finish.achievements.map(a=>a.id),
-    ['ward','engine','signal','solo','role_anchor'],
+    ['ward','engine','signal','white_room','solo','role_anchor'],
     'Finishing with zero hearts must not grant Everyone Made It');
 }
 
@@ -177,25 +179,25 @@ const fakePool=class {
     if(sql.includes('floor_time_rows'))return {rows:[{
       total_matches:1,total_selections:2,average_duration_seconds:180,
       roles:[],role_win_rates:[],stages:[],
-      floor_times:[{floor:1,stage:1,floorInStage:1,stageName:'The Hollow Ward',averageSeconds:42.5,highestSeconds:58}]
+      floor_times:[{floor:1,stage:1,floorInStage:1,stageName:'The Hollow Ward',averageSeconds:42.5,fastestSeconds:58}]
     }]};
     if(sql.includes('SELECT room_name')){
       assert(sql.includes("competitive=TRUE"));
       assert(sql.includes('is_developer_run=FALSE'));
       assert(sql.includes("outcome='victory'"));
-      assert(sql.includes('floors_cleared=12'));
+      assert(sql.includes('floors_cleared=15'));
       assert(sql.includes('jsonb_array_length(players)'));
       assert(sql.includes('ORDER BY elapsed_seconds ASC,completed_at ASC'));
       if(sql.includes('= 1'))return {rows:[{
         room_name:'Solo Escape',elapsed_seconds:120.5,
         players:[{slot:1,nickname:'Soloist',role:'rewinder',hearts:1}],
-        floors_cleared:12,achievements:[{id:'solo',title:'Lone Survivor'}],
+        floors_cleared:15,achievements:[{id:'solo',title:'Lone Survivor'}],
         completed_at:'2026-11-09T12:01:00Z'
       }]};
       assert(sql.includes('BETWEEN 2 AND 5'));
       return {rows:[{
         room_name:'The Ward',elapsed_seconds:180.5,players:result.players,
-        floors_cleared:12,achievements:result.achievements,
+        floors_cleared:15,achievements:result.achievements,
         completed_at:'2026-11-09T12:00:00Z'
       }]};
     }
@@ -215,8 +217,9 @@ assert(queries[4].sql.includes('BETWEEN 0 AND 27'));
 assert(queries[7].sql.includes('is_developer_run BOOLEAN NOT NULL DEFAULT FALSE'));
 assert(queries[9].sql.includes('floor_times JSONB NOT NULL DEFAULT'));
 assert(queries[10].sql.includes('floor_times_version SMALLINT NOT NULL DEFAULT 0'));
-assert(queries[11].sql.includes('ON CONFLICT (match_id) DO NOTHING'));
-assert(queries[10].sql.includes('is_developer_run'));
+assert(queries[11].sql.includes('ON CONFLICT (match_id) DO UPDATE SET'));
+assert(queries[11].sql.includes("WHERE last_light_matches.outcome='active'"),
+  'A final result may replace only its own active checkpoint');
 assert(queries[11].sql.includes('floor_times'));
 assert(queries[11].sql.includes('floor_times_version'));
 assert.equal(queries[11].args[0],'match-123');
@@ -234,20 +237,20 @@ const team=await store.leaderboard('team');
 assert.equal(team.category,'team');
 assert.equal(team.entries[0].seconds,180.5);
 assert.equal(team.entries[0].players.length,2);
-assert.equal(team.entries[0].achievements[3].id,'team');
+assert.equal(team.entries[0].achievements[4].id,'team');
 const analytics=await store.analytics();
 assert.equal(analytics.available,true);
 assert.deepEqual(analytics.floorTimes,[{
-  floor:1,stage:1,floorInStage:1,stageName:'The Hollow Ward',averageSeconds:42.5,highestSeconds:58
+  floor:1,stage:1,floorInStage:1,stageName:'The Hollow Ward',averageSeconds:42.5,fastestSeconds:58
 }]);
 assert(queries.at(-1).sql.includes('floor_time_rows'));
 assert(queries.at(-1).sql.includes("outcome<>'active'"), 'Ongoing matches are excluded from analytics');
 assert(queries.at(-1).sql.includes('averageSeconds'));
-assert(queries.at(-1).sql.includes('highestSeconds'));
-assert(queries.at(-1).sql.includes('MAX(seconds) AS highest_seconds'));
+assert(queries.at(-1).sql.includes('fastestSeconds'));
+assert(queries.at(-1).sql.includes('MIN(seconds) AS fastest_seconds'));
 assert(queries.at(-1).sql.includes('m.floor_times_version=1'), 'Legacy timing records are excluded');
-assert(queries.at(-1).sql.includes('highestSeconds'));
-assert(queries.at(-1).sql.includes('MAX(seconds) AS highest_seconds'));
+assert(queries.at(-1).sql.includes('fastestSeconds'));
+assert(queries.at(-1).sql.includes('MIN(seconds) AS fastest_seconds'));
 assert(queries.at(-1).sql.includes('m.floor_times_version=1'), 'Ignore legacy timing records from the earlier partial-attempt metric');
 assert(queries.at(-1).sql.includes("(entry.item->>'floor')::int <= m.floors_cleared"), 'Only successfully cleared floors contribute to timing averages');
 assert.equal((await store.leaderboard('invalid')).available,false);

@@ -42,7 +42,7 @@ const bridge=`
         extraPlayers[id-3].x=1.5;extraPlayers[id-3].y=1.5;
         // A new slot must not inherit the host's temporary state or cooldowns.
         // This also holds if a fresh teammate is added after a host ability.
-        extraPlayers[id-3].hp=3;
+        extraPlayers[id-3].hp=MAX_HEARTS;
         extraPlayers[id-3].invincible=0;
         extraPlayers[id-3].phaseEchoCharge=0;
         extraPlayers[id-3].phaseEchoTime=0;
@@ -192,13 +192,18 @@ const bridge=`
       if(!lamp)return false;
       lamp.streetPhase='shine';lamp.streetlightLightOn=true;
       lamp.streetTimer=10;lamp.lightRadius=7;lamp.lightRecalc=0;
-      streetlightRays(lamp);
-      const segment=lamp.lightSegments.find(s=>Math.hypot(s.b.x-s.a.x,s.b.y-s.a.y)>.5);
-      if(!segment)return false;
-      player.x=(segment.a.x+segment.b.x)/2;
-      player.y=(segment.a.y+segment.b.y)/2;
+      // The lamp's primary light is its radius/line-of-sight pool; mirror
+      // geometry contains only reflected segments, not a 360-degree ray fan.
+      let exposedPoint=null;
+      for(let y=1;y<ROWS-1&&!exposedPoint;y++)for(let x=1;x<COLS-1;x++){
+        const candidate={x:x+.5,y:y+.5};
+        if(floorAt(x,y)&&Math.hypot(candidate.x-lamp.x,candidate.y-lamp.y)<=6&&
+           streetlightLineClear(lamp,candidate)){exposedPoint=candidate;break;}
+      }
+      if(!exposedPoint)return false;
+      player.x=exposedPoint.x;player.y=exposedPoint.y;
       streetlightShadows=[];lamp.streetShadowSpawned=false;
-      updateStreetlight(lamp,2.05);
+      updateStreetlight(lamp,2.05,allPlayers());
       return streetlightShadows.length>0;
     },
     // Local regression hook: verify each shadow expires after ten seconds.
@@ -299,14 +304,41 @@ const fakeDocument={
   createElement:()=>({getContext:()=>({}),width:992,height:672})
 };
 export function createRoomEngine(){
+  const profileStats=new Map();
+  const profileGauges=new Map();
+  let profileWindowTicks=0;
   const context={
     document:fakeDocument,window:{},
     localStorage:{getItem:()=>null,setItem(){}},
-    performance:{now:()=>Date.now()},
+    performance:{now:()=>globalThis.performance.now()},
+     __roomProfile:(name,elapsed)=>{const metric=profileStats.get(name)||{calls:0,totalMs:0,maxMs:0};metric.calls++;metric.totalMs+=elapsed;metric.maxMs=Math.max(metric.maxMs,elapsed);profileStats.set(name,metric);},
+     __roomProfileGauge:(name,value)=>{const metric=profileGauges.get(name)||{samples:0,total:0,max:0,last:0};metric.samples++;metric.total+=value;metric.max=Math.max(metric.max,value);metric.last=value;profileGauges.set(name,metric);},
     setTimeout:()=>0,clearTimeout(){},
     console,Math,Date,Number,String,Boolean,JSON,Array,Object,Set,Map,
     structuredClone,
   };
   runInNewContext(codeText,context,{filename:'headless-original-game.js',timeout:4000});
-  return context.__roomEngine;
+  const engine=context.__roomEngine;
+  const originalTick=engine.tick.bind(engine);
+  engine.tick=(dt)=>{
+    profileStats.clear();
+    try{return originalTick(dt);}
+    finally{
+      for(const [name,metric] of profileStats){
+        if(metric.totalMs>=5)console.warn('[engine-profile-total] '+name+
+          ' calls='+metric.calls+' totalMs='+metric.totalMs.toFixed(2)+
+          ' maxMs='+metric.maxMs.toFixed(2));
+      }
+      if(++profileWindowTicks>=300){
+        for(const [name,metric] of profileGauges){
+          console.log('[engine-profile-gauge] '+name+' samples='+metric.samples+
+            ' avg='+ (metric.total/metric.samples).toFixed(2)+
+            ' max='+metric.max+' last='+metric.last);
+        }
+        profileGauges.clear();
+        profileWindowTicks=0;
+      }
+    }
+  };
+  return engine;
 }

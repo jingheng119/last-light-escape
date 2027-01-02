@@ -44,7 +44,22 @@ try{
     }catch{await sleep(100);}
   }
   assert(ready,'Server did not start: '+logs);
+  // Static files are cached locally and revalidated by content hash.
+  const asset=await fetch('http://127.0.0.1:'+PORT+'/game.js');
+  assert.equal(asset.status,200);
+  const assetTag=asset.headers.get('etag');
+  assert(assetTag,'Static assets expose an ETag');
+  assert.match(asset.headers.get('cache-control')||/./,/no-cache/);
+  const unchanged=await fetch('http://127.0.0.1:'+PORT+'/game.js',{
+    headers:{'if-none-match':assetTag}
+  });
+  assert.equal(unchanged.status,304,'Unchanged static assets return 304 without retransmitting the body');
+  assert.equal(await unchanged.text(),'');
   const one=await open(),two=await open();
+  assert.equal(one.extensions,'',
+    'WebSocket compression is disabled for the latency A/B test');
+  assert.equal(two.extensions,'',
+    'Compression remains disabled independently for each connection');
   one.send(JSON.stringify({type:'create',nickname:'Captain Aurora'}));
   const joined=await waitFor(one,m=>m.type==='joined');
   assert.equal(joined.id,1);
@@ -98,7 +113,7 @@ try{
   one.send(JSON.stringify({type:'action',name:'dash',direction:{x:1,y:0}}));
   await sleep(200);
   const starting=await waitFor(one,m=>m.type==='snapshot'&&m.snapshot.state==='countdown'&&m.snapshot.countdownRemaining<4.9);
-  assert.equal(starting.snapshot.player.dashCooldown,0);
+  assert.equal(starting.snapshot.players?.[0]?.dashCooldown,0);
   await waitFor(one,m=>m.type==='snapshot'&&m.snapshot.state==='playing',9000);
 
   // Five-player network performance smoke test. Measure *delivered* frames
@@ -141,12 +156,20 @@ try{
   const currentRoster=wsMessages.get(one).filter(m=>m.type==='roster').at(-1);
   assert.equal(currentRoster.players.find(p=>p.id===2).role,'scout');
   const snap=await waitFor(two,m=>m.type==='snapshot'&&
-    m.snapshot.state==='playing'&&m.snapshot.guestPlayer);
-  assert.equal(snap.snapshot.player.hp,3);
-  assert.equal(snap.snapshot.guestPlayer.hp,3);
+    m.snapshot.state==='playing'&&m.snapshot.players?.[1]);
+  assert.equal(snap.snapshot.players[0].hp,9);
+  assert.equal(snap.snapshot.players[1].hp,9);
+  assert.equal(Object.hasOwn(snap.snapshot,'player'),false,'Legacy host alias is omitted from wire snapshots');
+  assert.equal(Object.hasOwn(snap.snapshot,'guestPlayer'),false,'Legacy guest alias is omitted from wire snapshots');
+  assert(snap.snapshot.hollows?.length>0,'Playing snapshot includes authoritative Hollow states');
+  for(const hollow of snap.snapshot.hollows){
+    for(const field of ['angle','dashTime','lightRecalc','streetTargetSlot','streetTimer'])
+      assert.equal(Object.hasOwn(hollow,field),false,
+        'Server-only Hollow field '+field+' is omitted from wire snapshots');
+  }
   two.send(JSON.stringify({type:'input',keys:{right:true}}));
   two.send(JSON.stringify({type:'action',name:'dash',direction:{x:1,y:0}}));
-  await waitFor(two,m=>m.type==='snapshot'&&m.snapshot.guestPlayer?.dashCooldown>0);
+  await waitFor(two,m=>m.type==='snapshot'&&m.snapshot.players?.[1]?.dashCooldown>0);
   for(let id=3;id<=5;id++){
     extraPlayers[id-3].send(JSON.stringify({type:'action',name:'dash',direction:{x:1,y:0}}));
     await waitFor(extraPlayers[id-3],m=>m.type==='snapshot'&&m.snapshot.players?.[id-1]?.dashCooldown>0);
@@ -189,7 +212,7 @@ try{
   // A network interruption reserves the original character and slot, while
   // control of the room immediately transfers to another online player.
   await waitFor(two,m=>m.type==='snapshot'&&m.snapshot.players?.[0]===null&&
-    m.snapshot.guestPlayer.hp>0);
+    m.snapshot.players?.[1]?.hp>0);
   const transferred=await waitFor(two,m=>m.type==='roster'&&m.hostId===2);
   assert.equal(transferred.players.find(p=>p.id===2).host,true);
   assert.equal(transferred.players.find(p=>p.id===2).name,'Medic Teammate');
@@ -223,7 +246,7 @@ try{
   assert.equal(replacementState.snapshot.players[0].hp,originalHost.hp);
 
   two.send(JSON.stringify({type:'skip',fullStage:true}));
-  await waitFor(two,m=>m.type==='snapshot'&&m.snapshot.levelIndex===9);
+  await waitFor(two,m=>m.type==='snapshot'&&m.snapshot.levelIndex===3);
 
   console.log('PASS: five-player multiplayer and 90-second session recovery preserving role, health, position and host handover');
 }finally{

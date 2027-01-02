@@ -45,8 +45,8 @@ assert(queries.at(-1).sql.includes('ON CONFLICT DO NOTHING RETURNING event_id'))
 assert(!queries.at(-1).sql.includes('legacy_progress'), 'Verified event ledger is independent of browser import');
 assert.deepEqual(JSON.parse(queries.at(-1).params[5]),['ward']);
 assert.equal(queries.at(-1).params[2],0);
-assert.equal(await store.award(key,{eventId:'match-1:1:final',floorsCleared:12,
-  finished:true,winTime:384,achievements:[{id:'signal'}]}),true);
+assert.equal(await store.award(key,{eventId:'match-1:1:final',floorsCleared:15,
+  finished:true,winTime:384,achievements:[{id:'signal'},{id:'white_room'}]}),true);
 assert.equal(queries.at(-1).params[2],1);
 assert.equal(queries.at(-1).params[4],384);
 assert.equal(await store.award('invalid',{eventId:'x'}),false);

@@ -1,12 +1,13 @@
 // Dedicated authoritative rooms + public five-player lobby.
 import http from 'node:http';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { WebSocketServer, WebSocket } from 'ws';
 import { createRoomEngine } from './headless-engine.js';
 import { createInputGate } from './input-rate.js';
 import { makeMatchStore, buildMatchResult, buildFloorProgress } from './match-store.js';
 import { makeProfileStore,validProfileKey,profileHash } from './profile-store.js';
+import { PerformanceObserver, monitorEventLoopDelay } from 'node:perf_hooks';
 
 const PORT=Number(process.env.PORT||3001);
 const HOST=process.env.HOST||'0.0.0.0';
@@ -18,6 +19,29 @@ const QUICK_MESSAGES=new Set(['Help!','Follow!','Relay on!','Hollow!','Healing!'
 const rooms=new Map(),lobbyClients=new Set();
 const matchStore=makeMatchStore();
 const profileStore=makeProfileStore();
+const eventLoopDelay=monitorEventLoopDelay({resolution:20});
+eventLoopDelay.enable();
+let gcCount=0,gcDurationMs=0,gcMaxMs=0;
+const gcObserver=new PerformanceObserver(list=>{
+  for(const entry of list.getEntries()){
+    gcCount++;
+    gcDurationMs+=entry.duration;
+    gcMaxMs=Math.max(gcMaxMs,entry.duration);
+  }
+});
+gcObserver.observe({entryTypes:['gc']});
+const runtimeProfileTimer=setInterval(()=>{
+  const ms=value=>Number.isFinite(value)?Number(value.toFixed(2)):null;
+  console.log('[runtime-profile] '+JSON.stringify({
+    windowSeconds:10,
+    eventLoop:{meanMs:ms(eventLoopDelay.mean/1e6),p99Ms:ms(eventLoopDelay.percentile(99)/1e6),
+      maxMs:ms(eventLoopDelay.max/1e6)},
+    gc:{count:gcCount,totalMs:ms(gcDurationMs),maxMs:ms(gcMaxMs)}
+  }));
+  eventLoopDelay.reset();
+  gcCount=0;gcDurationMs=0;gcMaxMs=0;
+},10000);
+runtimeProfileTimer.unref?.();
 const MIME={
   '/':'text/html; charset=utf-8','/play':'text/html; charset=utf-8','/play/':'text/html; charset=utf-8','/game.js':'text/javascript; charset=utf-8',
   '/style.css':'text/css; charset=utf-8','/favicon.svg':'image/svg+xml',
@@ -73,9 +97,47 @@ const FILE={
   '/videos/Objectives/Relay%20activate.mp4':'videos/Objectives/Relay activate.mp4',
   '/videos/Objectives/Exit%20at%20elevator.mp4':'videos/Objectives/Exit at elevator.mp4'
 };
+// Lightweight bandwidth diagnostics. These counters measure application payload
+// bytes accepted by ws.send(), not TLS/TCP framing or Render's billable transfer.
+const websocketTraffic=new Map();
+const staticAssetTraffic=new Map();
+function recordTraffic(map,key,bytes){
+  const entry=map.get(key)||{messages:0,bytes:0};
+  entry.messages++;
+  entry.bytes+=bytes;
+  map.set(key,entry);
+}
+function logBandwidthWindow(){
+  const websocket=[...websocketTraffic.entries()]
+    .map(([type,value])=>({type,messages:value.messages,bytes:value.bytes}))
+    .sort((a,b)=>b.bytes-a.bytes);
+  const assets=[...staticAssetTraffic.entries()]
+    .map(([path,value])=>({path,requests:value.messages,bytes:value.bytes}))
+    .sort((a,b)=>b.bytes-a.bytes);
+  const websocketBytes=websocket.reduce((sum,item)=>sum+item.bytes,0);
+  const assetBytes=assets.reduce((sum,item)=>sum+item.bytes,0);
+  if(websocketBytes||assetBytes){
+    console.log('[bandwidth] last 60s '+JSON.stringify({
+      windowSeconds:60,
+      websocket:{totalMessages:websocket.reduce((sum,item)=>sum+item.messages,0),
+        totalBytes:websocketBytes,byType:websocket},
+      staticAssets:{requests:assets.reduce((sum,item)=>sum+item.requests,0),
+        totalBytes:assetBytes,byPath:assets}
+    }));
+  }
+  websocketTraffic.clear();
+  staticAssetTraffic.clear();
+}
+const bandwidthLogTimer=setInterval(logBandwidthWindow,60000);
+bandwidthLogTimer.unref?.();
+
 const send=(ws,m)=>{
-  if(ws?.readyState===WebSocket.OPEN&&ws.bufferedAmount<192000)
-    ws.send(JSON.stringify(m));
+  if(ws?.readyState===WebSocket.OPEN&&ws.bufferedAmount<192000){
+    const packet=JSON.stringify(m);
+    ws.send(packet);
+    recordTraffic(websocketTraffic,typeof m?.type==='string'?m.type:'unknown',
+      Buffer.byteLength(packet,'utf8'));
+  }
 };
 const safeKeys=input=>Object.fromEntries(['up','down','left','right'].map(k=>[k,input?.[k]===true]));
 const safeStick=input=>({
@@ -158,16 +220,116 @@ function broadcastLobby(){
   const msg={type:'rooms',rooms:listRooms()};
   for(const client of lobbyClients)send(client,msg);
 }
-function publish(room,full=false){
+function recordProfile(room,name,elapsed){
+  const metric=room.performanceProfile[name]||(room.performanceProfile[name]={count:0,totalMs:0,maxMs:0});
+  metric.count++;
+  metric.totalMs+=elapsed;
+  metric.maxMs=Math.max(metric.maxMs,elapsed);
+}
+let snapshotSizeSampleCounter=0;
+function publish(room,full=false,{scheduled=false}={}){
+  const publishStarted=performance.now();
+  const diagnosticNow=performance.now();
+  const diagnostics=room.snapshotDiagnostics;
+  if(scheduled){
+    if(diagnostics.lastPublishAt){
+      const interval=diagnosticNow-diagnostics.lastPublishAt;
+      diagnostics.intervalCount++;
+      diagnostics.intervalTotalMs+=interval;
+      diagnostics.intervalMinMs=Math.min(diagnostics.intervalMinMs,interval);
+      diagnostics.intervalMaxMs=Math.max(diagnostics.intervalMaxMs,interval);
+      diagnostics.intervalJitterTotalMs+=Math.abs(interval-(1000/15));
+    }
+    diagnostics.lastPublishAt=diagnosticNow;
+  }
+  const snapshotStarted=performance.now();
+  const snapshot=room.engine.snapshot(full);
+  recordProfile(room,'snapshot',performance.now()-snapshotStarted);
+  // Clients render shadows and may select one for Rewinder, but never run
+  // their navigation AI. Keep pathfinding/target state server-side instead
+  // of broadcasting it to every player and spectator 15 times per second.
+  // The client consumes the five-slot players array. These two legacy
+  // aliases duplicate slot 1 and slot 2 on every 15 Hz snapshot.
+  // Keep them in the engine's internal snapshot, but omit them on the wire.
+  const wireSnapshot={...snapshot};
+  delete wireSnapshot.player;
+  delete wireSnapshot.guestPlayer;
+  // Compact Hollow tuples avoid repeating JSON property names 15 times/sec.
+  // Keep this wire order in sync with the decoder in multiplayer/game.js:
+  // x, y, variant, mode, stunned, wobble, invisibilityCycle, streetPhase,
+  // streetlightLightOn, lightRadius, lightSegments, prismBurstRemaining,
+  // prismFlashTimer. Undefined lightSegments becomes null in JSON and is
+  // retained client-side from the previous snapshot (the rays update at 5 Hz).
+  // Server simulation continues to use the complete object-form engine state.
+  wireSnapshot.hollows=Array.isArray(snapshot.hollows)
+    ?snapshot.hollows.map(h=>[
+      h.x,h.y,h.variant,h.mode,h.stunned,h.wobble,h.invisibilityCycle,
+      h.streetPhase,h.streetlightLightOn,h.lightRadius,h.lightSegments??null,
+      h.prismBurstRemaining,h.prismFlashTimer
+    ])
+    :snapshot.hollows;
+  // Compact Streetlight Shadow tuples avoid repeating JSON property names
+  // for dozens of shadows in every 15 Hz snapshot. Keep this order in sync
+  // with the decoder in multiplayer/game.js. Navigation/target state stays
+  // server-side; these are the fields required by client rendering and IDs.
+  // id, x, y, source, facingX, facingY, spawnAge, life, dissolving,
+  // dissolveRemaining, wobble, mode, stunned.
+  wireSnapshot.streetlightShadows=Array.isArray(snapshot.streetlightShadows)
+    ?snapshot.streetlightShadows.map(shadow=>[
+      shadow.id,shadow.x,shadow.y,shadow.source,
+      shadow.facing?.x??0,shadow.facing?.y??-1,
+      shadow.spawnAge,shadow.life,shadow.dissolving,
+      shadow.dissolveRemaining,shadow.wobble,shadow.mode,shadow.stunned
+    ])
+    :snapshot.streetlightShadows;
+  const serializeStarted=performance.now();
   // A single authoritative snapshot is identical for every room participant.
   // Serialize once instead of repeating expensive JSON work up to 29 times
   // for five players and 24 spectators. Skip a congested socket rather than
   // queue old positions that would turn into visible movement lag.
-  const packet=JSON.stringify({type:'snapshot',snapshot:room.engine.snapshot(full)});
-  for(const ws of [...room.clients.values(),...room.spectators]){
-    if(ws.readyState===WebSocket.OPEN&&ws.bufferedAmount<96000)
-      ws.send(packet);
+  const packet=JSON.stringify({type:'snapshot',snapshot:wireSnapshot});
+  recordProfile(room,'serialize',performance.now()-serializeStarted);
+  const packetBytes=Buffer.byteLength(packet,'utf8');
+  // Sample component sizes once per second per active room (30 publishes).
+  // This is diagnostics-only and does not alter the transmitted snapshot.
+  snapshotSizeSampleCounter++;
+  if(snapshotSizeSampleCounter%30===0){
+    const componentSizes=Object.entries(wireSnapshot).map(([key,value])=>({
+      key,bytes:Buffer.byteLength(JSON.stringify(value),'utf8')
+    })).sort((a,b)=>b.bytes-a.bytes).slice(0,12);
+    console.log('[snapshot-size] '+JSON.stringify({
+      packetBytes,full,components:componentSizes
+    }));
   }
+  const sendStarted=performance.now();
+  let queuedBytesTotal=0,queuedBytesSamples=0,queuedBytesMax=0;
+  let sentClients=0,skippedClients=0,sendCallTotalMs=0,sendCallMaxMs=0;
+  for(const ws of [...room.clients.values(),...room.spectators]){
+    if(ws.readyState!==WebSocket.OPEN)continue;
+    const queuedBytes=ws.bufferedAmount;
+    queuedBytesTotal+=queuedBytes;queuedBytesSamples++;
+    queuedBytesMax=Math.max(queuedBytesMax,queuedBytes);
+    if(queuedBytes<96000){
+      const socketSendStarted=performance.now();
+      ws.send(packet);
+      const socketSendMs=performance.now()-socketSendStarted;
+      sendCallTotalMs+=socketSendMs;sendCallMaxMs=Math.max(sendCallMaxMs,socketSendMs);
+      sentClients++;
+      recordTraffic(websocketTraffic,full?'snapshot-full':'snapshot',packetBytes);
+    }else skippedClients++;
+  }
+  if(scheduled){
+    diagnostics.publishCount++;
+    diagnostics.sentClients+=sentClients;
+    diagnostics.skippedClients+=skippedClients;
+    diagnostics.queueSamples+=queuedBytesSamples;
+    diagnostics.queueBytesTotal+=queuedBytesTotal;
+    diagnostics.queueBytesMax=Math.max(diagnostics.queueBytesMax,queuedBytesMax);
+    diagnostics.sendCallTotalMs+=sendCallTotalMs;
+    diagnostics.sendCallMaxMs=Math.max(diagnostics.sendCallMaxMs,sendCallMaxMs);
+  }
+  recordProfile(room,'send',performance.now()-sendStarted);
+  recordProfile(room,'publishTotal',performance.now()-publishStarted);
 }
 function notifyRoom(room){
   const roles=room.engine.snapshot(false).playerRoles;
@@ -266,7 +428,11 @@ function createRoom(name){
     clients:new Map(),members:new Map(),spectators:new Set(),started:false,hostId:1,ticks:0,
     chatHistory:[],chatSerial:0,chatCountdown:null,matchParticipants:null,
     matchId:randomUUID(),matchRecorded:false,matchRecording:false,matchRetryAt:0,matchAnnounced:false,progressLastFloor:0,slowTickLogAt:0,
-    floorTimes:new Map(),unranked:false};
+    floorTimes:new Map(),unranked:false,performanceProfile:{},performanceLogAt:Date.now(),
+    snapshotDiagnostics:{lastPublishAt:0,intervalCount:0,intervalTotalMs:0,
+      intervalMinMs:Infinity,intervalMaxMs:0,intervalJitterTotalMs:0,
+      publishCount:0,sentClients:0,skippedClients:0,queueSamples:0,
+      queueBytesTotal:0,queueBytesMax:0,sendCallTotalMs:0,sendCallMaxMs:0}};
   rooms.set(room.code,room);
   let last=performance.now();
   room.timer=setInterval(()=>{
@@ -275,18 +441,52 @@ function createRoom(name){
     last=now;
     try{
       if(!room.clients.size)return;
+      const engineStarted=performance.now();
       room.engine.tick(dt);
+      recordProfile(room,'engineTick',performance.now()-engineStarted);
+      const bookkeepingStarted=performance.now();
       syncCountdownChat(room);
       recordFloorTime(room);
       publishFloorProgress(room);
       persistActiveMatch(room);
       persistCompletedMatch(room);
+      recordProfile(room,'bookkeeping',performance.now()-bookkeepingStarted);
       room.ticks++;
       // Keep the authoritative simulation at 30 Hz, but publish visual state
       // at 15 Hz. This avoids serializing and broadcasting the full Stage IV
       // shadow/light state on every simulation tick.
-      if(room.ticks%2===0)publish(room,room.ticks%150===0);
+      // Publish at 10 Hz while keeping the authoritative simulation at 30 Hz.
+      // Full map snapshots remain available every 15 seconds as a recovery
+      // path; room lifecycle events (join/start/next/reconnect) still force one.
+      // Restore 15 Hz visual updates while investigating server tick cost.
+      // Keep the existing 30 Hz authoritative simulation and 5-second full snapshot cadence.
+      if(room.ticks%2===0)publish(room,room.ticks%150===0,{scheduled:true});
       const tickDuration=performance.now()-tickStarted;
+      recordProfile(room,'tickTotal',tickDuration);
+      if(Date.now()-room.performanceLogAt>=10000){
+        const profile=Object.fromEntries(Object.entries(room.performanceProfile).map(([name,m])=>
+          [name,{samples:m.count,avgMs:Number((m.totalMs/m.count).toFixed(2)),maxMs:Number(m.maxMs.toFixed(2))}]));
+        console.log('[performance] room '+room.code+' '+JSON.stringify(profile));
+        const d=room.snapshotDiagnostics;
+        if(d.publishCount){
+          const ms=value=>Number.isFinite(value)?Number(value.toFixed(2)):null;
+          console.log('[snapshot-server-diagnostics] room '+room.code+' '+JSON.stringify({
+            windowSeconds:10,publishes:d.publishCount,
+            publishIntervalMs:{samples:d.intervalCount,avg:ms(d.intervalCount?d.intervalTotalMs/d.intervalCount:null),
+              min:ms(d.intervalCount?d.intervalMinMs:null),max:ms(d.intervalMaxMs),
+              avgJitter:ms(d.intervalCount?d.intervalJitterTotalMs/d.intervalCount:null)},
+            recipients:{sent:d.sentClients,skippedBackpressure:d.skippedClients},
+            socketQueueBytes:{samples:d.queueSamples,avg:ms(d.queueSamples?d.queueBytesTotal/d.queueSamples:null),
+              max:d.queueBytesMax},
+            wsSendCallMs:{avg:ms(d.sentClients?d.sendCallTotalMs/d.sentClients:null),max:ms(d.sendCallMaxMs)}
+          }));
+        }
+        room.snapshotDiagnostics={lastPublishAt:d.lastPublishAt,intervalCount:0,intervalTotalMs:0,
+          intervalMinMs:Infinity,intervalMaxMs:0,intervalJitterTotalMs:0,
+          publishCount:0,sentClients:0,skippedClients:0,queueSamples:0,
+          queueBytesTotal:0,queueBytesMax:0,sendCallTotalMs:0,sendCallMaxMs:0};
+        room.performanceProfile={};room.performanceLogAt=Date.now();
+      }
       if(tickDuration>25&&Date.now()-room.slowTickLogAt>10000){
         room.slowTickLogAt=Date.now();
         console.warn('Slow room tick',room.code,Math.round(tickDuration)+'ms',
@@ -446,8 +646,15 @@ const server=http.createServer(async(req,res)=>{
   try{
     const data=await readFile(new URL(file,import.meta.url));
     const isVideo=file.endsWith('.mp4');
+    // Keep static assets in the browser cache, but revalidate every visit.
+    // Content-derived ETags ensure a deployment always invalidates changed files.
+    const etag='"'+createHash('sha1').update(data).digest('hex')+'"';
     const headers={'content-type':MIME[pathname]||(isVideo?'video/mp4':'application/octet-stream'),
-      'cache-control':'no-store','x-content-type-options':'nosniff'};
+      'cache-control':'no-cache','etag':etag,'x-content-type-options':'nosniff'};
+    const ifNoneMatch=req.headers['if-none-match'];
+    if(ifNoneMatch&&ifNoneMatch.split(',').some(value=>value.trim()==='*'||value.trim()===etag)){
+      res.writeHead(304,headers);res.end();recordTraffic(staticAssetTraffic,pathname,0);return;
+    }
     if(isVideo){
       headers['accept-ranges']='bytes';
       const range=req.headers.range;
@@ -467,13 +674,19 @@ const server=http.createServer(async(req,res)=>{
         }
         headers['content-range']=`bytes ${start}-${end}/${data.length}`;
         headers['content-length']=end-start+1;
-        res.writeHead(206,headers);res.end(data.subarray(start,end+1));return;
+        res.writeHead(206,headers);
+        const responseBytes=end-start+1;
+        res.end(data.subarray(start,end+1));
+        recordTraffic(staticAssetTraffic,pathname,responseBytes);
+        return;
       }
       headers['content-length']=data.length;
     }
     res.writeHead(200,headers);res.end(data);
+    recordTraffic(staticAssetTraffic,pathname,data.length);
   }catch{res.writeHead(500);res.end('Asset error');}
 });
+// Compression disabled for the diagnostics A/B test to compare movement latency.
 const wss=new WebSocketServer({server,maxPayload:32768});
 wss.on('connection',(ws,req)=>{
   const origin=req.headers.origin;
