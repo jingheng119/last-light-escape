@@ -268,13 +268,19 @@ function publish(room,full=false,{scheduled=false}={}){
       h.prismBurstRemaining,h.prismFlashTimer
     ])
     :snapshot.hollows;
+  // Compact Streetlight Shadow tuples avoid repeating JSON property names
+  // for dozens of shadows in every 15 Hz snapshot. Keep this order in sync
+  // with the decoder in multiplayer/game.js. Navigation/target state stays
+  // server-side; these are the fields required by client rendering and IDs.
+  // id, x, y, source, facingX, facingY, spawnAge, life, dissolving,
+  // dissolveRemaining, wobble, mode, stunned.
   wireSnapshot.streetlightShadows=Array.isArray(snapshot.streetlightShadows)
-    ?snapshot.streetlightShadows.map(shadow=>({
-      id:shadow.id,x:shadow.x,y:shadow.y,source:shadow.source,
-      facing:shadow.facing,spawnAge:shadow.spawnAge,life:shadow.life,
-      dissolving:shadow.dissolving,dissolveRemaining:shadow.dissolveRemaining,
-      wobble:shadow.wobble,mode:shadow.mode,stunned:shadow.stunned
-    }))
+    ?snapshot.streetlightShadows.map(shadow=>[
+      shadow.id,shadow.x,shadow.y,shadow.source,
+      shadow.facing?.x??0,shadow.facing?.y??-1,
+      shadow.spawnAge,shadow.life,shadow.dissolving,
+      shadow.dissolveRemaining,shadow.wobble,shadow.mode,shadow.stunned
+    ])
     :snapshot.streetlightShadows;
   const serializeStarted=performance.now();
   // A single authoritative snapshot is identical for every room participant.
