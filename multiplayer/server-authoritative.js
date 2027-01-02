@@ -254,11 +254,19 @@ function publish(room,full=false,{scheduled=false}={}){
   const wireSnapshot={...snapshot};
   delete wireSnapshot.player;
   delete wireSnapshot.guestPlayer;
-  // These four fields drive authoritative Hollow simulation or server-side
-  // lighting bookkeeping only; the browser does not read them when rendering.
-  // Strip them from the network copy while retaining the complete engine state.
+  // Compact Hollow tuples avoid repeating JSON property names 15 times/sec.
+  // Keep this wire order in sync with the decoder in multiplayer/game.js:
+  // x, y, variant, mode, stunned, wobble, invisibilityCycle, streetPhase,
+  // streetlightLightOn, lightRadius, lightSegments, prismBurstRemaining,
+  // prismFlashTimer. Undefined lightSegments becomes null in JSON and is
+  // retained client-side from the previous snapshot (the rays update at 5 Hz).
+  // Server simulation continues to use the complete object-form engine state.
   wireSnapshot.hollows=Array.isArray(snapshot.hollows)
-    ?snapshot.hollows.map(({angle,dashTime,lightRecalc,streetTargetSlot,streetTimer,...hollow})=>hollow)
+    ?snapshot.hollows.map(h=>[
+      h.x,h.y,h.variant,h.mode,h.stunned,h.wobble,h.invisibilityCycle,
+      h.streetPhase,h.streetlightLightOn,h.lightRadius,h.lightSegments??null,
+      h.prismBurstRemaining,h.prismFlashTimer
+    ])
     :snapshot.hollows;
   wireSnapshot.streetlightShadows=Array.isArray(snapshot.streetlightShadows)
     ?snapshot.streetlightShadows.map(shadow=>({
