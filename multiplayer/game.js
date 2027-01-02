@@ -234,7 +234,6 @@
       }catch{}
     }
   }
-  let smoothedLocalPosition=null;
   function visualInterpolationDelay(){
     const adaptive=visualSnapshotInterval*1.25+visualSnapshotJitter*2;
     return clamp(Math.max(VISUAL_INTERPOLATION_BASE_DELAY,adaptive),
@@ -460,9 +459,11 @@
       restore.push([entity,entity.x,entity.y]);
       entity.x=position.x;entity.y=position.y;
     };
-    if(player&&roomRole!=='spectator'&&Number.isFinite(player.x)&&Number.isFinite(player.y)){
-      // Bypass local visual smoothing for this diagnostics-only responsiveness test.
-      smoothedLocalPosition={x:player.x,y:player.y};
+    if(player&&roomRole!=='spectator'&&state==='playing'&&localPredictionPosition){
+      setVisualPosition(player,{
+        x:localPredictionPosition.x+localPredictionCorrection.x,
+        y:localPredictionPosition.y+localPredictionCorrection.y
+      });
     }
     for(const teammate of remotePlayers)
       setVisualPosition(teammate,sample.players?.[teammate.slot-1]);
@@ -558,32 +559,68 @@
     guestContextHost=own;player=guestPlayer;moveHeld=remoteKeys;joystickMove.x=remoteStick.x;joystickMove.y=remoteStick.y;classChoice=guestClassChoice;
     try{fn();}finally{guestPlayer=player;player=own;moveHeld=keys;joystickMove.x=jx;joystickMove.y=jy;classChoice=ownClass;guestContextHost=null;}
   }
-  // Only movement is predicted locally. Combat, pickups, health, objectives
-  // and all victory conditions continue to come from the host's snapshots.
-  function predictGuestMovement(dt){
-    if(roomRole==='none'||state!=='playing'||!player||player.hp<=0||player.bondedOn||player.ghostTrapped>0||!grid)return;
+  // Local movement is predicted on a visual-only position. The authoritative
+  // player object remains untouched for health, collisions, abilities and goals.
+  let localPredictionPosition=null;
+  let localPredictionCorrection={x:0,y:0};
+  let localPredictionHp=null;
+  function resetLocalPrediction(authoritative=player){
+    if(!authoritative||!Number.isFinite(authoritative.x)||!Number.isFinite(authoritative.y)){
+      localPredictionPosition=null;
+      localPredictionCorrection={x:0,y:0};
+      localPredictionHp=null;
+      return;
+    }
+    localPredictionPosition={x:authoritative.x,y:authoritative.y};
+    localPredictionCorrection={x:0,y:0};
+    localPredictionHp=authoritative.hp;
+  }
+  function reconcileLocalPrediction(authoritative,previousState,nextState){
+    if(roomRole==='spectator'||!authoritative){
+      resetLocalPrediction(null);
+      return;
+    }
+    if(!localPredictionPosition||previousState!==nextState||nextState!=='playing'||
+       authoritative.hp!==localPredictionHp||authoritative.dashTime>0||
+       authoritative.bondedOn||authoritative.ghostTrapped>0){
+      resetLocalPrediction(authoritative);
+      return;
+    }
+    const visibleX=localPredictionPosition.x+localPredictionCorrection.x;
+    const visibleY=localPredictionPosition.y+localPredictionCorrection.y;
+    const error=Math.hypot(authoritative.x-visibleX,authoritative.y-visibleY);
+    // Large differences usually mean a respawn, teleport or collision-state
+    // transition. Snap those; blend ordinary network drift without a visible pop.
+    if(error>1.25){
+      resetLocalPrediction(authoritative);
+      return;
+    }
+    localPredictionPosition={x:authoritative.x,y:authoritative.y};
+    localPredictionCorrection={x:visibleX-authoritative.x,y:visibleY-authoritative.y};
+  }
+  function advanceLocalPrediction(dt){
+    if(roomRole==='none'||roomRole==='spectator'||!localPredictionPosition||!player)return;
+    if(state!=='playing'||player.hp<=0||player.bondedOn||player.ghostTrapped>0||player.dashTime>0){
+      resetLocalPrediction(player);
+      return;
+    }
     let vx=(moveHeld.right?1:0)-(moveHeld.left?1:0)+joystickMove.x;
     let vy=(moveHeld.down?1:0)-(moveHeld.up?1:0)+joystickMove.y;
     const magnitude=Math.hypot(vx,vy);
     if(magnitude>1){vx/=magnitude;vy/=magnitude;}
-    if(magnitude>.08)player.facing={x:vx/Math.hypot(vx,vy),y:vy/Math.hypot(vx,vy)};
-    if(performance.now()<localDashUntil&&localDashDir){
-      player.dashDir={...localDashDir};
-      player.dashTime=Math.max(player.dashTime,(localDashUntil-performance.now())/1000);
-    }
-    if(player.dashTime>0){
-      const step=Math.min(player.dashTime,dt);
-      player.dashTime=Math.max(0,player.dashTime-step);
-      const hitWall=player.phaseEchoTime>0
-        ?(movePhaseEcho(player,player.dashDir.x*9*step,player.dashDir.y*9*step),false)
-        :moveEntity(player,player.dashDir.x*9*step,player.dashDir.y*9*step,.21,.32);
-      if(hitWall)player.dashTime=0;
-    }else if(vx||vy){
+    if(vx||vy){
       const prismSlow=Math.min(5,player.prismSlowStacks||0)*.2;
-      const speed=3.5*(1-prismSlow)*(allPlayers().some(p=>p.hp>0&&!p.disconnected&&p.bondedOn===player.slot)?BOND_WALK_MULTIPLIER:1)*dt;
-      if(player.phaseEchoTime>0)movePhaseEcho(player,vx*speed,vy*speed);
-      else moveEntity(player,vx*speed,vy*speed,.21,.30);
+      const bonded=allPlayers().some(p=>p.hp>0&&!p.disconnected&&p.bondedOn===player.slot);
+      const speed=3.5*(1-prismSlow)*(bonded?BOND_WALK_MULTIPLIER:1)*dt;
+      if(player.phaseEchoTime>0)
+        movePhaseEcho(localPredictionPosition,vx*speed,vy*speed);
+      else
+        moveEntity(localPredictionPosition,vx*speed,vy*speed,.21,.30);
     }
+    // Corrections decay over time instead of snapping the rendered character.
+    const decay=Math.exp(-Math.max(0,dt)/.10);
+    localPredictionCorrection.x*=decay;
+    localPredictionCorrection.y*=decay;
   }
   function guestAction(name,touch=false,target=null){
     if(roomRole==='none')return false;
@@ -4655,6 +4692,7 @@ undefined
       sizeGameViewport();
       updateMusic();
       if(roomRole!=='none')ambientAudio();
+      if(roomRole!=='none')advanceLocalPrediction(dt);
       renderWithVisualSmoothing(dt,()=>{
         if(state==='playing')updateCamera(dt);
         draw();
@@ -4969,7 +5007,7 @@ undefined
       // Do not apply movement or objectives until the matching map arrives.
       if(!Array.isArray(d.grid)||!Array.isArray(d.cells))return;
       lastLevel=d.levelIndex;runSeed=d.runSeed;buildLevel(d.levelIndex);
-      visualSnapshots=[];smoothedLocalPosition=null;
+      visualSnapshots=[];resetLocalPrediction(null);
     }
     const previous=state;
     const priorAudioPlayer=previous==='playing'&&player&&
@@ -5058,6 +5096,7 @@ undefined
     survivor=d.survivor;technician=d.technician;echoAlly=d.echoAlly||null;sentinelAlly=d.sentinelAlly||null;
     elapsed=d.elapsed;overallElapsed=d.overallElapsed;clock=d.clock;alertLevel=d.alertLevel;
     state=d.state;
+    reconcileLocalPrediction(player,previous,state);
     if(state==='countdown'){
       const number=Math.max(1,Math.ceil(d.countdownRemaining||0));
       if(number!==lastCountdownNumber||previous!=='countdown'){
@@ -5725,7 +5764,7 @@ undefined
       reconnectAttempts=0;
       snapshotWindowStart=0;snapshotWindowCount=0;snapshotRate=null;
       lastSnapshotArrival=0;maxSnapshotGap=0;reportedSnapshotGap=0;
-      visualSnapshots=[];smoothedLocalPosition=null;
+      visualSnapshots=[];resetLocalPrediction(null);
       showNetworkStatus();
       sendRoom({type:'list'});sendRoom({type:'ping',at:performance.now()});
       syncProfile();
@@ -5747,7 +5786,7 @@ undefined
       status.textContent='Connection interrupted. Reconnecting automatically…';
       remotePingMs=null;snapshotRate=null;lastSnapshotArrival=0;
       snapshotWindowStart=0;snapshotWindowCount=0;reportedSnapshotGap=0;
-      visualSnapshots=[];smoothedLocalPosition=null;
+      visualSnapshots=[];resetLocalPrediction(null);
       showNetworkStatus();
       $('#gameRoomCount').textContent='RECONNECTING…';
       const delay=Math.min(8000,600*Math.pow(2,Math.min(4,reconnectAttempts++)));
