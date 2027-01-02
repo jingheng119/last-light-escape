@@ -581,7 +581,7 @@
       return;
     }
     if(!localPredictionPosition||previousState!==nextState||nextState!=='playing'||
-       authoritative.hp!==localPredictionHp||authoritative.dashTime>0||
+       authoritative.hp!==localPredictionHp||
        authoritative.bondedOn||authoritative.ghostTrapped>0){
       resetLocalPrediction(authoritative);
       return;
@@ -600,8 +600,17 @@
   }
   function advanceLocalPrediction(dt){
     if(roomRole==='none'||roomRole==='spectator'||!localPredictionPosition||!player)return;
-    if(state!=='playing'||player.hp<=0||player.bondedOn||player.ghostTrapped>0||player.dashTime>0){
+    if(state!=='playing'||player.hp<=0||player.bondedOn||player.ghostTrapped>0){
       resetLocalPrediction(player);
+      return;
+    }
+    if(player.dashTime>0&&player.dashDir){
+      const dx=player.dashDir.x*9*dt,dy=player.dashDir.y*9*dt;
+      if(player.phaseEchoTime>0)movePhaseEcho(localPredictionPosition,dx,dy);
+      else moveEntity(localPredictionPosition,dx,dy,.21,.32);
+      const decay=Math.exp(-Math.max(0,dt)/.10);
+      localPredictionCorrection.x*=decay;
+      localPredictionCorrection.y*=decay;
       return;
     }
     let vx=(moveHeld.right?1:0)-(moveHeld.left?1:0)+joystickMove.x;
