@@ -5042,6 +5042,19 @@ undefined
         prismBurstRemaining:h[11],prismFlashTimer:h[12]
       }:h);
     }
+    // Decode compact Streetlight Shadow tuples before visual history,
+    // selection, interpolation and rendering read their fields.
+    // Keep this order in sync with server-authoritative.js:
+    // id, x, y, source, facingX, facingY, spawnAge, life, dissolving,
+    // dissolveRemaining, wobble, mode, stunned.
+    if(Array.isArray(d.streetlightShadows)){
+      d.streetlightShadows=d.streetlightShadows.map(shadow=>Array.isArray(shadow)?{
+        id:shadow[0],x:shadow[1],y:shadow[2],source:shadow[3],
+        facing:{x:shadow[4],y:shadow[5]},spawnAge:shadow[6],life:shadow[7],
+        dissolving:shadow[8],dissolveRemaining:shadow[9],
+        wobble:shadow[10],mode:shadow[11],stunned:shadow[12]
+      }:shadow);
+    }
     captureVisualSnapshot(d);
     if(guestPreviousHP!==null&&authoritative.hp<guestPreviousHP){
       clientHitFlashUntil=performance.now()+450;
