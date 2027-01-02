@@ -3539,6 +3539,25 @@
     ctx.stroke();
   }
   function halo(x,y,r,color){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
+  // Streetlight Shadows share one pre-rendered glow sprite. Rebuilding a radial
+  // gradient for every shadow on every animation frame caused avoidable canvas
+  // work as the shadow count increased.
+  let streetlightShadowGlowCanvas=null;
+  function drawStreetlightShadowGlow(){
+    if(!streetlightShadowGlowCanvas){
+      const glowCanvas=document.createElement('canvas');
+      glowCanvas.width=84;glowCanvas.height=84;
+      const glowCtx=glowCanvas.getContext('2d');
+      if(!glowCtx)return;
+      const gradient=glowCtx.createRadialGradient(42,42,0,42,42,42);
+      gradient.addColorStop(0,'#aeb8c522');
+      gradient.addColorStop(1,'transparent');
+      glowCtx.fillStyle=gradient;
+      glowCtx.beginPath();glowCtx.arc(42,42,42,0,Math.PI*2);glowCtx.fill();
+      streetlightShadowGlowCanvas=glowCanvas;
+    }
+    if(streetlightShadowGlowCanvas)ctx.drawImage(streetlightShadowGlowCanvas,-42,-42);
+  }
   function diamond(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+r,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r,y);ctx.closePath();ctx.fill();}
   function drawItems(){
     let t=clock;
@@ -4337,7 +4356,7 @@ undefined
       ctx.filter='none';
       if(streetlightShadow.source==='hollow'){
         // Use the same charcoal-grey palette as player-generated shadows.
-        halo(0,0,42,'#aeb8c522');
+        drawStreetlightShadowGlow();
         ctx.fillStyle='#11151b';
         ctx.beginPath();ctx.ellipse(0,1+Math.sin(streetlightShadow.wobble||0)*1.5,10,12,0,0,Math.PI*2);ctx.fill();
         ctx.beginPath();ctx.arc(0,-2,7,0,Math.PI*2);ctx.fill();
@@ -4352,7 +4371,7 @@ undefined
           ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.stroke();
         }
       }else{
-        halo(0,0,42,'#aeb8c522');
+        drawStreetlightShadowGlow();
         ctx.fillStyle='#11151b';
         ctx.beginPath();ctx.ellipse(0,6,12,6,0,0,Math.PI*2);ctx.fill();
         ctx.fillStyle='#252a31';
